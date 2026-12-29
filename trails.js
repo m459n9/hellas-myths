@@ -32,10 +32,17 @@ function trailStage(id, theme, length) {
   };
   const [sky, base, hue, water, plants] = palettes[theme];
   const scene3 = new T.Scene(),
-    cam = new T.OrthographicCamera(-11, 11, 6.1875, -6.1875, 0.1, 125);
+    cam = save.flat
+      ? new T.OrthographicCamera(-11, 11, 6.1875, -6.1875, 0.1, 125)
+      : new T.PerspectiveCamera(
+          (2 * Math.atan(6.1875 / 26) * 180) / pi,
+          16 / 9,
+          0.1,
+          125,
+        );
   const night = ["fire", "under", "gloom", "night", "dusk"].includes(theme);
   scene3.background = new T.Color(sky);
-  scene3.fog = new T.Fog(sky, 43, 62);
+  scene3.fog = new T.Fog(sky, save.flat ? 43 : 29, save.flat ? 62 : 48);
   const key = new T.DirectionalLight(night ? 0xffba87 : 0xffe6b7, 2.12);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
@@ -340,7 +347,12 @@ function trailStage(id, theme, length) {
     const theta = id === "stone" ? 0.33 : 0.483;
     cam.zoom += ((focus ? 1.23 : 1) - cam.zoom) * (1 - Math.exp(-dt * 4));
     cam.updateProjectionMatrix();
-    cam.position.set(cx, y + theta * 40, z + Math.sqrt(1 - theta * theta) * 40);
+    const radius = save.flat ? 40 : 26;
+    cam.position.set(
+      cx,
+      y + theta * radius,
+      z + Math.sqrt(1 - theta * theta) * radius,
+    );
     cam.lookAt(cx, y, z);
     cam.updateMatrixWorld();
     key.position.set(cx - 9, y + 16, z + 5);

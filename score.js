@@ -9,6 +9,7 @@ const score = (() => {
   function pick() {
     if (state === "roads") {
       const { mode, data } = roads.status;
+      if (mode === "walk") return wander.music();
       if (mode === "side") return side.music();
       if (["play", "ending", "intro", "outro"].includes(mode)) {
         if (["bind", "stone", "secret", "veil"].includes(data.id))
@@ -67,7 +68,7 @@ const score = (() => {
     }
   }
   function mix(force = false) {
-    if (!audioOn || !save.sound) return;
+    if (!audioOn || !save.sound || state === "closed") return;
     const next = pick();
     if (next !== pending) {
       pending = next;
@@ -85,11 +86,13 @@ const score = (() => {
       state === "library" ||
       state === "pause" ||
       state === "info" ||
-      (state === "roads" && !["play", "side"].includes(roads.status.mode))
+      (state === "roads" &&
+        !["play", "side", "walk"].includes(roads.status.mode))
         ? 0.48
         : 1;
     for (const [id, a] of Object.entries(tracks)) {
-      const dest = id === current ? levels[id] * energy : 0;
+      const dest =
+        id === current ? levels[id] * energy * (save.musicLevel ?? 1) : 0;
       if (
         a.paused &&
         dest &&

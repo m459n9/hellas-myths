@@ -8,6 +8,9 @@ const T = THREE,
 let renderer,
   world,
   view,
+  flatCamera,
+  stageCamera,
+  orbit = 0,
   sun,
   land,
   skyLight,
@@ -583,7 +586,8 @@ function initWorld() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   world = new T.Scene();
-  view = new T.OrthographicCamera(-12, 12, 6.75, -6.75, 0.1, 110);
+  stageCamera = new T.PerspectiveCamera(38, 16 / 9, 0.15, 145);
+  view = flatCamera = new T.OrthographicCamera(-12, 12, 6.75, -6.75, 0.1, 110);
   sun = new T.DirectionalLight(0xffebbf, 2.35);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1536, 1536);
@@ -761,7 +765,13 @@ function terrain(biome) {
   let geometry = new T.PlaneGeometry(55, 40, 84, 64);
   geometry.rotateX(-pi / 2);
   let a = geometry.attributes.position;
-  for (let i = 0; i < a.count; i++) a.setY(i, elevation(a.getX(i), a.getZ(i)));
+  for (let i = 0; i < a.count; i++) {
+    const x = a.getX(i),
+      y = a.getZ(i);
+    a.setY(i, elevation(x, y));
+    if (Math.abs(x) > 27.49) a.setX(i, x * 3.2);
+    if (Math.abs(y) > 19.99) a.setZ(i, y * 3.2);
+  }
   geometry.computeVertexNormals();
   ground = new T.Mesh(
     geometry,
@@ -986,6 +996,7 @@ function clearance(x, y) {
   );
 }
 function cameraCenter(x, y, snap = false) {
+  if (snap) orbit = 0;
   let amount = snap ? 1 : 1 - Math.exp(-dt * 8);
   camX += (x - camX) * amount;
   camY += (y - camY) * amount;
@@ -1057,6 +1068,17 @@ function display(a) {
     const ratio = { house: 0.72, gate: 0.83, horse: 0.78, naos: 0.61 }[id] || 1;
     obj.scale.setScalar((a.scale || 1) * ratio);
     obj.rotation.y = a.angle || 0;
+    if (id === "flame" || id === "mist") {
+      const wave = t * 4.7 + a.x;
+      obj.rotation.y = orbit + 0.52 * Math.sin(wave * 0.37);
+      obj.scale.setScalar(dim * 0.82);
+      obj.scale.y *= 1 + 0.17 * Math.sin(wave);
+      if (id === "mist") obj.position.y += 0.24 * Math.sin(wave * 0.62);
+    }
+    if (id === "scroll") {
+      obj.position.y += 0.37 + 0.095 * Math.sin(t * 2.5);
+      obj.rotation.y = orbit + 0.205 * Math.sin(t * 1.55);
+    }
     if (id === "ship") {
       obj.position.y += 0.07 * Math.sin(t * 3) - 0.19;
       obj.rotation.z = 0.033 * Math.sin(t * 2);
@@ -1104,7 +1126,17 @@ function renderWorld() {
   const list = new Set([p, ...g.actors, ...g.decor, ...g.foes, ...g.friends]);
   for (let a of avatars.keys()) if (!list.has(a)) unshow(a);
   const speaking = state === "film" && !scene?.full && !scene?.movie;
-  const angle = g.sea ? 0.726 : g.biome === "maze" ? 0.83 : 0.59;
+  view = save.flat ? flatCamera : stageCamera;
+  const angle = g.sea
+    ? 0.726
+    : g.biome === "maze"
+      ? 0.83
+      : speaking
+        ? 0.51
+        : 0.59;
+  if (active() && !save.flat)
+    orbit += dt * 1.55 * (Number(keys.has("KeyZ")) - Number(keys.has("KeyX")));
+  if (save.flat) orbit = 0;
   const zoomTo =
     (g.sea ? 0.79 : g.biome === "maze" ? 0.92 : speaking ? 1.48 : 1.12) *
     save.view;
@@ -1115,7 +1147,21 @@ function renderWorld() {
     limY = 19.9 - 6.75 / zoom / angle;
   let x = clamp(camX, -limX, limX),
     y = clamp(camY - 0.8, -limY, limY);
-  view.position.set(x, angle * 42, y + Math.sqrt(1 - angle * angle) * 42);
+  const radius = save.flat ? 42 : 6.75 / Math.tan((19 * pi) / 180);
+  const d = Math.sqrt(1 - angle * angle) * radius;
+  if (!save.flat) {
+    x = camX - Math.sin(orbit) * 0.73;
+    y = camY - Math.cos(orbit) * 0.73;
+  }
+  view.position.set(
+    x + Math.sin(orbit) * d,
+    angle * radius,
+    y + Math.cos(orbit) * d,
+  );
+  world.fog = save.flat
+    ? null
+    : world.fog || new T.Fog(world.background, 28, 52);
+  if (world.fog) world.fog.color.copy(world.background);
   view.lookAt(x, 0, y);
   view.updateMatrixWorld();
   sun.position.set(x - 14, 25, y - 12);

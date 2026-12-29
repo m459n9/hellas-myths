@@ -14,6 +14,7 @@ const { pathToFileURL } = require("node:url");
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(pathToFileURL("Эллада.html").href);
     await page.waitForFunction('state==="menu"');
+    await page.click("#readBook");
     await page.click("#pathsButton");
     await page.evaluate(() => {
       window.requestAnimationFrame = () => 0;

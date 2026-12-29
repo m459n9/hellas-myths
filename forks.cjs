@@ -25,6 +25,7 @@ const { chromium } = require("playwright"),
     }
     await page.waitForTimeout(650);
     await shot("menu");
+    await page.click("#readBook");
     await page.click("#forksButton");
     await shot("list");
     const solution = [

@@ -1,7 +1,7 @@
 import AppKit
 @preconcurrency import WebKit
 
-final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate {
+final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScriptMessageHandler {
     let smoke = CommandLine.arguments.contains("--smoke")
     var main: NSWindow!
     var reader: NSWindow?
@@ -30,6 +30,7 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         win.title = title
         win.minSize = NSSize(width: 720, height: 450)
         let config = WKWebViewConfiguration()
+        if resource == "game" { config.userContentController.add(self, name: "quitHellas") }
         config.mediaTypesRequiringUserActionForPlayback = []
         if smoke { config.websiteDataStore = .nonPersistent() }
         let view = WKWebView(frame: frame, configuration: config)
@@ -41,6 +42,12 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         let path = Bundle.main.url(forResource:resource,withExtension:"html")!
         view.loadFileURL(path, allowingReadAccessTo: path)
         return win
+    }
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "quitHellas", message.frameInfo.isMainFrame,
+              message.webView?.url?.standardizedFileURL == Bundle.main.url(forResource: "game", withExtension: "html")?.standardizedFileURL,
+              message.body as? String == "exit" else { return }
+        NSApp.terminate(nil)
     }
     @objc func book() {
         if reader == nil { reader = window("book","Книга Эллады",960,720) }
@@ -67,6 +74,8 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate {
           const result=renderer.getContext().isContextLost()?"WebGL context lost":roads.status.mode;
           roads.open();roads.forks(0);roads.frame();roads.open();roads.voices(15);roads.frame();
           if(hearth.count<4||duets.length!==20||forks.length!==5)return "content error";
+          roads.wander();roads.frame();
+          if(wander.status.stops.length!==36 || Object.keys(enactments).length!==9)return "map error";
           return result;
         }catch(e){return String(e)}})()
         """

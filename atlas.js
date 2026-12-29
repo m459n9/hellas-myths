@@ -510,6 +510,20 @@ function atlasView(host, chapter = 0) {
       null,
       source,
     ]),
+    ...regions.flatMap((r) =>
+      r.sites.map(([, title, , story, source]) => [
+        r.chapters[0],
+        r.chapters[1],
+        r.name + " · " + title,
+        story,
+        null,
+        null,
+        null,
+        null,
+        null,
+        source,
+      ]),
+    ),
   ];
   const marks = (save.atlas ??= {});
   const norm = (s) => s.toLowerCase().replaceAll("ё", "е");

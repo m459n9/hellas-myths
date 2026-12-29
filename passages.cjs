@@ -27,6 +27,7 @@ const { pathToFileURL } = require("node:url");
       }
     };
     await snap("menu");
+    await page.click("#readBook");
     await page.click("#stories");
     await snap("selection");
     for (let i = 0; i < 3; i++) {
@@ -89,6 +90,7 @@ const { pathToFileURL } = require("node:url");
       }, i);
       assert.equal(await page.evaluate(() => JSON.stringify(save)), before);
     }
+    await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await page.click("#start");
     assert.equal(await page.evaluate(() => index), 6);

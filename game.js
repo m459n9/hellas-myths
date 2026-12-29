@@ -106,7 +106,7 @@ function unlock() {
   sound();
 }
 function fx(type) {
-  if (!context || !save.sound) return;
+  if (!context || !save.sound || save.effects === 0) return;
   let ac = context,
     now = ac.currentTime,
     o = ac.createOscillator(),
@@ -123,7 +123,10 @@ function fx(type) {
   o.type = kind;
   o.frequency.setValueAtTime(f, now);
   o.frequency.exponentialRampToValueAtTime(z, now + d);
-  v.gain.setValueAtTime(kind === "sine" ? 0.08 : 0.045, now);
+  v.gain.setValueAtTime(
+    (kind === "sine" ? 0.08 : 0.045) * (save.effects ?? 1),
+    now,
+  );
   v.gain.exponentialRampToValueAtTime(0.0001, now + d);
   o.connect(v);
   v.connect(ac.destination);
@@ -229,6 +232,7 @@ function easy(toggle = true) {
 }
 function resume() {
   if (back === "menu") return titleScreen();
+  if (back === "contents") return contents();
   setState(back);
 }
 const kin = [
@@ -505,9 +509,11 @@ function library(tab = 0, sel = index, round = 0) {
       '</small><div class="row"><button class="primary" onclick="enter(' +
       sel +
       ')">' +
-      (sel === index && back !== "menu" ? "Начать заново" : "Перейти к главе") +
+      (sel === index && !["menu", "contents"].includes(back)
+        ? "Начать заново"
+        : "Перейти к главе") +
       "</button>" +
-      (index === sel && !["menu", "finish"].includes(back)
+      (index === sel && !["menu", "finish", "contents"].includes(back)
         ? '<button onclick="closeBook()">Вернуться в игру</button>'
         : "") +
       "</div>" +
@@ -525,6 +531,13 @@ function library(tab = 0, sel = index, round = 0) {
           forks.findIndex((f) => f.ch === sel + 1) +
           ')">На перепутье ›</button>'
         : "") +
+      regions
+        .map((r, j) =>
+          r.chapters.includes(sel + 1)
+            ? `<button onclick="roads.wander();wander.map(${j})">Карта · ${r.name}</button>`
+            : "",
+        )
+        .join("") +
       fullStory(sel) +
       "<h3>" +
       threads[sel][0] +

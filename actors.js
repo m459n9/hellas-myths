@@ -42,12 +42,14 @@ function castingFor(a) {
 const figurines = new Map();
 function sculptMaterial() {
   const mat = new T.MeshLambertMaterial({ vertexColors: true });
+  mat.userData.wind = { value: 0 };
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.windTime = mat.userData.wind;
     shader.vertexShader =
-      "attribute float metal; varying float sheen;\n" +
+      "attribute float metal; attribute float fold; uniform float windTime; varying float sheen;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\n sheen=metal;",
+        "#include <begin_vertex>\n sheen=metal; transformed.z+=fold*(.069*sin(4.7*windTime+5.*position.y+3.*position.x)+.035*sin(6.6*windTime+11.*position.x)); transformed.x+=fold*.088*sin(3.3*windTime+position.y*2.5);",
       );
     shader.fragmentShader = "varying float sheen;\n" + shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -80,6 +82,7 @@ function rigGeometry(role, list) {
   if (figurines.has(key)) return figurines.get(key);
   const vertices = [],
     rgb = [],
+    folds = [],
     metals = [],
     tri = [],
     colors = studio.colors.map(
@@ -99,6 +102,11 @@ function rigGeometry(role, list) {
           idx = vertices.length / 3;
           lookup.set(slot, idx);
           vertices.push(v[i * 3], v[i * 3 + 1], v[i * 3 + 2]);
+          folds.push(
+            ["travelCloak", "cape", "stars", "pall"].includes(k)
+              ? Math.min(1, Math.max(0, -v[i * 3 + 1] * 0.67) ** 2)
+              : 0,
+          );
           rgb.push(color.r, color.g, color.b);
           metals.push([6, 10, 11, 12, 14, 15].includes(m) ? 0.92 : 0);
         }
@@ -110,6 +118,7 @@ function rigGeometry(role, list) {
   geo.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
   geo.setAttribute("color", new T.Float32BufferAttribute(rgb, 3));
   geo.setAttribute("metal", new T.Float32BufferAttribute(metals, 1));
+  geo.setAttribute("fold", new T.Float32BufferAttribute(folds, 1));
   geo.setIndex(tri);
   geo.computeVertexNormals();
   figurines.set(key, geo);
@@ -192,9 +201,11 @@ function poseFigure(a, r, h) {
     cos = Math.cos,
     elapsed = t + r.seed,
     delta = clamp(dt || 0.016, 0.001, 0.05);
-  const travel = a.previewRun
-      ? 6 * delta
-      : Math.hypot(a.x - r.prevX, a.y - r.prevY),
+  r.mat.userData.wind.value = elapsed;
+  const travel =
+      a.previewRun && !a.pilgrim
+        ? 6 * delta
+        : Math.hypot(a.x - r.prevX, a.y - r.prevY),
     moving = a.previewRun || (active() && travel > 0.001);
   const hero = a === p,
     charging = a.charge > 0,
@@ -216,7 +227,12 @@ function poseFigure(a, r, h) {
   r.walk +=
     ((moving ? Math.min(1, travel / delta / 4) : 0) - r.walk) *
     (1 - Math.exp(-delta * 20));
-  r.gait += (Math.min(travel, 0.53) * 1.71 + delta * 0.58) * r.walk;
+  const walking = a.pilgrim && !a.sprint;
+  r.pace ??= walking ? 1 : 0;
+  r.pace += ((walking ? 1 : 0) - r.pace) * (1 - Math.exp(-delta * 10));
+  r.gait +=
+    (Math.min(travel, 0.53) * (a.pilgrim ? 1.48 : 1.71) + delta * 0.58) *
+    r.walk;
   const walk = r.walk,
     bounce = Math.abs(cos(r.gait)),
     fall = sin(elapsed * 3.2);
@@ -277,6 +293,68 @@ function poseFigure(a, r, h) {
   const cycle = 8 * ((r.gait / (2 * pi)) % 1),
     i = Math.floor(cycle),
     frac = cycle - i;
+  const powerful = [
+    "seaGod",
+    "zeus",
+    "lion",
+    "bull",
+    "giant",
+    "fast",
+    "troyan",
+  ].includes(role);
+  const dramatic = [
+    "antigone",
+    "creusa",
+    "andromache",
+    "wife",
+    "hypermnestra",
+    "ghost",
+    "kore",
+    "mother",
+    "nauplius",
+    "grain",
+  ].includes(role)
+    ? "lament"
+    : [
+          "pythia",
+          "gaia",
+          "initiate",
+          "nyx",
+          "singer",
+          "witch",
+          "priest",
+          "phigalian",
+        ].includes(role)
+      ? "appeal"
+      : powerful || ["kron", "athena", "dead", "queen", "oxylus"].includes(role)
+        ? "command"
+        : "welcome";
+  const examining = t - (a.examined ?? -100),
+    inspect = examining >= 0 && examining < 1.65;
+  if (!r.spoke && voice > 0.085) r.spoke = t;
+  if (voice < 0.03) r.spoke = 0;
+  const speakingFor = t - (r.spoke || t);
+  const wave = (t + r.seed) % 6.4;
+  const greeting = a.greet && voice < 0.03 && wave < 2.55;
+  const acting = inspect
+    ? "inspect"
+    : greeting || Math.floor(speakingFor / 3.17) % 2
+      ? "welcome"
+      : dramatic;
+  const at =
+    (inspect
+      ? examining / 1.65
+      : greeting
+        ? wave / 2.55
+        : (speakingFor % 3.17) / 3.17) * 16;
+  const weightClip =
+    (inspect ? 1 : greeting ? 0.78 : voice) * (1 - walk) * (1 - swing);
+  const clip = studio.actions[acting];
+  function keyValue(keys, q, n) {
+    const floor = Math.floor(q),
+      f = q - floor;
+    return keys[floor][n] * (1 - f) + keys[floor + 1][n] * f;
+  }
   // Blender walk keys are XYZ in a Z-up system. Three uses Y up.
   function pose(name, x = 0, y = 0, z = 0, weight = walk) {
     const v = J[name],
@@ -289,13 +367,27 @@ function poseFigure(a, r, h) {
       y += (a[1] + (b[1] - a[1]) * frac - y) * weight;
       z += (a[2] + (b[2] - a[2]) * frac - z) * weight;
     }
+    const stride = studio.actions.stride[name];
+    if (stride && keys && r.pace > 0 && weight > 0) {
+      const amount = r.pace * weight;
+      x += (keyValue(stride, cycle * 2, 0) - x) * amount;
+      y += (keyValue(stride, cycle * 2, 1) - y) * amount;
+      z += (keyValue(stride, cycle * 2, 2) - z) * amount;
+    }
+    const f = clip[name];
+    if (f && weightClip > 0 && at >= 0 && at < 16) {
+      const gain = weightClip * (name === "armL" && spec.shield ? 0.35 : 1);
+      x += keyValue(f, at, 0) * gain;
+      y += keyValue(f, at, 1) * gain;
+      z += keyValue(f, at, 2) * gain;
+    }
     v.rotation.set(x, z, -y, "YZX");
   }
   const dip = wind ? 1 - wind : 0,
     stun = a.stun > 0 ? 1 : 0;
   J.hip.position.y =
     1.442 +
-    walk * (0.104 * bounce - 0.053) +
+    walk * (0.104 * bounce - 0.053) * (1 - 0.57 * r.pace) +
     0.005 * breath -
     0.112 * dip -
     0.099 * stun;
@@ -304,15 +396,6 @@ function poseFigure(a, r, h) {
       J.head && spec.nodes.find((node) => node[0] === "head")[5][0],
     ),
     elder = ["old", "herdsman", "tiresias", "laertes"].includes(role);
-  const powerful = [
-    "seaGod",
-    "zeus",
-    "lion",
-    "bull",
-    "giant",
-    "fast",
-    "troyan",
-  ].includes(role);
   const weightShift = (feminine ? 0.043 : powerful ? 0.008 : 0.026) * atRest;
   pose("hip", 0, 0.008 * breath + weightShift, 0);
   J.hip.position.x = -weightShift * 1.03;
@@ -385,7 +468,7 @@ function poseFigure(a, r, h) {
       hand = right && spec.item !== "-",
       shield = !right && spec.shield;
     const ready = hand || shield,
-      gesture = voice * (0.42 + 0.31 * sin(talkTime * 4.4));
+      gesture = voice * (0.22 + 0.17 * sin(talkTime * 4.4));
     pose(
       "hip" + side,
       floating ? 0.207 * s + 0.087 * fall : -0.061 + s * 0.073 - 0.242 * dip,
@@ -475,6 +558,14 @@ function poseFigure(a, r, h) {
       }
     }
     if (right && tall) arm.rotation.z += 0.091 * ease;
+    if (
+      right &&
+      hand &&
+      ["branch", "caduceus", "staff", "trident", "spear"].includes(spec.item)
+    ) {
+      arm.rotation.z += 0.16;
+      elbow.rotation.x += (-1.07 - elbow.rotation.x) * walk * 0.83;
+    }
     if (right && spec.item === "bow") {
       arm.rotation.x -= 0.74 * swing;
       arm.rotation.z += 0.36 * swing;

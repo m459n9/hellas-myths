@@ -14,6 +14,7 @@ const { chromium } = require("playwright"),
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(pathToFileURL("Эллада.html").href);
     await page.waitForFunction('state==="menu"');
+    await page.click("#readBook");
     await page.click("#galleryButton");
     const count = await page.evaluate(() => {
       for (const [idx, [role, , , , , route]] of repertoire.entries()) {
@@ -35,6 +36,7 @@ const { chromium } = require("playwright"),
       }
       return repertoire.length;
     });
+    assert.equal(count, 63);
     console.log("Gallery", count);
     await page.keyboard.press("Escape");
     await page.click("#pathsButton");
@@ -91,6 +93,14 @@ const { chromium } = require("playwright"),
         correct: Object.keys(save.atlas).length,
       };
     });
+    assert.equal(stats.stories, 123);
+    await page.fill("#aSearch", "Горсть земли");
+    assert.ok(
+      await page
+        .locator("#aList")
+        .innerText()
+        .then((t) => t.includes("Фивы")),
+    );
     await page.fill("#aSearch", "Одиссей");
     assert.ok((await page.locator("#aList button").count()) > 0);
     await page.keyboard.press("Escape");

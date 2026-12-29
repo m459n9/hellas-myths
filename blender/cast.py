@@ -271,9 +271,19 @@ icarus boy curly - - tunic short - - a3451c efa232 6bcbd6 f79e48 f9bc64
 orestes boy windswept - trim tunic short - - 301e25 884525 5f7891 833026 f5cc8d
 fury matron snake - - nightDress long torch - 241822 842235 3a1937 7c2627 b02d25
 nyx girl royal star - robe long - - 251940 6d4589 342169 25214c a4deff
+pythia matron braid vine - peplos long - - 53343a e8daba f5ae47 843c35 eee3bb
+antigone maiden curly veil - robe long - - 231929 523767 c98b6a 261e40 9e5e4d
+oxylus warrior short cap trim hide short staff - 3e2821 845336 dabc62 4a302a 5b8763
+hypermnestra maiden wave tiara - chiton split - - 482133 1c7d91 f3be62 faeebd 206867
+creusa matron royal vine - peplos long - - 301624 943341 edb823 ffdda4 27435a
+polyidus elder windswept - sage musician long staff - b3a295 285468 f6bd62 0a2b47 b43833
+nauplius elder mane pilos fork seafarer short torch - 766154 1c5c78 d79a39 902c25 f6af53
+phigalian boy braid - - tunic short - - 342125 a7c05d eed899 547647 8f4933
+initiate maiden bun star - nightDress long torch - 25304a 3e4782 dba753 192346 7ae5eb
 """
 # Equipment is parented to the hand. F-curves store a one-second run in the .blend.
 exec(Path(__file__).with_name('attributes.py').read_text())
+exec(Path(__file__).with_name("motion.py").read_text())
 data={};clips={};pigments={}
 def pigment(col):
  if col not in pigments:
@@ -332,11 +342,11 @@ for ix,role in enumerate(roles.strip().splitlines()):
  col=bpy.data.collections.new(key);S.collection.children.link(col)
  create('root',None,(0,0,0),[])
  create('hip','root',(0,0,1.446),[skirt])
- create('torso','hip',(0,0,0),[outfit])
+ create('torso','hip',(0,0,0),[outfit,'sunClasp' if key in ['messenger','pythia','antigone','creusa','initiate','gaia','queen'] else '-'])
  if face not in ['bull','cyclops','titan'] and key not in ['smith','atalanta','runner','sisDead','youngSailor','beggar','daedalus','icarus','seaGod','lion','rower','herdsman','singer','fire','love','pandora','ariadne','kore','andromeda','zeus','grain']:
-  create('cape','torso',(0,0,.79),['pall' if key=='death' else 'stars' if key in ['nyx','sky'] else 'cape'])
+  create('cape','torso',(0,0,.79),['travelCloak' if key=='messenger' else 'pall' if key=='death' else 'stars' if key in ['nyx','sky'] else 'cape'])
  if key in ['hunt','paris','atalanta']:create('quiver','torso',(.148,.203,.663),['quiver'])
- create('head','torso',(0,-.014,1.038),[face,'locks'+locks,crown,beard])
+ create('head','torso',(0,-.014,1.038),[face,'locks'+locks,crown,beard,{'gaia':'orchard','nyx':'midnight','pythia':'oracle','antigone':'grief','creusa':'laurel','initiate':'midnight','seaGod':'tide','hypermnestra':'sunset','zeus':'storm','phigalian':'orchard','oxylus':'laurel'}.get(key,'-')])
  eye='mono' if face=='cyclops' else 'regal' if key in ['queen','athena','witch','hunt','stone'] else 'soft' if fem else 'sage' if face=='elder' else 'grim' if face in ['warrior','bull','titan'] else 'youth'
  create('eyes','head',(0,0,.511),['eyes'+eye])
  create('brow','head',(0,0,.511),['brow'+eye])
@@ -349,7 +359,7 @@ for ix,role in enumerate(roles.strip().splitlines()):
   for side,s in [('L',-1),('R',1)]:create("wing"+side,"torso",(s*.35,.18,.53),["wing"+side])
  for s,side in [(-1,'L'),(1,'R')]:
   create('hip'+side,'hip',(s*.158,0,0),['-' if skirt in ['split','long'] else 'thigh'])
-  create('knee'+side,'hip'+side,(0,0,-.666),['boot' if outfit in ['armor','scale','aegis'] else 'sandal'])
+  create('knee'+side,'hip'+side,(0,0,-.666),['boot' if outfit in ['armor','scale','aegis'] else 'sandal','talaria'+side if key=='messenger' else '-'])
   create('arm'+side,'torso',(s*(.372 if fem else .423),0,.769),['upper'])
   create('elbow'+side,'arm'+side,(0,0,-.447),['fore','grip' if (tool if s>0 else shield)!='-' else 'hand','bracer' if outfit in ['armor','scale','aegis','hunter'] else '-'])
   create('tool'+side,'elbow'+side,(0,-.021,-.50),[tool if s>0 else shield])
@@ -378,11 +388,19 @@ for ix,role in enumerate(roles.strip().splitlines()):
     bones[name].keyframe_insert("rotation_euler",frame=frame)
     if face=='titan':clips.setdefault(name,[])
     if ix==0 or key=='briareus' and name.startswith('fist'):clips.setdefault(name,[]).append([round(x,4) for x in angles])
+ if key in ['messenger','pythia','gaia','zeus','antigone']:
+  for i,(name,track) in enumerate(actions.items()):
+   for j in range(17):
+    for joint in ('hip','torso','head','armL','armR','elbowL','elbowR','cape','hipL','hipR','kneeL','kneeR'):
+     if joint not in bones:continue
+     bones[joint].rotation_euler=track[joint][j] if joint in track else (0,0,0)
+     bones[joint].keyframe_insert('rotation_euler',frame=30+36*i+2*j)
+for i,name in enumerate(actions):S.timeline_markers.new(name,frame=30+36*i)
 S.frame_set(1)
 meshDB={}
 for name,me in library.items():
  meshDB[name]=[[round(v,4) for point in me.vertices for v in (point.co.x,point.co.z,-point.co.y)],[x for tr in me.loop_triangles for x in (*tr.vertices,tr.material_index)]]
-(root/'cast.js').write_text('const studio='+json.dumps(dict(parts=meshDB,roles=data,colors=P,run=clips),separators=(',',':'))+';')
+(root/'cast.js').write_text('const studio='+json.dumps(dict(parts=meshDB,roles=data,colors=P,run=clips,actions=actions),separators=(',',':'))+';')
 bpy.ops.object.light_add(type='SUN',location=(6,-8,12),rotation=(.62,-.45,-.38))
 bpy.context.object.data.energy=2.4
 bpy.ops.object.camera_add(location=(7,-36,18))

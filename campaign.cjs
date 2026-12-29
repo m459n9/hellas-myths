@@ -33,7 +33,8 @@ const { resolve } = require("node:path");
         send(k, true);
       };
       if (save.sound) $("sound").click();
-      $("start").click();
+      $("newGame").click();
+      $("campaignMode").click();
       let stages = 0,
         lines = 0,
         errors = [],
@@ -49,6 +50,8 @@ const { resolve } = require("node:path");
           renderWorld();
           drawUI();
           for (const [a, r] of avatars) {
+            if (!r.body && !r.wild && !geo[r.id])
+              throw Error("Flat prop " + r.id);
             r.obj.traverse((obj) => {
               if (!obj.matrixWorld.elements.every(Number.isFinite))
                 throw Error("Pose " + a.id);

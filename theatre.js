@@ -394,6 +394,17 @@ const repertoire = [
   ],
 ];
 const portraits = (() => {
+  repertoire.push(
+    ...regions.map((r, i) => [
+      r.role,
+      r.speaker,
+      r.name,
+      r.hello,
+      r.chapters[0] - 1,
+      undefined,
+      i,
+    ]),
+  );
   let engine,
     stage,
     cam,
@@ -460,6 +471,7 @@ const portraits = (() => {
       actor.previewRun = action === 1;
       actor.swing = action === 2 ? Math.max(0, 0.34 - (t % 1.22)) : 0;
       actor.raising = action === 3;
+      actor.monologue = action === 4;
       actor.rotation = turn + (drag ? 0 : 0.155 * Math.sin(t * 1.36));
     } else actor.rotation = 0.33 + 0.061 * Math.sin(t * 3);
     poseFigure(actor, rig, 2.43);
@@ -496,6 +508,15 @@ const portraits = (() => {
       $("heroJump").textContent = paths[route].title + "　›";
       $("heroJump").onclick = () => roads.open(route);
     }
+    const area = repertoire[idx][6];
+    if (area !== undefined) {
+      $("heroJump").textContent = "Встретиться · " + regions[area].name + "　›";
+      $("heroJump").onclick = () => {
+        launchWalk();
+        wander.map(area);
+        $("warp").click();
+      };
+    }
     $("roster").value = idx;
     use(role, $("statue"), "gallery");
     choose(0);
@@ -513,12 +534,12 @@ const portraits = (() => {
   function open() {
     setState("gallery");
     $("overlay").innerHTML = `<div id="theatre">
-  <button class="returnTitle" onclick="titleScreen()">‹　Главное меню</button>
+  <button class="returnTitle" onclick="contents()">‹　Книга</button>
   <div class="showpiece"><div class="stars"></div><div id="statue"></div><small>Потяните мышью, чтобы повернуть</small></div>
   <div id="profile"><div class="cap">Герои Эллады</div>
   <div class="row"><button aria-label="Предыдущий персонаж" onclick="portraits.move(-1)">‹</button><select id="roster" aria-label="Персонаж">${repertoire.map((v, i) => '<option value="' + i + '">' + String(i + 1).padStart(2, "0") + "　" + v[1] + "</option>").join("")}</select><button aria-label="Следующий персонаж" onclick="portraits.move(1)">›</button></div>
   <h2 id="heroTitle"></h2><b id="heroTag"></b><p id="heroInfo"></p>
-  <div class="row" id="moves">${["Покой", "Бег", "Удар", "Жест"].map((n, i) => '<button onclick="portraits.choose(' + i + ')">' + n + "</button>").join("")}</div>
+  <div class="row" id="moves">${["Покой", "Бег", "Удар", "Жест", "Речь"].map((n, i) => '<button onclick="portraits.choose(' + i + ')">' + n + "</button>").join("")}</div>
   <button id="heroJump" class="primary"></button></div></div>`;
     $("roster").onchange = (e) => move(+e.target.value - idx);
     let el = $("statue");

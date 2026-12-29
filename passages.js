@@ -165,67 +165,14 @@ function drawFlight() {
   const u = g.age,
     x0 = 418,
     y0 = g.height;
-  const sky = c.createLinearGradient(0, 0, 0, 645);
-  sky.addColorStop(0, "#335599");
-  sky.addColorStop(0.51, "#ea9770");
-  sky.addColorStop(0.84, "#ffd384");
-  sky.addColorStop(1, "#fff4ad");
-  c.fillStyle = sky;
-  c.fillRect(0, 0, W, H);
-  const sunX = 1134 - 10 * u;
-  halo(sunX, 187, 298, "#ffdd79ba");
-  dot(sunX, 187, 85, "#fff5b6");
-  for (let i = 0; i < 14; i++) {
-    const x = ((((i * 317 - u * 33 - t * 5) % 1900) + 1900) % 1900) - 180,
-      y = 142 + ((i * 189) % 313);
-    c.fillStyle = "#fff5ca42";
-    c.beginPath();
-    c.moveTo(x - 155, y + 8);
-    c.bezierCurveTo(x - 61, y + 3, x - 105, y - 25, x - 38, y - 21);
-    c.bezierCurveTo(x - 9, y - 71, x + 33, y - 53, x + 50, y - 12);
-    c.quadraticCurveTo(x + 86, y - 24, x + 164, y + 6);
-    c.fill();
-  }
-  for (let layer = 0; layer < 3; layer++) {
-    c.beginPath();
-    c.moveTo(0, 640);
-    for (let x = 0; x < W + 9; x += 8) {
-      let h = x + u * (24 + layer * 17) + layer * 520;
-      let top =
-        518 +
-        layer * 38 -
-        68 * Math.pow(0.5 + 0.5 * Math.sin(h * 0.0069), 2) -
-        21 * Math.cos(h * 0.024) -
-        7 * Math.sin(h * 0.076);
-      c.lineTo(x, top);
-    }
-    c.lineTo(W, 635);
-    c.fillStyle = ["#bd7771", "#895e76", "#434865"][layer];
-    c.fill();
-  }
-  const water = c.createLinearGradient(0, 575, 0, H);
-  water.addColorStop(0, "#54adbc");
-  water.addColorStop(1, "#063458");
-  c.fillStyle = water;
-  c.fillRect(0, 575, W, H - 575);
-  for (let j = 0; j < 192; j++) {
-    let y = 577 + j * 1.23,
-      x =
-        ((((j * 741.86 - t * (12 + j * 0.13) + 20000) % 1610) + 1610) % 1610) -
-        80;
-    let w = 9 + j * 0.241;
-    dot(
-      x,
-      y,
-      w,
-      Math.abs(x - sunX) < 123 + 87 * Math.sin(j * 3)
-        ? "#ffe298b8"
-        : "#b9faff59",
-      "",
-      0,
-      0.058,
-    );
-  }
+  const rise = clamp((u - 8.1) / 2.75, 0, 1),
+    fall = clamp((u - 11.4) / 2.71, 0, 1);
+  const ix = 220 + 523 * rise + 77 * fall,
+    iy = airRoute(u - 0.51) * (1 - rise) + 208 * rise + 413 * fall * fall;
+  const glide = sinFlight(t);
+  aerialStage??=flightStage();
+  aerialStage.render(u,x0,y0+glide,ix,iy,fall);
+  c.clearRect(0,0,W,H);
   // Scroll the same mathematical route used by the controls, so the hints stay accurate.
   for (let edge of [-1, 1]) {
     c.beginPath();
@@ -267,36 +214,6 @@ function drawFlight() {
       "#ffe98e",
     );
   }
-  const rise = clamp((u - 8.1) / 2.75, 0, 1),
-    fall = clamp((u - 11.4) / 2.71, 0, 1);
-  const ix = 220 + 523 * rise + 77 * fall,
-    iy = airRoute(u - 0.51) * (1 - rise) + 208 * rise + 413 * fall * fall;
-  const glide = sinFlight(t);
-  c.save();
-  c.translate(0, 92);
-  portraits.tableau([
-    [
-      "icarus",
-      ix,
-      iy - 33,
-      111,
-      1.31,
-      1 - clamp((iy - 550) / 60, 0, 1),
-      0.61 + fall * 1.21,
-      0,
-    ],
-    [
-      "daedalus",
-      x0,
-      y0 - 20 + glide,
-      139,
-      0.99,
-      1,
-      0.55 + g.velocity * 0.00091,
-      0,
-    ],
-  ]);
-  c.restore();
   if (u < 11.45) badge("Икар", ix, Math.max(128, iy - 93));
   if (u > 10.92)
     for (let k = 0; k < 24; k++) {
@@ -423,7 +340,7 @@ function storySelection() {
     })
     .join(
       "",
-    )}</div><p>Ваше место в основной истории сохранится.</p><button onclick="titleScreen()">‹　Главное меню</button></div>`;
+    )}</div><p>Ваше место в основной истории сохранится.</p><button onclick="contents()">‹　Книга</button></div>`;
 }
 
 function reunion() {

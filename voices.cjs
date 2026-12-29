@@ -29,6 +29,7 @@ const { chromium } = require("playwright"),
       }
     }
     await shot("title");
+    await page.click("#readBook");
     await page.click("#duets");
     await shot("list");
     await page.click('[data-night="15"]');

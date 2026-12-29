@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 const read = (f) => readFileSync(f, "utf8");
 const {
+  regions,
   annals,
   extras,
   chapters,
@@ -34,7 +35,9 @@ const {
     read("forks.js") +
     "\n" +
     read("voices.js") +
-    ";({forks,duets,records,paths,annals,extras,chapters,eras,gods,bridges,names,fullStory,branches,dialogueOf,readerReview,lineName})",
+    "\n" +
+    read("regions.js") +
+    ";({regions,forks,duets,records,paths,annals,extras,chapters,eras,gods,bridges,names,fullStory,branches,dialogueOf,readerReview,lineName})",
 );
 const assets = {};
 const file = (id) => {
@@ -103,7 +106,7 @@ small a{margin-left:10px}.quote{font-size:1.21em;color:#70402a;font-style:italic
 @media(max-width:650px){main{padding:0 20px 60px}body{font-size:18px}nav{grid-template-columns:1fr}header div{left:4%;top:32%}h2{font-size:1.9em}}
 @media print{.top{display:none}article{break-before:page}}
 </style></head><body><header>${image("cover", "Гея и Эгейское море")}<div><h1>Эллада</h1><small>Нити мифов</small></div></header><main>
-<h2>От Хаоса до Итаки</h2><p>Начните с рождения Земли или выберите героя в оглавлении. Ссылки под главами ведут к событиям, которые объясняют друг друга. В конце книги есть <a href="#who">справочник богов</a> и <a href="#other">указатель преданий</a>.</p>
+<h2>От Хаоса до Итаки</h2><p>Начните с рождения Земли или выберите героя в оглавлении. Ссылки под главами ведут к событиям, которые объясняют друг друга. В конце книги есть <a href="#places">девять историй из прогулки</a>, <a href="#who">справочник богов</a> и <a href="#other">указатель преданий</a>.</p>
 <p>В этом пересказе встречаются греческие поэмы, гимны и трагедии, позднейшие сборники и римские версии. Они не всегда согласны друг с другом. Поэтому рядом с каждой историей приведены её источники. Главы идут по смысловым связям. Поколения героев могут пересекаться во времени.</p>
 <h3 id="menu">Оглавление</h3><nav>${links}</nav>
 ${chapters
@@ -128,6 +131,7 @@ ${[...ch.pre, ...ch.post]
 ${fullStory(i, true)}<aside><h3>${extras[i][0]}</h3>${extras[i][2]}<br><small>${extras[i][3]}</small></aside>
 <p class="leads">${ch.note}</p>
 ${readerReview(i)}
+<div class="related">${regions.map((r, j) => (r.chapters.includes(i + 1) ? `<a href="#region${j}">Дороги Эллады · ${r.name}　↗<br><small>${r.connections[i + 1]}</small></a>` : "")).join("")}</div>
 <details class="pair"><summary>Два голоса · ${duets[i][0]}</summary><small>Монологи написаны для игры</small><p><b>${duets[i][2]}</b>　${duets[i][3]}</p><p><b>${duets[i][5]}</b>　${duets[i][6]}</p><aside>${duets[i][7]}</aside></details>
 ${forks
   .filter((f) => f.ch === i + 1)
@@ -166,17 +170,40 @@ ${records
 <p>${bridges[i]}</p></article>`,
   )
   .join("")}
+<h2 id="places">Дороги Эллады</h2>
+<p>В игре Гермес встречает этих собеседников на одной карте. Места и времена сведены вместе для прогулки. Реплики написаны для игры. Под каждой находкой указан источник предания.</p>
+${regions
+  .map(
+    (
+      r,
+      j,
+    ) => `<details class="region" id="region${j}"><summary>${r.name} · ${r.title}</summary><p><b>${r.speaker}</b>　${r.hello}</p>
+${r.sites.map(([, title, , body, ref]) => `<h3>${title}</h3><p>${body}</p><small>${ref}</small>`).join("")}
+<aside><h3>${r.speaker}</h3>${r.end}<br><small>${r.source}</small></aside>
+<div class="related">${r.chapters.map((n) => `<a href="#ch${n}">${n} · ${chapters[n - 1].title}</a>`).join("")}</div></details>`,
+  )
+  .join("")}
 <h2 id="who">Боги и их знаки</h2>
 ${gods.map(([id, name, area, story, q, i]) => `<details open><summary>${name}</summary><p><b>${area}</b></p><p>${story}</p><a href="#ch${i + 1}">${q}</a></details>`).join("")}
 <h2 id="other">Указатель преданий</h2><nav>${[
+  ...regions.flatMap((r, j) =>
+    r.sites.map((a) => [r.name + " · " + a[1], "region" + j]),
+  ),
   ...records.map((a) => [a[2], a[0]]),
   ...paths.map((p) => [p.title, p.chapter]),
   ...branches.map((a) => [a[0], a[3]]),
   ...extras.map((a, i) => [a[0], i + 1]),
 ]
   .sort((a, b) => a[0].localeCompare(b[0], "ru"))
-  .map(([name, n]) => '<a href="#ch' + n + '">' + name + "</a>")
+  .map(
+    ([name, n]) =>
+      '<a href="#' +
+      (typeof n === "number" ? "ch" + n : n) +
+      '">' +
+      name +
+      "</a>",
+  )
   .join("")}</nav>
 <p class="leads">Цитаты даны в переводах В. Вересаева, Н. Гнедича и В. Жуковского. Указания на тексты находятся в главах. Для открытия внешних ссылок нужен интернет. В самой книге можно читать и переходить между главами без сети.</p>
-</main><a class="top" href="#menu">↑ К главам</a><script>const pictures=${JSON.stringify(assets)};for(let img of document.images)img.src=pictures[img.dataset.src]</script><template>${read("assets/alegreya-sc-license.txt")}</template></body></html>`;
+</main><a class="top" href="#menu">↑ К главам</a><script>function openPlace(){const el=document.getElementById(location.hash.slice(1));if(el?.matches("details.region")){el.open=true;el.scrollIntoView()}}addEventListener("hashchange",openPlace);addEventListener("load",openPlace);const pictures=${JSON.stringify(assets)};for(let img of document.images)img.src=pictures[img.dataset.src]</script><template>${read("assets/alegreya-sc-license.txt")}</template></body></html>`;
 writeFileSync("Книга Эллады.html", html);

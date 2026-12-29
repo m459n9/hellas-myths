@@ -73,6 +73,7 @@ const checkpoint = () => {
 };
 function enter(i, restore = false, standalone = false) {
   standaloneScene = standalone;
+  if (!standalone) save.lastMode = "campaign";
   $("overlay").style.backgroundImage = "";
   stopFilm();
   index = i;
@@ -87,6 +88,8 @@ function enter(i, restore = false, standalone = false) {
   loadStage(!!prev);
 }
 function loadStage(restore = false) {
+  aerialStage?.dispose();
+  aerialStage = null;
   const old = g;
   step = journeys[index][beatNo];
   let [x, y] = !restore && step.start ? step.start : [p.x, p.y];
@@ -544,7 +547,7 @@ function pause() {
     ch.title,
     "<p>" +
       g.stageTitle +
-      '</p><p><kbd>WASD</kbd> ходьба　<kbd>E</kbd> действие　<kbd>J</kbd> удар<br><kbd>Пробел</kbd> рывок　<kbd>Tab</kbd> карта　<kbd>M</kbd> книга</p><small>Щелчок по предмету ведёт к нему. Для атаки удерживайте J или кнопку мыши на враге. Колесо меняет масштаб. Прогресс сохраняется в начале эпизода.</small><div class="row"><button onclick="titleScreen()">Главное меню</button><button onclick="library()">Книга</button><button onclick="restart()">Повторить эпизод</button><button onclick="easy()" id="easy"></button></div><div class="row"><button class="primary" onclick="resume()">Продолжить</button></div>',
+      '</p><p><kbd>WASD</kbd> ходьба　<kbd>E</kbd> действие　<kbd>J</kbd> удар<br><kbd>Пробел</kbd> рывок　<kbd>Tab</kbd> карта　<kbd>M</kbd> книга</p><small>Z и X поворачивают камеру, C возвращает исходный ракурс. Колесо меняет масштаб. Щелчок по предмету ведёт к нему. Прогресс сохраняется в начале эпизода.</small><div class="row"><button onclick="titleScreen()">Главное меню</button><button onclick="library()">Книга</button><button onclick="restart()">Повторить эпизод</button><button onclick="easy()" id="easy"></button></div><div class="row"><button class="primary" onclick="resume()">Продолжить</button></div>',
     true,
   );
   if (g.kind === "flight")
@@ -1249,7 +1252,13 @@ function navigate() {
       }
     } else return dir(p, a);
   }
-  return dir(pos(0, 0), pos(x, y));
+  return dir(
+    pos(0, 0),
+    pos(
+      x * Math.cos(orbit) + y * Math.sin(orbit),
+      y * Math.cos(orbit) - x * Math.sin(orbit),
+    ),
+  );
 }
 function dash() {
   if (g.kind === "flight") return;
@@ -1768,7 +1777,8 @@ function frame(now) {
   score.mix();
   if (active()) updateGame();
   if (state === "roads") roads.frame();
-  if (state === "menu") drawTitle();
+  if (["menu", "settings", "contents", "chooser", "quit"].includes(state))
+    drawTitle();
   if (state === "gallery" || state === "film") portraits.render();
   if (active() || state === "film") {
     if (scene?.movie) {
@@ -1811,20 +1821,21 @@ addEventListener("pointerdown", unlock, { capture: true });
 addEventListener("keydown", (e) => {
   if (e.metaKey || e.altKey || e.ctrlKey || state === "load") return;
   unlock();
+  if (handleMenu(e)) return;
   if (state === "roads") return roads.key(e);
   if (state === "selection") {
-    if (e.code === "Escape") titleScreen();
+    if (e.code === "Escape") contents();
     return;
   }
   if (state === "gallery") {
-    if (e.code === "Escape") titleScreen();
+    if (e.code === "Escape") contents();
     else if (
       e.target.tagName !== "SELECT" &&
       ["ArrowLeft", "ArrowRight"].includes(e.code)
     ) {
       e.preventDefault();
       portraits.move(e.code === "ArrowLeft" ? -1 : 1);
-    } else if (/^Digit[1-4]$/.test(e.code))
+    } else if (/^Digit[1-5]$/.test(e.code))
       portraits.choose(+e.code.slice(-1) - 1);
     return;
   }
@@ -1899,6 +1910,7 @@ addEventListener("keydown", (e) => {
     return;
   }
   e.preventDefault();
+  if (e.code === "KeyC") orbit = 0;
   keys.add(e.code);
   if (g.kind === "flight" && setOf("ArrowDown ArrowUp KeyS KeyW", e.code)) {
     g.started = true;

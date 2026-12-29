@@ -43,6 +43,7 @@ const roads = (() => {
     if (Number.isInteger(n)) pick(n);
   }
   function stop() {
+    if (mode === "walk") wander.clear();
     if (mode === "voices") hearth.clear();
     if (mode === "side") side.clear();
     host.onpointerdown = host.onpointermove = null;
@@ -58,7 +59,7 @@ const roads = (() => {
     host.hidden = true;
     setState(prev);
     if (prev === "film" && scene) scene.start = t;
-    if (prev === "menu") drawTitle();
+    if (prev === "menu") titleScreen();
   }
   function pick(i) {
     route = i;
@@ -866,6 +867,7 @@ const roads = (() => {
     }
   }
   function frame() {
+    if (mode === "walk") return wander.frame();
     if (mode === "voices") return hearth.frame();
     if (mode === "side") return side.frame();
     if (!stage) return;
@@ -891,11 +893,12 @@ const roads = (() => {
   }
   function key(e) {
     if (e.target.tagName === "INPUT" && e.code !== "Escape") return;
-    if (e.code === "Tab") return;
+    if (e.code === "Tab" && mode !== "walk") return;
     e.preventDefault();
     if (e.repeat) return;
     const k = e.code;
     if (k === "KeyV") return $("sound").click();
+    if (mode === "walk") return wander.key(k);
     if (mode === "voices") return hearth.key(k);
     if (mode === "side") return side.key(k);
     if (k === "Escape") {
@@ -932,6 +935,12 @@ const roads = (() => {
   }
   return {
     open,
+    wander() {
+      open();
+      stop();
+      mode = "walk";
+      wander.open();
+    },
     voices(i) {
       stop();
       mode = "voices";
@@ -954,6 +963,7 @@ const roads = (() => {
     quiz,
     restart: () => begin(leg),
     pause: () => {
+      if (mode === "walk") wander.pause();
       if (mode === "play") waiting();
     },
     get status() {

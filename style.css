@@ -1785,3 +1785,450 @@ summary,
   font-size: 16px;
   pointer-events: auto;
 }
+.titleBox h2 {
+  font-size: 119px;
+  margin: 0;
+}
+.titleBox p {
+  margin-bottom: 12px;
+}
+.titleBox button {
+  margin: 6px auto;
+  min-height: 46px;
+  padding: 8px 12px;
+}
+#freeWalk {
+  background: linear-gradient(175deg, #237779, #174753);
+  border: 2px solid #ffd586;
+  box-shadow: 0 1px 15px #efbd612a;
+}
+#roads.roam {
+  background: linear-gradient(
+    #1815295c,
+    transparent 23%,
+    transparent 77%,
+    #17112c80
+  );
+  touch-action: none;
+  cursor: grab;
+}
+#roads.roam:active {
+  cursor: grabbing;
+}
+#locality,
+#walkKeys,
+#walkMap,
+#walkAction,
+#walkLeave,
+#walkAuto,
+#walkNote,
+.mythDialog {
+  position: absolute;
+}
+#locality,
+#walkKeys,
+#walkNote,
+.mythDialog {
+  pointer-events: none;
+  background: linear-gradient(120deg, #181831ed, #281832de);
+  border: 1px solid #f3cc8999;
+  border-radius: 20px;
+  box-shadow: 0 8px 28px #33102a28;
+}
+#locality {
+  left: 32px;
+  top: 29px;
+  min-width: 314px;
+  max-width: 466px;
+  text-align: left;
+  padding: 15px 22px;
+  line-height: 1.32;
+}
+#locality small,
+.mythDialog small,
+.wideMap small {
+  color: #f4cf91;
+  font-size: 17px;
+}
+#locality strong {
+  display: block;
+  font: 27px Title;
+  color: #fff1c6;
+}
+#walkTask {
+  font-size: 17px;
+  color: #f5f6ee;
+}
+#walkMap {
+  right: 37px;
+  top: 27px;
+  border-radius: 50%;
+  width: 178px;
+  height: 178px;
+  padding: 0;
+  border: 3px solid #f4c575;
+  background: #162542;
+}
+#walkMap canvas {
+  border-radius: 50%;
+  pointer-events: none;
+}
+#walkMap span {
+  position: absolute;
+  background: #23182ef2;
+  border: 1px solid #fed476;
+  border-radius: 18px;
+  bottom: -12px;
+  white-space: nowrap;
+  left: 24px;
+  right: 24px;
+  font-size: 19px;
+  padding: 5px;
+}
+#walkKeys {
+  bottom: 26px;
+  padding: 13px 19px;
+  font-size: 18px;
+}
+#walkAction {
+  bottom: 100px;
+  min-width: 230px;
+  background: linear-gradient(#237679, #164953);
+  border-color: #ffdf82;
+  font-size: 23px;
+}
+#walkLeave,
+#walkAuto {
+  bottom: 27px;
+  padding: 11px 22px;
+  font: 20px Text;
+}
+#walkLeave {
+  left: 34px;
+}
+#walkAuto {
+  right: 36px;
+}
+#walkNote {
+  top: 39px;
+  max-width: 500px;
+  padding: 14px 18px;
+  font: 20px Text;
+}
+.mythDialog {
+  pointer-events: auto;
+  bottom: 25px;
+  left: 119px;
+  right: 119px;
+  text-align: left;
+  padding: 20px 35px;
+  background: linear-gradient(112deg, #251832fd, #141124f5);
+  border: 2px solid #dda965;
+  animation: appear 0.27s;
+}
+.mythDialog h2,
+.wideMap h2,
+.wideMap h3 {
+  font: 37px/1.1 Title;
+  color: var(--gold);
+  margin: 5px 0;
+}
+.mythDialog p {
+  font: 23px/1.38 Text;
+  margin: 8px 0;
+}
+.mythDialog .row {
+  margin: 13px 0 0;
+  justify-content: flex-end;
+}
+.mythDialog b {
+  margin-right: auto;
+  color: #83e2bf;
+}
+.mythDialog button,
+.wideMap button {
+  font: 20px Text;
+  padding: 10px 21px;
+}
+.wideMap header,
+.mapBody {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 1260px;
+}
+.wideMap header {
+  margin-bottom: 20px;
+}
+.wideMap h2 {
+  font-size: 49px;
+}
+.mapBody article,
+.mapRead {
+  border: 1px solid #b8874d;
+  border-radius: 23px;
+  background: var(--panel);
+  width: 606px;
+  padding: 25px 32px;
+  text-align: left;
+  height: 615px;
+  overflow: auto;
+  touch-action: pan-y;
+}
+.mapChart {
+  width: 615px;
+  height: 615px;
+  position: relative;
+  border-radius: 63px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 3px #d2a458,
+    0 0 40px #11071677;
+}
+.mapChart canvas {
+  width: 100%;
+  height: 100%;
+}
+.mapChart button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  border: 1px solid #ffdb91;
+  background: #18122dee;
+  color: #fff1d2;
+  font-size: 18px;
+  padding: 7px 12px;
+}
+.mapChart .pinOn,
+.mapChart button:hover {
+  color: #311c13;
+  background: #ffd487;
+}
+.wideMap footer {
+  margin-top: 22px;
+  font-size: 18px;
+  color: #f1d0a0;
+}
+.mapStops {
+  margin: 18px 0;
+}
+.mapStops button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 6px 0;
+  border: 1px solid #936744;
+  padding: 9px 16px;
+}
+.mapStops small {
+  float: right;
+}
+.mapStops span {
+  display: inline-block;
+  width: 35px;
+  color: #7fe0c6;
+}
+.mapBody .row {
+  justify-content: start;
+  margin: 12px 0;
+}
+.mapBody p {
+  margin: 20px 0 10px;
+}
+.chapterLinks button {
+  font-size: 17px;
+  padding: 8px 11px;
+  margin: 3px;
+  border: 1px solid #af8553;
+}
+.mapRead {
+  width: 1010px;
+  height: 690px;
+  padding: 36px 52px;
+  line-height: 1.55;
+}
+.mapRead h2 {
+  margin-top: 23px;
+}
+
+#enact {
+  margin-right: auto;
+  background: #235956;
+  color: #f9e6ae;
+  border-color: #7ad6cd;
+}
+#mainMenu {
+  margin: 25px auto 0;
+}
+#mainMenu button {
+  width: 322px;
+  min-height: 54px;
+  font-size: 24px;
+  margin: 11px auto;
+  border-radius: 14px;
+}
+#mainMenu button:disabled {
+  opacity: 0.53;
+  cursor: default;
+  transform: none;
+}
+#mainMenu button:focus-visible {
+  outline: 3px solid #ffe99e;
+  outline-offset: 4px;
+}
+.titleBox h2 {
+  font-size: 136px;
+  margin: 7px 0 12px;
+}
+.titleBox p {
+  margin: 0 0 26px;
+}
+.titleBox small {
+  margin-top: 24px;
+}
+.modeSelection,
+.bookContents {
+  text-align: center;
+}
+.modeSelection h2,
+.bookContents h2 {
+  font: 58px Title;
+  color: #ffdf98;
+  margin: 8px 0 20px;
+}
+.modes,
+.contentsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 480px);
+  gap: 24px;
+  margin-bottom: 26px;
+}
+.modes button,
+.contentsGrid button {
+  position: relative;
+  overflow: hidden;
+  text-align: left;
+  white-space: normal;
+  border-radius: 24px;
+  background: linear-gradient(155deg, #3c2746, #160f2c);
+  border: 2px solid #bd8a57;
+  box-shadow: 0 13px 45px #10062570;
+}
+.modes button {
+  height: 484px;
+  padding: 296px 30px 28px;
+  font: 21px/1.3 Text;
+  color: #fff1dc;
+  isolation: isolate;
+}
+.modes button:before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 300px;
+  background: radial-gradient(
+    ellipse at 50% 60%,
+    #fbc765,
+    #824236 42%,
+    transparent 73%
+  );
+  z-index: -3;
+}
+.modes button img {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 358px;
+  transform: translateX(-50%);
+  z-index: -2;
+  transition: transform 0.5s;
+}
+.modes button:hover img {
+  transform: translateX(-50%) scale(1.05);
+}
+.modes button:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 48%, #221630 63%, #15122a);
+  z-index: -1;
+}
+.modes button:hover,
+.contentsGrid button:hover {
+  border-color: #ffe398;
+}
+#freeWalk:before {
+  background: radial-gradient(
+    ellipse at 50% 60%,
+    #a1f4dd,
+    #216276 42%,
+    transparent 73%
+  );
+}
+.modes span {
+  display: block;
+  font-size: 16px;
+  letter-spacing: 2px;
+  color: #fbcf86;
+}
+.modes strong {
+  display: block;
+  font: 33px Title;
+  color: #ffdf98;
+  margin: 6px 0 9px;
+}
+.contentsGrid {
+  gap: 15px;
+}
+.contentsGrid button {
+  padding: 18px 28px;
+  color: #ffdf98;
+  font: 28px Title;
+}
+.contentsGrid small {
+  display: block;
+  color: #fff1dc;
+  font: 19px Text;
+  margin-top: 6px;
+}
+.prefGrid {
+  margin: 18px auto;
+  width: 575px;
+}
+.prefGrid label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 62px;
+  border-bottom: 1px solid #e0b17a45;
+  font-size: 22px;
+}
+.prefGrid button {
+  font: 19px Text;
+  width: 105px;
+  padding: 6px 14px;
+}
+.prefGrid button[aria-checked="true"] {
+  background: #165653;
+  color: #aef8e4;
+  border-color: #67b4a8;
+}
+.prefGrid output {
+  display: inline-block;
+  width: 73px;
+  text-align: right;
+}
+.prefGrid input {
+  width: 165px;
+  accent-color: #ffe287;
+}
+
+.mapRead aside {
+  border-left: 4px solid #dca757;
+  padding: 14px 20px;
+  background: #ffffff0b;
+  color: #ffdd9d;
+  line-height: 1.4;
+}
