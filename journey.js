@@ -1,0 +1,1948 @@
+"use strict";
+let standaloneScene = false,
+  beatNo = 0,
+  step,
+  queue = [],
+  then,
+  manualAim = 0,
+  holding = false,
+  aim = null,
+  spaceDown = false,
+  ink = canvas,
+  pausedMovie = false;
+const movie = $("movie");
+const active = () => state === "field";
+const pointAt = (x, y, id, h = 2.45) => ({ x, y, id, h, face: 1 });
+const dir = (a, b, f = 1) => {
+  let d = dist(a, b) || 1;
+  return pos(((b.x - a.x) * f) / d, ((b.y - a.y) * f) / d);
+};
+const setOf = (s, v) => s.split(" ").includes(v);
+const roleTitles = [
+  "Гея",
+  "Крон",
+  "Рея",
+  "Зевс",
+  "Зевс",
+  "Прометей",
+  "Девкалион",
+  "Персефона",
+  "Орфей",
+  "Персей",
+  "Геракл",
+  "Ясон",
+  "Тесей",
+  "Эдип",
+  "Парис",
+  "Ахилл",
+  "Одиссей",
+  "Одиссей",
+  "Одиссей",
+  "Пенелопа",
+];
+const titleOf = () =>
+  laterNames[p.id] ||
+  (p.id === "hero"
+    ? roleTitles[index]
+    : {
+        ship:
+          index === 11
+            ? "Арго"
+            : index === 12
+              ? "Корабль Тесея"
+              : "Корабль Одиссея",
+        sheep: "Под бараном",
+        chest: "Ларец Девкалиона",
+      }[p.id] || names[p.id]);
+const chapterCount = () => journeys[index].length;
+const posSave = () => {
+  if (standaloneScene) return;
+  save.stages[index] = {
+    step: beatNo,
+    x: p.x,
+    y: p.y,
+    hp: p.hp,
+    thread: g.thread,
+  };
+  write();
+};
+const checkpoint = () => {
+  if (standaloneScene) return;
+  save.index = index;
+  posSave();
+};
+function enter(i, restore = false, standalone = false) {
+  standaloneScene = standalone;
+  $("overlay").style.backgroundImage = "";
+  stopFilm();
+  index = i;
+  ch = chapters[i];
+  holding = false;
+  let prev = restore && save.stages[i];
+  beatNo = standalone ? journeys[i].length - 1 : prev?.step || 0;
+  if (!journeys[i][beatNo]) beatNo = 0;
+  let loc = prev ? [prev.x, prev.y] : journeys[i][beatNo].start;
+  p = { x: loc[0], y: loc[1], hp: prev?.hp || 5 };
+  g = { thread: prev?.thread || [] };
+  loadStage(!!prev);
+}
+function loadStage(restore = false) {
+  const old = g;
+  step = journeys[index][beatNo];
+  let [x, y] = !restore && step.start ? step.start : [p.x, p.y];
+  let id = step.role;
+  p = {
+    ...pointAt(x, y, id, 2.5),
+    hp: Math.max(1, p.hp),
+    stride: 0,
+    running: false,
+    roll: 0,
+    cd: 0,
+    swing: 0,
+    guard: ["stealth", "torch"].includes(step.kind) ? 1.4 : 0,
+    cool: 0,
+    hit: 0,
+    heading: pos(1, 0),
+    float: id === "messenger",
+    scale: id === "ship" ? 0.89 : 1.25,
+  };
+  if (id === "ship") p.h = 3.6;
+  g = {
+    kind: step.kind,
+    bg: ch.bg,
+    actors: [],
+    foes: [],
+    friends: [],
+    decor: [],
+    shots: [],
+    particles: [],
+    hazards: [],
+    rings: [],
+    thread: old.thread || [],
+    age: 0,
+    count: 0,
+    light: 0,
+    flag: false,
+    delay: 0,
+    lock: false,
+    progress: 0,
+    clock: 0,
+    stageTitle: step.title,
+  };
+  if (step.place !== old.biome) {
+    terrain(step.place);
+    $("world").animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 510 });
+  } else
+    Object.assign(g, {
+      fires: old.fires,
+      walls: old.walls,
+      obstacles: old.obstacles,
+      flat: old.flat,
+      sea: old.sea,
+      biome: old.biome,
+    });
+  holding = false;
+  if (!clearance(p.x, p.y)) {
+    p.x = -19;
+    p.y = 7;
+  }
+  for (let v of step.decor)
+    g.decor.push({ ...pointAt(v.x, v.y, v.id, 2.4 * v.scale), scale: v.scale });
+  for (let v of step.objects) {
+    let combat = setOf(
+      "lightning typhon monster beast hydra birds dog duel bull",
+      step.kind,
+    );
+    let o = {
+      ...pointAt(
+        v.x,
+        v.y,
+        v.id,
+        (combat ? 3.25 : 2.35) * (combat ? 1 : v.scale),
+      ),
+      scale: combat ? 1 : v.scale,
+      label: v.label,
+      float: ["star", "scroll", "ruby", "bird", "herbs"].includes(v.id),
+    };
+    if (combat) {
+      o.hp = o.max = v.scale;
+      o.cool = 1 + g.foes.length * 0.28;
+      o.wind = 0;
+      g.foes.push(o);
+    } else g.actors.push(o);
+  }
+  if (step.kind === "maze") g.thread = [pos(p.x, p.y)];
+  if (step.kind === "return")
+    for (let i = 0; i < 5; i++)
+      g.friends.push(pointAt(p.x + i * 0.22, p.y, "hero", 1.7));
+  if (g.kind === "follow") g.friends.push(pointAt(p.x - 2, p.y, "ghost"));
+  if (g.kind === "plow") g.friends.push(pointAt(p.x - 1, p.y, "cow"));
+  if (g.kind === "hydra") g.friends.push(pointAt(p.x - 2, p.y, "prince", 2.1));
+  if (g.kind === "teeth")
+    for (let i = 0; i < 7; i++)
+      g.decor.push(pointAt(4 + (i % 3) * 3, (i % 4) * 3 - 5, "bone"));
+  if (g.kind === "nobody") g.actors[0].scale = 1;
+  if (g.kind === "siren") {
+    g.decor.push(pointAt(-5, -6, "bird", 3.5), pointAt(7, -6, "bird", 3.5));
+  }
+
+  if (g.kind === "notes") {
+    g.music = index === 8 ? [0, 2, 1, 0, 1] : [2, 0, 2, 1];
+    g.playing = true;
+  }
+  if (g.kind === "lots") lotsGoal();
+  if (g.kind === "stones") g.lastDrop = pos(p.x + 3, p.y);
+  if (g.kind === "chase") g.pursuer = pointAt(19, -10, "hero");
+  if (g.kind === "whirl") g.vortex = [pos(-7, 1), pos(6, -2)];
+  if (g.kind === "reefs") {
+    g.vortex = [pos(-5, -6), pos(7, 5)];
+    g.friends.push(pointAt(p.x + 1, p.y, "hunt", 1.5));
+  }
+  if (g.kind === "duel") g.foes[0].h = 2.95;
+  if (index === 0 && beatNo >= 3)
+    for (let i = 0; i < 6; i++)
+      g.decor.push({
+        ...pointAt(-14 + i, -6, "rock"),
+        scale: 2.3 - Math.abs(i - 3) * 0.34,
+      });
+  if (index === 4 && beatNo === 2) g.decor.push(pointAt(-8, 4, "seaGod"));
+  if (g.kind === "return") g.friends.forEach((o) => (o.face = -1));
+  if (g.kind === "silence") p.lift = 0;
+  if (g.kind === "torch") g.decor.push(pointAt(-16, -7, "brazier"));
+  if (g.kind === "storm") g.progress = 0;
+  if (g.kind === "shield") g.actors[0].face = -1;
+  if (g.kind === "stealth" && index === 17)
+    g.decor.push(pointAt(-13, -8, "giant", 4));
+  if (index === 15 && beatNo === 0) g.actors[0].id = "wife";
+  if (index === 12 && beatNo === 0) g.decor.push(pointAt(11, -6, "bull", 3.4));
+  if (g.kind === "bow") {
+    g.decor.push(pointAt(15, 4, "wife"));
+    for (let j = 0; j < 5; j++)
+      g.decor.push(pointAt(-8 + j * 4, -6, "hero", 1.9));
+  }
+  if (g.kind === "chase") g.friends.push(pointAt(p.x + 1, p.y + 1, "witch"));
+  if (g.kind === "stones") g.friends.push(pointAt(p.x + 1, p.y + 1, "wife"));
+  if (g.kind === "conjure") {
+    g.actors[0].id = "mist";
+    g.actors[0].float = true;
+  }
+  if (g.kind === "stealth" && index === 16)
+    g.decor.push(pointAt(-3, -10, "troyan"));
+  if (g.kind === "lightning") g.decor.push(pointAt(-13, 4, "giant", 4));
+  if (g.kind === "year") g.decor.push(pointAt(7, -4, "kore"));
+  if (index === 7 && beatNo === 0) g.decor.push(pointAt(11, -6, "grain"));
+  if (index === 7 && beatNo === 1) g.decor.push(pointAt(-5, 7, "messenger"));
+  if (index === 17 && beatNo === 2) g.decor.push(pointAt(-16, -8, "rock"));
+  if (g.kind === "reefs") g.friends[0].id = "bird";
+  if (g.kind === "sail" && id === "love") p.float = true;
+  g.memory =
+    insertScenes[g.kind] || save.lore.includes(index)
+      ? null
+      : {
+          ...pointAt(x > 0 ? -5 : 5, y > 0 ? -8 : 8, "scroll", 1.25),
+          float: true,
+          label: "Предание",
+        };
+  dressStage();
+  setupLegend();
+  if (g.memory && ((index === 19 && beatNo === 3) || g.kind === "rock"))
+    g.memory = null;
+  if (g.memory && !clearance(g.memory.x, g.memory.y)) g.memory = null;
+  if (g.memory) g.decor.push(g.memory);
+  addWitness();
+  g.entry = pos(p.x, p.y);
+  $("number").textContent =
+    "Акт " +
+    roman(ch.era) +
+    "   ·   Глава " +
+    roman(index) +
+    "  ·  " +
+    (beatNo + 1) +
+    " / " +
+    chapterCount();
+  document.querySelector("h1").textContent =
+    insertScenes[g.kind]?.title || ch.title;
+  $("role").textContent = titleOf();
+  $("portrait").style.backgroundImage =
+    'url("' +
+    portraits.badgeFor(geo[id] ? ch.guide : castingFor(p)) +
+    '"),linear-gradient(145deg,#733445,#24162b)';
+  hpbar();
+  objectiveCard();
+  setState("field");
+  $("tip").className = "";
+  goal(g.stageTitle);
+  cameraCenter(x, y, true);
+  checkpoint();
+  renderWorld();
+  drawUI();
+  let intro = opening();
+  if (intro) tell(intro, ready);
+  else ready();
+}
+function ready() {
+  setState("field");
+  g.age = 0;
+  $("hud").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 310 });
+  if (["notes", "loom", "year"].includes(g.kind)) instrument();
+  if (g.kind === "birth") fx("win");
+}
+function succeed(after = step.after) {
+  if (g.lock || !active()) return;
+  g.lock = true;
+  target = null;
+  keys.clear();
+  fx("win");
+  aftermath();
+  explode(p, "#ffe6a3", 18);
+  const proceed = () => {
+    if (beatNo + 1 < chapterCount()) {
+      beatNo++;
+      loadStage();
+    } else chapterEnd();
+  };
+  if (after) tell(after, proceed);
+  else proceed();
+}
+function chapterEnd() {
+  if (standaloneScene) return storySelection();
+  if (!save.done.includes(index)) save.done.push(index);
+  if (!save.lore.includes(index)) save.lore.push(index);
+  delete save.stages[index];
+  write();
+  tell(index === 19 ? "@recall" : "@recall|n " + bridges[index], () =>
+    index === 19 ? ending() : enter(index + 1),
+  );
+}
+function ending() {
+  setState("finish");
+  save.ending = true;
+  write();
+  panel(
+    "Мир на Итаке",
+    "Возвращение",
+    '<img src="' +
+      file("wife.webp") +
+      '" height="148"><img src="' +
+      file("sailor.webp") +
+      '" height="148"><p>' +
+      bridges[19] +
+      '</p><p class="faint">Пройдено глав · ' +
+      save.done.length +
+      " / 20　 Преданий · " +
+      save.lore.length +
+      ' / 20</p><div class="row"><button onclick="library()">Книга мифов</button><button onclick="library(6,0)">Повторить мифы</button><button class="primary" onclick="enter(0)">К истокам</button></div>',
+  );
+}
+function stopFilm() {
+  speechStop();
+  movie.pause();
+  movie.hidden = true;
+  scene = null;
+  queue = [];
+  pausedMovie = false;
+  $("film").classList.remove("compact", "cinematic");
+}
+let spoken = [];
+function tell(spec, done = () => setState("field")) {
+  spoken = [];
+  queue = spec.split("|");
+  then = done;
+  setState("film");
+  nextLine();
+}
+function nextLine(skip = false) {
+  $("roadExtra")?.remove();
+  $("remember").hidden = true;
+  speechStop();
+  movie.pause();
+  movie.hidden = true;
+  pausedMovie = false;
+  if (skip && !scene?.movie) queue = [];
+  if (!queue.length) {
+    scene = null;
+    const fn = then;
+    then = null;
+    fn();
+    return;
+  }
+  let tag = queue.shift(),
+    act = tag === "@act",
+    recap = tag === "@recall",
+    full = act || recap || tag.startsWith("*") || g.kind === "flight";
+  if (tag === "@film") spoken = [];
+  else spoken.push(tag);
+  $("previous").hidden = spoken.length < 2;
+  $("slate").hidden = full || tag === "@film";
+  $("slate").innerHTML =
+    "<strong>Акт " +
+    roman(ch.era) +
+    " · " +
+    eras[ch.era] +
+    "</strong>" +
+    locationName() +
+    "　·　" +
+    titleOf();
+  if (recap) tag = "n " + threads[index][1];
+  else if (act) tag = "n " + acts[ch.era][5];
+  else if (tag.startsWith("*")) tag = tag.slice(1);
+  $("film").className = full ? "" : "compact";
+  $("auto").textContent = "Авто";
+  $("auto").classList.toggle("active", auto);
+  $("next").textContent = queue.length ? "Далее ›" : "Продолжить ›";
+  if (tag === "@film") {
+    scene = { movie: true, start: t };
+    $("film").className = "cinematic";
+    $("auto").textContent = "Пауза";
+    movie.hidden = false;
+    if (!movie.src) movie.src = file("troy.mp4");
+    movie.currentTime = 0;
+    movie.play().catch(() => {
+      if (scene?.movie) nextLine();
+    });
+    return;
+  }
+  const ref = /^([ab])(\d+)$/.exec(tag);
+  let which = ref?.[1] === "b" ? "post" : "pre",
+    i = +(ref?.[2] || 0),
+    line = ref
+      ? ch[which][i]
+      : { id: tag.split(" ")[0], text: tag.slice(tag.indexOf(" ") + 1) };
+  if (recap) line = threadLine(index);
+  scene = { which, i, line, start: t, full, act, recap };
+  if (recap) {
+    const pathId = paths.findIndex((r) => r.chapter === index + 1);
+    if (pathId !== -1) {
+      const btn = document.createElement("button");
+      btn.id = "roadExtra";
+      btn.textContent = "Путешествие · " + paths[pathId].title + " ›";
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        roads.open(pathId);
+      };
+      $("film").append(btn);
+    }
+    $("remember").hidden = false;
+    recallQuiz(
+      $("remember"),
+      index,
+      save.recall?.[index + "-0"] === 1 ? 1 : 0,
+      true,
+    );
+    $("next").textContent = index === 19 ? "К финалу ›" : "Дальше ›";
+  }
+  setShot();
+  if (act) $("next").textContent = "К главе " + roman(index) + " ›";
+  $("who").textContent = act ? "Пролог" : lineName(line);
+  $("caption").textContent =
+    "Глава " +
+    roman(index) +
+    " · " +
+    (recap ? ch.title : insertScenes[g.kind]?.title || ch.title);
+  $("speech").style.fontSize = line.text.length > 195 ? "19px" : "";
+  $("speech").textContent = line.quote
+    ? "«" + line.text.replace(/,$/, "…") + "»"
+    : line.text;
+  $("source").textContent =
+    line.text === bridges[index]
+      ? "Переход между главами"
+      : !recap && insertScenes[g.kind]
+        ? (line.id === "n" ? "Пересказ · " : "Сценическая реплика · ") +
+          insertScenes[g.kind].source
+        : recap
+          ? threads[index][2]
+          : act
+            ? "Эллада · Нити мифов"
+            : line.quote
+              ? "Цитата · " + ch.source
+              : line.id === "n"
+                ? "Пересказ · " + ch.source
+                : "Сценическая реплика";
+  $("script").style.setProperty(
+    "--head",
+    'url("' + file((pics[line.id] ? line.id : "lyre") + ".webp") + '")',
+  );
+  portraits.talk();
+  $("script").animate(
+    [
+      { opacity: 0.1, transform: "translateY(14px)" },
+      { opacity: 1, transform: "none" },
+    ],
+    { duration: 170 },
+  );
+  voice();
+}
+function previousLine() {
+  if (!scene || scene.movie || spoken.length < 2) return;
+  queue.unshift(spoken.pop());
+  queue.unshift(spoken.pop());
+  nextLine();
+}
+movie.onended = () => {
+  if (scene?.movie) nextLine();
+};
+$("film").onclick = (e) => {
+  if ($("remember").contains(e.target)) return;
+  if (e.target === $("previous")) return previousLine();
+  if (e.target === $("talk") && !scene.movie) {
+    save.talk = !save.talk;
+    write();
+    voice();
+    return;
+  }
+  if (scene.movie && e.target !== $("skip")) {
+    pausedMovie = !pausedMovie;
+    if (pausedMovie) movie.pause();
+    else movie.play();
+    $("auto").textContent = pausedMovie ? "Смотреть" : "Пауза";
+    return;
+  }
+  if (e.target === $("auto")) {
+    auto = !auto;
+    scene.start = t;
+    $("auto").classList.toggle("active", auto);
+    return;
+  }
+  nextLine(e.target === $("skip"));
+};
+function pause() {
+  if (state === "pause" || state === "map" || state === "info") return resume();
+  if (!active()) return;
+  back = "field";
+  setState("pause");
+  panel(
+    "Нити мифов",
+    ch.title,
+    "<p>" +
+      g.stageTitle +
+      '</p><p><kbd>WASD</kbd> ходьба　<kbd>E</kbd> действие　<kbd>J</kbd> удар<br><kbd>Пробел</kbd> рывок　<kbd>Tab</kbd> карта　<kbd>M</kbd> книга</p><small>Щелчок по предмету ведёт к нему. Для атаки удерживайте J или кнопку мыши на враге. Колесо меняет масштаб. Прогресс сохраняется в начале эпизода.</small><div class="row"><button onclick="titleScreen()">Главное меню</button><button onclick="library()">Книга</button><button onclick="restart()">Повторить эпизод</button><button onclick="easy()" id="easy"></button></div><div class="row"><button class="primary" onclick="resume()">Продолжить</button></div>',
+    true,
+  );
+  if (g.kind === "flight")
+    document.querySelector(".panel p:nth-of-type(2)").textContent =
+      insertScenes.flight.help;
+  if (standaloneScene || g.kind === "flight")
+    document.querySelector(".panel small").textContent = standaloneScene
+      ? "Отдельная сцена · основное сохранение не меняется."
+      : "При потере высоты или перегреве полёт продолжится с ближайшей безопасной точки.";
+  easy(false);
+}
+function restart() {
+  p.hp = 5;
+  p.x = g.entry.x;
+  p.y = g.entry.y;
+  loadStage(true);
+}
+function mapView() {
+  if (state === "map") return resume();
+  if (!active()) return;
+  if (g.kind === "flight") return contextView();
+  back = "field";
+  setState("map");
+  panel(
+    locationName(),
+    "Путь · " + roman(index),
+    '<canvas id="chart" width="700" height="392"></canvas><p>' +
+      g.stageTitle +
+      '</p><small>Белый ромб — вы　◆ — цель　Красный — опасность</small><div class="row"><button onclick="library()">Книга мифов</button><button class="primary" onclick="resume()">Вернуться</button></div>',
+    true,
+  );
+  let q = $("chart").getContext("2d");
+  q.drawImage(getTexture(worlds[g.biome][0]).image, 0, 0, 700, 392);
+  q.fillStyle = "#170b2799";
+  q.fillRect(0, 0, 700, 392);
+  q.translate(350, 196);
+  q.scale(700 / 55, 392 / 40);
+  q.strokeStyle = gold;
+  q.lineWidth = 0.15;
+  q.strokeRect(-20, -11.45, 40, 22.9);
+  q.fillStyle = "#ffb376";
+  for (let a of g.walls) q.fillRect(a.x - a.w / 2, a.y - a.h / 2, a.w, a.h);
+  if (g.thread.length) {
+    q.beginPath();
+    for (let a of g.thread) q.lineTo(a.x, a.y);
+    q.strokeStyle = "#ff485f";
+    q.lineWidth = 0.32;
+    q.stroke();
+  }
+  for (let a of [...g.actors, ...g.foes, p]) {
+    q.save();
+    q.translate(a.x, a.y);
+    q.rotate(pi / 4);
+    q.fillStyle = a === p ? "white" : a.hp ? "#ff535c" : gold;
+    q.fillRect(-0.67, -0.67, 1.34, 1.34);
+    q.restore();
+  }
+}
+$("mapBtn").onclick = mapView;
+function decision(title, message, opts, correct, callback) {
+  setState("choice");
+  panel(
+    title,
+    ch.title,
+    "<p>" +
+      message +
+      "</p>" +
+      opts
+        .map(
+          (s, i) =>
+            '<button class="choice" data-i="' + i + '">' + s + "</button>",
+        )
+        .join("") +
+      '<small id="reply">Выберите действие</small>',
+  );
+  document.querySelectorAll(".choice").forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        if (correct === i) {
+          setState("field");
+          callback();
+        } else {
+          b.disabled = true;
+          b.style.opacity = 0.45;
+          fx("low");
+          $("reply").textContent = {
+            council: [
+              "При таком решении месть продолжится. Афина предлагает иной способ прекратить её.",
+              "",
+              "Эринии представляют обвинение. Ответ им даёт суд.",
+            ],
+            judge: [
+              "",
+              "Афина обещала победы в бою. Кому принадлежало обещание любви?",
+              "Гера обещала царскую власть. Париса интересовала Елена.",
+            ],
+            sphinx: [
+              "Лев всю жизнь ходит на четырёх лапах. Подумайте, кому в старости нужна опора.",
+              "",
+              "Крылья орла не превращаются в третью ногу. Вспомните о посохе.",
+            ],
+            nobody: [
+              "Киклопы смогут найти царя Итаки. Как заставить их подумать, что нападавшего нет?",
+              "С этим именем Полифем сможет попросить отца о мести. Пока назовитесь иначе.",
+            ],
+          }[g.kind][i];
+        }
+      }),
+  );
+}
+function instrument() {
+  setState("music");
+  let year = g.kind === "year",
+    loom = g.kind === "loom";
+  let labels = year
+    ? ["Аид", "Деметра"]
+    : loom
+      ? ["Левая нить", "Середина", "Правая нить"]
+      : ["Низкая", "Средняя", "Высокая"];
+  let pattern = year ? [1, 1, 0] : loom ? [2, 0, 1, 2, 1] : g.music;
+  let seq = [];
+  panel(
+    loom
+      ? "Саван Лаэрта"
+      : year
+        ? "Круг года"
+        : index === 8
+          ? "Лира Орфея"
+          : "Чары Медеи",
+    ch.title,
+    '<p id="instruction"></p><div id="sequence"></div><div class="row">' +
+      labels
+        .map(
+          (l, i) =>
+            '<button class="keypad" data-i="' +
+            i +
+            '">' +
+            icon(
+              year ? (i === 0 ? "dead" : "grain") : loom ? "scroll" : "lyre",
+            ) +
+            "<br>" +
+            l +
+            " · " +
+            (i + 1) +
+            "</button>",
+        )
+        .join("") +
+      '</div><p id="hint"></p><button id="again">Сначала</button>',
+  );
+  const keys = [...document.querySelectorAll(".keypad")];
+  let run = 0;
+  function glow(i) {
+    fx([330, 440, 587][i]);
+    keys[i].animate(
+      [
+        { background: "#ffa437", transform: "translateY(-6px)" },
+        { background: "#362847" },
+      ],
+      { duration: 490 },
+    );
+  }
+  function replay() {
+    seq = [];
+    run++;
+    let ticket = run;
+    $("instruction").textContent = year
+      ? "Разделите три части года между Аидом и Деметрой. Порядок не важен."
+      : loom
+        ? "Дневная работа слева направо. Ночью разбирайте узлы в обратном порядке."
+        : "Послушайте и сыграйте мелодию по памяти. Клавиши 1, 2, 3 или кнопки внизу.";
+    $("sequence").textContent = loom
+      ? pattern
+          .slice()
+          .reverse()
+          .map((n) => n + 1)
+          .join("   ◆   ")
+      : "◇  ".repeat(pattern.length);
+    $("hint").textContent = year
+      ? "Под землёй — треть года."
+      : loom
+        ? "Начните с последней нити."
+        : "Слушайте…";
+    if (!year && !loom) {
+      keys.forEach((k) => (k.disabled = true));
+      pattern.forEach((n, i) =>
+        setTimeout(
+          () => {
+            if (run === ticket && state === "music") glow(n);
+          },
+          400 + i * 660,
+        ),
+      );
+      setTimeout(
+        () => {
+          if (run === ticket && state === "music") {
+            keys.forEach((k) => (k.disabled = false));
+            $("hint").textContent = "Ваша очередь.";
+          }
+        },
+        400 + 660 * pattern.length,
+      );
+    }
+  }
+  keys.forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        glow(i);
+        if (!year && pattern[seq.length] !== i) {
+          $("hint").textContent = "Подсказка · " + (pattern[seq.length] + 1);
+          return;
+        }
+        seq.push(i);
+        $("sequence").textContent = loom
+          ? pattern
+              .slice(seq.length)
+              .reverse()
+              .map((n) => n + 1)
+              .join("   ◆   ")
+          : seq.map((n) => (year ? labels[n] : n + 1)).join("  ◆  ") +
+            "  ◇".repeat(pattern.length - seq.length);
+        if (seq.length === pattern.length) {
+          if (year && seq.filter((n) => !n).length !== 1) {
+            replay();
+            return;
+          }
+          setState("field");
+          if (year) {
+            terrain("wheat");
+            renderWorld();
+          }
+          succeed();
+        }
+      }),
+  );
+  $("again").onclick = replay;
+  replay();
+}
+function explode(a, color = "#ffbf51", n = 12) {
+  for (let i = 0; i < n; i++)
+    g.particles.push({
+      ...pos(a.x, a.y),
+      life: range(0.35, 0.88),
+      color,
+      v: range(0, pi * 2),
+    });
+}
+function remove(a) {
+  if (
+    (g.kind === "lots" && a.id !== "skyBolt") ||
+    g.kind === "wax" ||
+    g.kind === "herd"
+  ) {
+    g.decor.push(a);
+    settle(
+      a,
+      g.kind === "wax"
+        ? a.id === "ship"
+          ? "Одиссей привязан"
+          : "Слух защищён"
+        : g.kind === "herd"
+          ? "В загоне"
+          : a.id === "dead"
+            ? "Аид · подземный мир"
+            : "Посейдон · море",
+    );
+  }
+  g.actors = g.actors.filter((o) => o !== a);
+  explode(a);
+  fx("bell");
+}
+function lotsGoal() {
+  g.stageTitle = [
+    "Отнесите жребий «Подземный мир» Аиду",
+    "Зевсу досталось небо. Поднимите молнию · E",
+    "Отнесите жребий «Море» Посейдону",
+  ][g.count];
+  goal(g.stageTitle);
+}
+function closest() {
+  let nearby = [...g.actors, ...(g.memory ? [g.memory] : [])].sort(
+    (a, b) => dist(p, a) - dist(p, b),
+  );
+  return nearby.length && dist(p, nearby[0]) < 2.55 ? nearby[0] : null;
+}
+function meter() {
+  return Math.sin(g.age * (g.kind === "rhythm" ? 3.3 : 2.2));
+}
+function action(a = closest()) {
+  if (!active() || g.lock) return;
+  if (g.kind === "flight") {
+    g.started = true;
+    return;
+  }
+  if (a && a === g.memory) return askWitness();
+  if (["time", "lid", "rhythm"].includes(g.kind)) {
+    if (g.age - g.delay < 0.23) return;
+    if (Math.abs(meter()) < 0.34) {
+      g.delay = g.age;
+      fx("bell");
+      if (g.kind === "rhythm") {
+        for (const warrior of g.decor) {
+          if (warrior.id !== "hero") continue;
+          warrior.shieldHit = t;
+          explode(warrior);
+        }
+      } else explode(p);
+      g.count++;
+      if (g.count >= (g.kind === "rhythm" ? 4 : 1)) succeed();
+    } else tip("Подождите, пока указатель окажется в золотой полосе");
+    return;
+  }
+  if (g.kind === "stones" || g.kind === "bow") return attack();
+  if (!a || dist(p, a) > 2.75) {
+    const closestTarget = [...g.actors, ...g.foes].sort(
+      (a, b) => dist(p, a) - dist(p, b),
+    )[0];
+    if (closestTarget)
+      tip(
+        "Подойдите ближе · " + (closestTarget.label || names[closestTarget.id]),
+      );
+    return;
+  }
+  castGesture(p, a);
+  if (avatars.get(a)?.body) castGesture(a, p);
+  if (g.kind === "council" || g.kind === "orchard") return converse(a);
+  if (
+    [
+      "stealth",
+      "follow",
+      "sail",
+      "torch",
+      "siren",
+      "chase",
+      "reefs",
+      "whirl",
+      "maze",
+      "return",
+    ].includes(g.kind) &&
+    dist(p, a) >= 1.96
+  ) {
+    target = { actor: a };
+    return;
+  }
+  if (["herd", "break", "bow"].includes(g.kind)) return;
+  let i = step.objects.findIndex(
+    (o) => o.label === a.label && a.x === o.x && a.y === o.y,
+  );
+  switch (g.kind) {
+    case "rock":
+    case "share":
+      if (a.id !== (g.kind === "rock" ? "rock" : "pot")) {
+        tip(
+          g.kind === "rock"
+            ? "Нужен тяжёлый камень"
+            : "Под желудком спрятано мясо для людей",
+        );
+        return;
+      }
+      break;
+    case "sky":
+    case "tree":
+      holding = true;
+      return;
+    case "rise":
+    case "flood":
+    case "conjure":
+      if (g.kind === "conjure" && g.count === 0) {
+        if (a.label !== "Ночь") return tip("Начните с Ночи");
+        remove(a);
+        g.count++;
+        g.friends.push(a);
+        goal("Отведите Ночь к Эребу");
+        return;
+      }
+      if (g.kind === "rise")
+        for (let j = 0; j < 8; j++)
+          g.decor.push({
+            ...pointAt(a.x + j - 4, a.y - 2 + Math.sin(j), "rock"),
+            scale: 1.2 + Math.sin(j * 0.6),
+          });
+      g.effect = g.kind;
+      g.progress = 0;
+      g.lock = true;
+      fx("win");
+      return;
+    case "lots":
+      if (a.id !== ["dead", "skyBolt", "seaGod"][g.count])
+        return tip(
+          [
+            "Аид правит в царстве теней",
+            "Зевс управляет небом",
+            "У Посейдона трезубец",
+          ][g.count],
+        );
+      remove(a);
+      if (++g.count < 3) {
+        lotsGoal();
+        return;
+      }
+      break;
+    case "stones":
+      return;
+    case "shield":
+      if (!g.raised) return tip("Удерживайте E");
+      return attack();
+    case "tracks":
+    case "plow":
+      if (i !== g.count)
+        return tip("Сейчас нужна цель «" + step.objects[g.count].label + "»");
+      g.count++;
+      remove(a);
+      if (g.kind === "plow") g.decor.push({ ...a, id: "herbs" });
+      if (g.actors.length) return;
+      break;
+    case "river":
+    case "witness":
+      remove(a);
+      if (g.kind === "witness") {
+        g.decor.push(a);
+        castGesture(a, p);
+        tell(thebesReports[i], () => {
+          setState("field");
+          if (!g.actors.length) succeed();
+        });
+        return;
+      }
+      g.rings.push(a);
+      if (g.actors.length) return;
+      break;
+    case "hydra":
+      remove(a);
+      if (g.actors.length || g.foes.length) return;
+      break;
+    case "teeth":
+      if (g.count) return;
+      remove(a);
+      g.count = 1;
+      g.delay = g.age + 1.6;
+      goal("Воины сражаются друг с другом · добейте оставшихся");
+      return;
+    case "sphinx":
+      return decision(
+        "Загадка Сфинкс",
+        "Кто утром ходит на четырёх ногах, днём на двух, вечером на трёх, а голос всегда один?",
+        ["Лев", "Человек", "Орёл"],
+        1,
+        () =>
+          tell(riddleAnswer, () => {
+            setState("field");
+            succeed();
+          }),
+      );
+    case "nobody":
+      return decision(
+        "Имя для Полифема",
+        "Великан выпил вино. Какое имя сделает его крик о помощи бессмысленным?",
+        ["Царь Итаки", "Одиссей", "Никто"],
+        2,
+        () => succeed(),
+      );
+    case "judge":
+      if (a.heard) return tip("Выслушайте оставшихся богинь");
+      a.heard = true;
+      g.count++;
+      return tell("a" + (i + 2), () => {
+        setState("field");
+        if (g.count === 3)
+          decision(
+            "Суд Париса",
+            "Кому вручить яблоко за обещание любви Елены?",
+            ["Афродите", "Афине", "Гере"],
+            0,
+            () => {
+              succeed();
+              if (scene) scene.focus = g.actors[2];
+            },
+          );
+      });
+    case "wax":
+      if (i === 2 && g.actors.length > 1)
+        return tip("Сначала защитите обоих гребцов");
+      remove(a);
+      if (g.actors.length) return;
+      break;
+  }
+  succeed();
+}
+function hurt() {
+  if (!active() || p.guard || save.easy || g.lock) return;
+  p.hp--;
+  p.guard = 1.25;
+  p.hit = 0.17;
+  explode(p, "#ff6747");
+  hpbar();
+  fx("hit");
+  if (p.hp <= 0) {
+    setState("lost");
+    panel(
+      "Попробуйте снова",
+      ch.title,
+      '<p>Красная область предупреждает об ударе. Рывок даёт короткую защиту.</p><div class="row"><button onclick="save.easy=true;write();restart()">Без урона</button><button class="primary" onclick="restart()">К последней точке</button></div>',
+    );
+  }
+}
+function strike(a, n = 1) {
+  if (!g.foes.includes(a) || !active()) return;
+  if (["bull", "duel"].includes(g.kind) && !a.stun && a.wind <= 0) {
+    tip("Дождитесь выпада. Ударьте сбоку, когда противник остановится.");
+    return;
+  }
+  a.hp -= n;
+  a.hit = 0.18;
+  explode(a, "#ffcd88", 7);
+  fx("hit");
+  if (a.hp > 0) return;
+  g.foes.splice(g.foes.indexOf(a), 1);
+  if (g.kind !== "dog") defeat(a);
+  explode(a);
+  if (g.kind === "hydra") {
+    g.actors.push({
+      ...pointAt(a.x, a.y, "flame", 1.52),
+      label: "Прижечь",
+      life: 6,
+    });
+  } else if (!g.foes.length) {
+    if (g.kind === "dog") {
+      g.friends.push(a);
+      settle(a, "Кербер идёт за вами");
+      g.actors.push({ ...pointAt(15, -7, "dead"), label: "Вернуть Кербера" });
+      goal("Отведите стража обратно к Аиду");
+    } else succeed();
+  }
+}
+function attack() {
+  if (insertScenes[g.kind]) return;
+  if (!active() || p.cool > 0 || g.lock) return;
+  if (g.kind === "rhythm") return action(null);
+  p.cool = 0.32;
+  p.swing = 0.24;
+  fx("swipe");
+  let closestFoe = [...g.foes].sort((a, b) => dist(p, a) - dist(p, b))[0];
+  switch (g.kind) {
+    case "break":
+      for (let a of [...g.actors]) if (dist(p, a) < 3.25) remove(a);
+      if (!g.actors.length) succeed();
+      return;
+    case "stones":
+      if (g.lastDrop && dist(p, g.lastDrop) < 2.6)
+        return tip("Пройдите ещё пару шагов");
+      if (g.count >= 4) return;
+      g.lastDrop = pos(p.x, p.y);
+      g.decor.push(
+        pointAt(
+          p.x - p.heading.x * 1.6,
+          p.y - p.heading.y * 1.6,
+          g.count % 2 ? "wife" : "prince",
+          2,
+        ),
+      );
+      explode(p);
+      g.count++;
+      goal(
+        g.count < 4
+          ? "Бросьте камни за спину · " + g.count + " / 4"
+          : "Спуститесь в долину",
+      );
+      return;
+    case "shield":
+      if (g.raised && dist(p, g.actors[0]) < 3.4) succeed();
+      return;
+    case "bow":
+      if (g.arrow) return;
+      if (dist(p, g.actors[0]) > 1.65) return tip("Встаньте на метку слева");
+      g.arrow = { x: -13, y: 0, s: meter() * 0.28 };
+      fx("dash");
+      return;
+    case "lightning":
+    case "typhon":
+    case "birds":
+      if (closestFoe) {
+        g.shots.push({
+          ...pos(p.x, p.y),
+          dest: closestFoe,
+          friendly: true,
+          life: 2,
+        });
+        p.face = closestFoe.x > p.x ? 1 : -1;
+      }
+      return;
+  }
+  if (closestFoe) p.face = closestFoe.x > p.x ? 1 : -1;
+  for (let a of [...g.foes]) if (dist(a, p) < 3.58) strike(a);
+}
+function fight(dt) {
+  for (let a of [...g.foes]) {
+    a.cool -= dt;
+    a.hit = Math.max(0, (a.hit || 0) - dt);
+    let boss = ["duel", "bull", "beast", "dog"].includes(g.kind);
+    if (a.stun > 0) {
+      a.stun = Math.max(0, a.stun - dt);
+      continue;
+    }
+    if (a.charge > 0) {
+      a.charge -= dt;
+      a.x = clamp(a.x + a.run.x * dt, g.kind === "bull" ? 9 : -18.5, 19);
+      a.y = clamp(
+        a.y + a.run.y * dt,
+        g.kind === "bull" ? -5 : -11,
+        g.kind === "bull" ? 4.5 : 11,
+      );
+      if (dist(a, p) < 1.9) hurt();
+      if (a.charge <= 0) a.stun = 1.58;
+      continue;
+    }
+    if (a.wind > 0) {
+      a.wind -= dt;
+      if (a.wind <= 0) {
+        if (boss) {
+          a.run = dir(a, a.aim, 19);
+          a.charge = 0.44;
+        } else if (g.kind === "lightning") {
+          if (dist(p, a.aim) < 2.9) hurt();
+          explode(a.aim);
+        } else {
+          let v = dir(a, a.aim, 7.8);
+          for (let j of g.kind === "typhon"
+            ? [-0.53, -0.26, 0, 0.26, 0.53]
+            : [0]) {
+            g.shots.push({
+              ...pos(a.x, a.y),
+              vx: v.x * Math.cos(j) - v.y * Math.sin(j),
+              vy: v.y * Math.cos(j) + v.x * Math.sin(j),
+              life: 4,
+            });
+          }
+        }
+        a.cool = g.kind === "typhon" ? 0.37 : 1.22;
+      }
+      continue;
+    }
+    const d = dist(p, a);
+    a.face = p.x > a.x ? 1 : -1;
+    if (a.cool <= 0 && (d < 10 || !boss)) {
+      a.aim = pos(p.x, p.y);
+      a.wind = 0.82;
+    } else if (!["hydra", "typhon", "monster"].includes(g.kind) && d > 2.1) {
+      let v = dir(a, p, dt * 3.3);
+      if (clearance(a.x + v.x, a.y + v.y)) {
+        a.x += v.x;
+        a.y += v.y;
+      }
+    }
+  }
+  for (let a of g.shots) {
+    a.life -= dt;
+    if (a.friendly) {
+      let d = dir(a, a.dest, 31 * dt);
+      a.x += d.x;
+      a.y += d.y;
+      if (dist(a, a.dest) < 1.4) {
+        strike(a.dest);
+        a.life = 0;
+      }
+    } else {
+      a.x += a.vx * dt;
+      a.y += a.vy * dt;
+      if (dist(a, p) < 1.18) {
+        hurt();
+        a.life = 0;
+      }
+    }
+  }
+  g.shots = g.shots.filter((a) => a.life > 0);
+}
+function navigate() {
+  let k = (a, b) => +(keys.has(a) || keys.has(b));
+  let x = k("KeyD", "ArrowRight") - k("KeyA", "ArrowLeft"),
+    y = k("KeyS", "ArrowDown") - k("KeyW", "ArrowUp");
+  if (x || y) target = null;
+  if (target) {
+    let a = target.actor || target.foe || target;
+    if (target.foe && !g.foes.includes(a)) {
+      target = null;
+      return pos(0, 0);
+    }
+    if (
+      dist(p, a) <
+      (target.foe ? 2 : target.actor ? (g.kind === "bow" ? 1.4 : 1.83) : 0.22)
+    ) {
+      if (target.foe) {
+        attack();
+        return pos(0, 0);
+      }
+      let interactive = target.actor;
+      target = null;
+      if (interactive) {
+        if (g.kind === "break") attack();
+        else if (g.kind === "shield") {
+          g.raised = true;
+          attack();
+        } else if (g.kind !== "bow") action(a);
+      }
+    } else return dir(p, a);
+  }
+  return dir(pos(0, 0), pos(x, y));
+}
+function dash() {
+  if (g.kind === "flight") return;
+  if (p.cd > 0 || !active() || g.lock) return;
+  let v = navigate();
+  if (!active()) return;
+  p.boost = v.x || v.y ? v : p.heading;
+  p.roll = 0.19;
+  p.cd = 1.1;
+  p.guard = Math.max(0.42, p.guard);
+  fx("dash");
+}
+function updateGame() {
+  const before = g;
+  if (g.kind === "flight") return flightStep();
+  g.age += dt;
+  for (let k of ["roll", "swing", "guard", "cool", "hit", "cd"])
+    p[k] = Math.max(0, p[k] - dt);
+  $("charge").style.width = 100 - (p.cd / 1.1) * 100 + "%";
+  if (g.lock) {
+    if (g.effect && (g.progress += dt) > 0.95) {
+      if (g.kind === "conjure") terrain("birth");
+      g.lock = false;
+      succeed();
+    }
+    return;
+  }
+  let v = p.roll ? p.boost : navigate();
+  if (!active() || before !== g) return;
+  p.running = !!(v.x || v.y);
+  if (p.running) {
+    p.stride += dt * 11;
+    p.heading = v;
+    if (Math.abs(v.x) > 0.04) p.face = Math.sign(v.x);
+    if (p.id === "ship") p.angle = Math.atan2(-v.y, v.x);
+  }
+  let speed = p.roll ? 24 : g.sea ? 8.2 : 6.65;
+  let nx = p.x + v.x * speed * dt,
+    ny = p.y + v.y * speed * dt;
+  if (g.kind === "siren" && p.x > -12 && p.x < 13 && ny > -9) ny -= dt * 3.6;
+  if (g.kind === "whirl")
+    for (let a of g.vortex) {
+      let d = dir(p, a, dt * Math.min(5, 25 / dist(p, a)));
+      nx += d.x;
+      ny += d.y;
+    }
+  if (clearance(nx, p.y)) p.x = nx;
+  if (clearance(p.x, ny)) p.y = ny;
+  if (p.roll) explode(p, "#9cffff", 1);
+  if (held || keys.has("KeyJ") || keys.has("KeyF")) attack();
+  if (before !== g || !active()) return;
+  if (g.foes.length || g.shots.length) fight(dt);
+  if (before !== g || !active()) return;
+  for (let [i, a] of g.friends.entries()) {
+    let follow = i === 0 ? p : g.friends[i - 1];
+    if (g.kind === "reefs") {
+      a.x = -14 + Math.min(30, g.age * 4);
+      a.y = -a.x * 0.33;
+      continue;
+    }
+    if (g.kind === "conjure") {
+      const dx = clamp(p.x + (p.x < -21 ? 2.5 : -2.5), -24, 24) - a.x;
+      const dy = clamp(p.y - 0.45, -16, 16) - a.y;
+      const easing = 1 - Math.exp(-dt * 8);
+      a.x += dx * easing;
+      a.y += dy * easing;
+      a.face = a.x < p.x ? 1 : -1;
+      continue;
+    }
+    if (dist(follow, a) > 1.62) {
+      let d = dir(a, follow, dt * 8.2);
+      a.x += d.x;
+      a.y += d.y;
+      a.face = d.x < 0 ? -1 : 1;
+    }
+  }
+  const a = g.actors[0],
+    d = a ? dist(a, p) : 99;
+  if (g.kind === "maze" && dist(p, g.thread.at(-1)) > 0.31)
+    g.thread.push(pos(p.x, p.y));
+  switch (g.kind) {
+    case "maze":
+    case "return":
+    case "follow":
+    case "stealth":
+    case "sail":
+    case "reefs":
+    case "siren":
+    case "whirl":
+    case "chase":
+      if (d < 1.96) return succeed();
+  }
+  switch (g.kind) {
+    case "follow":
+      if (v.x < -0.14) {
+        p.x = g.entry.x;
+        p.y = g.entry.y;
+        target = null;
+        g.friends[0].x = p.x - 2;
+        tip("Рано! Ведите Эвридику вправо, к свету.");
+      }
+      break;
+    case "stealth":
+    case "torch":
+      g.hazards = Array.from({ length: 4 }, (_, i) =>
+        pos(-10 + i * 6, Math.sin(g.age * 1.32 + i * 1.7) * 8),
+      );
+      if (
+        g.hazards.some((z) => dist(z, p) < 2.18) &&
+        !p.guard &&
+        dist(g.entry, p) > 2.4
+      ) {
+        p.x = g.entry.x;
+        p.y = g.entry.y;
+        target = null;
+        p.guard = 1.2;
+        fx("low");
+        tip(
+          g.kind === "torch"
+            ? "Искра погасла. Пройдите ветер рывком."
+            : "Вас заметили. Рывок поможет миновать дозор.",
+        );
+      }
+      if (g.kind === "torch") {
+        if (d < 2) return succeed();
+        g.clock += dt;
+        if (g.clock > 15) {
+          p.x = g.entry.x;
+          p.y = g.entry.y;
+          g.clock = 0;
+          tip("Возьмите искру снова");
+        }
+      }
+      break;
+    case "tree":
+    case "sky":
+      if (d < 2.8 && (holding || keys.has("KeyE") || keys.has("Enter"))) {
+        g.progress += dt;
+        if (g.progress >= 1.4) {
+          if (g.kind === "tree") {
+            worldLife();
+            g.sapling.scale = 1.55;
+          } else a.h = 4.1;
+          renderWorld();
+          succeed();
+        }
+      }
+      break;
+    case "stones":
+      if (g.count >= 4 && d < 2.32) succeed();
+      break;
+    case "shield":
+      g.raised =
+        keys.has("KeyE") || keys.has("Enter") || !!target?.actor || holding;
+      if (!g.raised && p.x > -6) {
+        p.x = g.entry.x;
+        p.y = g.entry.y;
+        target = null;
+        tip("Отражение спасёт вас. Держите E или нажмите на Медузу.");
+      }
+      break;
+    case "hydra":
+      for (let a of [...g.actors])
+        if ((a.life -= dt) <= 0) {
+          remove(a);
+          for (let i of [-1, 1])
+            if (g.foes.length < 5)
+              g.foes.push({
+                ...pointAt(a.x + i, a.y, "snake", 2.5),
+                hp: 2,
+                max: 2,
+                cool: 1,
+              });
+          tip(
+            "Без огня вырастают новые головы! Подойдите к пламени и нажмите E.",
+          );
+        }
+      break;
+    case "herd":
+      for (let a of [...g.actors]) {
+        if (dist(a, p) < 3.3) {
+          let v = dir(p, a, dt * 5.7);
+          a.x = clamp(a.x + v.x, -18, 17);
+          a.y = clamp(a.y + v.y, -9, 9);
+          a.angle = Math.atan2(-v.y, v.x);
+        }
+        if (a.x > 13) {
+          remove(a);
+          if (!g.actors.length) succeed();
+        }
+      }
+      break;
+    case "teeth":
+      if (g.count === 1) {
+        for (let a of g.decor.filter((o) => o.id === "bone")) {
+          let v = dir(a, pos(6, 0), dt * 2.8);
+          a.x += v.x;
+          a.y += v.y;
+        }
+        if (g.age > g.delay) {
+          g.count++;
+          for (const warrior of g.decor.filter((o) => o.id === "bone"))
+            defeat(warrior);
+          for (let i of [-1, 1])
+            g.foes.push({
+              ...pointAt(6 + 2 * i, 0, "bone"),
+              hp: 3,
+              max: 3,
+              cool: 1,
+            });
+          explode(pos(6, 0));
+        }
+      }
+      break;
+    case "chase": {
+      let b = g.pursuer,
+        f = dir(b, p, dt * 4.25);
+      b.x += f.x;
+      b.y += f.y;
+      if (!g.decor.includes(b)) g.decor.push(b);
+      if (dist(p, b) < 1.9) hurt();
+      break;
+    }
+    case "whirl":
+    case "reefs":
+      for (let [i, z] of g.vortex.entries()) {
+        if (g.kind === "reefs")
+          z.y = Math.sign(i - 0.5) * (4.9 + Math.sin(g.age * 1.73) * 3.9);
+        if (dist(z, p) < 3) hurt();
+      }
+      break;
+    case "siren":
+      if (p.y < -5) {
+        hurt();
+        p.y = 1;
+      }
+      break;
+    case "silence":
+      if (p.running || p.swing > 0 || keys.has("KeyE")) g.progress = 0;
+      else g.progress += dt;
+      if (g.progress > 4) succeed();
+      break;
+    case "bow":
+      if (g.arrow) {
+        let a = g.arrow;
+        a.x += dt * 27;
+        a.y += dt * 27 * a.s;
+        if (Math.abs(a.y) > 0.85) {
+          tip("Выстрелите, когда линия станет горизонтальной");
+          g.arrow = null;
+        } else if (a.x > 13) succeed();
+      }
+      break;
+  }
+}
+function indicator(a, focus) {
+  const actor = avatars.get(a)?.body;
+  let v = screen(
+      a.x,
+      a.y,
+      a.h +
+        (actor?.role === "bull" ? 1.48 : actor ? 1.02 : 0.53) +
+        (a.lift || 0) +
+        (a.float ? 0.35 : 0),
+    ),
+    inside = v.x > 80 && v.x < 1360 && v.y > 145 && v.y < 646;
+  let x = clamp(v.x, 89, 1351),
+    y = clamp(v.y, 157, 640);
+  // Shift offscreen nameplates aside so that they do not hide faces on approach.
+  if (!inside && v.y <= 145 && v.y > -146 && v.x > 135 && v.x < 1305) {
+    x = clamp(v.x + (v.x < 720 ? 135 : -135), 135, 1305);
+  }
+  if (!inside) {
+    const at = screen(p.x, p.y, 1),
+      angle = Math.atan2(v.y - at.y, v.x - at.x);
+    c.save();
+    c.translate(x, y);
+    c.rotate(angle);
+    path(
+      [pos(-12, -13), pos(17, 0), pos(-12, 13), pos(-6, 0), pos(-12, -13)],
+      dark,
+      3,
+      a.hp ? "#ff705b" : gold,
+    );
+    c.restore();
+    y += 34;
+  }
+  if (a.hp && inside) {
+    box(x - 55, y - 32, 110, 12, 6, dark, gold);
+    box(x - 52, y - 29, (104 * a.hp) / a.max, 6, 3, "#ff4566");
+  }
+  if (inside && !a.hp && !a.heard && a !== g.memory) {
+    glint(x, y + 23 + 4 * Math.sin(t * 4), 12, dark);
+    glint(x, y + 23 + 4 * Math.sin(t * 4), 8, gold);
+  }
+  let label = a.label || names[a.id];
+  if (a.life) label += " · " + Math.ceil(a.life);
+  if (a === g.memory && !focus) return;
+  if (
+    focus &&
+    setOf(
+      "sail stealth siren whirl follow reefs return maze chase torch",
+      g.kind,
+    )
+  )
+    label = "➜  " + label;
+  else if (focus && !a.hp)
+    label =
+      (g.kind === "break" ? "J" : g.kind === "herd" ? "→" : "E") +
+      "  ·  " +
+      label;
+  badge(label, clamp(x, 126, 1314), y, focus);
+}
+function circleAt(a, r, color, line = "#ffcab0") {
+  let v = screen(a.x, a.y);
+  dot(v.x, v.y, r * 60 * zoom, color, line, 3, 0.66);
+}
+function trace(points, color, w) {
+  path(
+    points.map((o) => screen(o.x, o.y, 0.1)),
+    color,
+    w,
+  );
+}
+function drawUI() {
+  c.clearRect(0, 0, W, H);
+  let hero = screen(p.x, p.y),
+    h = screen(p.x, p.y, 1.1);
+  if (g.biome === "void") {
+    let grad = c.createRadialGradient(hero.x, hero.y, 45, hero.x, hero.y, 680);
+    grad.addColorStop(0, "#110d3522");
+    grad.addColorStop(1, "#09072670");
+    c.fillStyle = grad;
+    c.fillRect(0, 0, W, H);
+    for (let j = 0; j < 120; j++)
+      glint(
+        (j * 1117) % 1440,
+        (j * 317) % 810,
+        1.4 + Math.sin(t * 2 + j),
+        white,
+      );
+  }
+  if (g.sea)
+    for (let j = 0; j < 34; j++)
+      glint(
+        (j * 113 + t * 18) % 1440,
+        (j * 417) % 810,
+        Math.abs(Math.sin(t * 2 + j)) * 4,
+        white,
+      );
+  if (g.thread.length > 1) {
+    trace(g.thread, "#5c1029", 9);
+    trace(g.thread, "#ff3959", 4);
+  }
+  if (g.kind === "river")
+    for (let a of g.rings) trace([a, pos(3, 6), pos(13, 11)], "#50ceefa8", 34);
+  if (g.kind === "herd") {
+    trace([pos(13, -11), pos(13, 11)], gold, 6);
+    indicator({ ...pos(16, 0), h: 2, label: "Загон" });
+  }
+  if (g.kind === "bow") {
+    for (let i = 0; i < 12; i++) {
+      let z = screen(-10 + i * 2, 0, 0.85);
+      box(z.x - 5, z.y, 10, 60, 3, "#613338", dark);
+      dot(z.x, z.y, 22, "#67383833", dark, 8);
+      dot(z.x, z.y, 22, "transparent", gold, 4);
+    }
+    c.setLineDash([12, 6]);
+    path(
+      [screen(-13, 0, 0.85), screen(10, 23 * meter() * 0.28, 0.85)],
+      "#a01932",
+      5,
+    );
+    c.setLineDash([]);
+    if (g.arrow) {
+      let a = screen(g.arrow.x, g.arrow.y, 0.85);
+      path([pos(a.x - 65, a.y), a], dark, 6);
+      glint(a.x, a.y, 9, white);
+    }
+  }
+  if (g.kind === "torch") {
+    sprite("flame", h.x + 50, h.y - 12, 75);
+    badge("Искра · " + Math.ceil(15 - g.clock) + " с", 720, 149);
+  }
+  if (g.kind === "shield" && g.raised) {
+    dot(h.x, h.y, 93, "#9dfaff38", "#b4fff6", 4);
+  }
+  if (g.kind === "sky" || g.kind === "tree") {
+    if (g.progress) {
+      dot(h.x, h.y, 45 + g.progress * 80, "#ffd17928", gold, 3);
+      glint(h.x, h.y - 120, 28 * g.progress, white);
+    }
+  }
+  if (g.effect) {
+    if (g.effect === "flood") {
+      c.fillStyle = "rgba(50,186,220," + g.progress * 0.75 + ")";
+      c.fillRect(0, H * (1 - g.progress), W, H * g.progress);
+    } else halo(720, 390, 1100 * g.progress, "#ffeda8");
+  }
+  for (let o of g.hazards) {
+    circleAt(o, 2.18, "#e91d3366");
+    let v = screen(o.x, o.y, 0.42);
+    glint(v.x, v.y, 22, "#ffba6a");
+  }
+  for (let a of g.vortex || []) {
+    if (g.kind === "reefs") {
+      let v = screen(a.x, a.y);
+      circleAt(a, 2.9, "#452642aa");
+      text("▲", v.x, v.y, 118, "#826379");
+    } else
+      for (let j = 0; j < 7; j++)
+        circleAt(
+          a,
+          0.28 + ((j * 0.43 + t * 0.92) % 3),
+          "#03254236",
+          "#9ffcff99",
+        );
+  }
+  if (target && !target.actor && !target.foe)
+    circleAt(target, 0.46, "#ffce4855", gold);
+  for (let a of g.foes) {
+    if (a.wind > 0) {
+      let u = screen(a.x, a.y, 0.3),
+        v = screen(a.aim.x, a.aim.y, 0.2);
+      path([u, v], "#dc193979", 36);
+      circleAt(a.aim, 2.6, "#ff002c55");
+      circleAt(a.aim, 2.6 * (1 - a.wind), "#ff627d88");
+    }
+    if (a.stun > 0) {
+      let v = screen(a.x, a.y, a.h + 0.97);
+      text("✦ ✦ ✦", v.x, v.y - 32, 28, gold);
+    }
+  }
+  for (let a of g.shots) {
+    let v = screen(a.x, a.y, 1);
+    halo(v.x, v.y, 57, a.friendly ? "#fff870" : "#ef254b");
+    glint(v.x, v.y, 21, white);
+  }
+  if (p.swing > 0 && g.kind !== "bow") {
+    c.save();
+    c.translate(h.x, h.y);
+    c.scale(p.face, 0.71);
+    c.rotate(0.87 - p.swing * 7);
+    c.globalAlpha = Math.min(1, p.swing * 11);
+    c.beginPath();
+    c.arc(0, 0, 152, -1.25, 1.4);
+    c.quadraticCurveTo(181, 12, 43, -146);
+    c.fillStyle = "#fffedd";
+    c.strokeStyle = "#ffc442";
+    c.lineWidth = 6;
+    c.fill();
+    c.stroke();
+    c.restore();
+  }
+  for (let a of g.particles) {
+    a.life -= dt;
+    a.x += Math.cos(a.v) * dt * 3;
+    a.y += Math.sin(a.v) * dt * 3;
+    let v = screen(a.x, a.y, 1.35 - a.life + 0.3 * Math.sin(a.v));
+    glint(v.x, v.y, Math.max(0, a.life * 14), a.color);
+  }
+  g.particles = g.particles.filter((a) => a.life > 0);
+  if (p.hit) {
+    c.fillStyle = "#fe214838";
+    c.fillRect(0, 0, W, H);
+  }
+  if (!g.sea) mote();
+  ambience();
+  stageFX();
+  for (const a of [...g.decor, ...g.friends])
+    if (a.response && t - a.response.at < 2.6) {
+      const q = t - a.response.at,
+        v = screen(a.x, a.y, a.h + 0.56);
+      c.save();
+      c.globalAlpha = clamp((2.6 - q) * 2, 0, 1);
+      badge("✓ " + a.response.note, v.x, v.y - Math.min(23, q * 26), true);
+      c.restore();
+    }
+  if (!active()) return;
+  let near = closest();
+  let hover = mouse && nearestPoint(mouse);
+  canvas.style.cursor = hover ? "pointer" : "default";
+  inspectTarget(near || hover || target?.actor || target?.foe);
+  for (let a of [...g.actors, ...g.foes]) indicator(a, a === near);
+  if (g.memory && g.memory === near) indicator(g.memory, true);
+  else if (g.memory?.isEcho) {
+    const v = screen(g.memory.x, g.memory.y, g.memory.h + 1.1);
+    if (v.x > 90 && v.x < 1350 && v.y > 135 && v.y < 625)
+      badge("…  " + g.memory.label, v.x, v.y);
+  }
+  if (["rhythm", "time", "lid", "silence"].includes(g.kind)) {
+    let calm = g.kind === "silence";
+    box(438, 564, 564, 58, 13, "#1c132aee", gold, 2);
+    box(458, 582, 524, 22, 7, "#5b435f");
+    if (calm) {
+      box(458, 582, 524 * Math.min(1, g.progress / 4), 22, 6, "#dcb064");
+      badge(
+        ["Одиссей…", "Ты слышишь меня?", "Это я, Пенелопа…", "Ответь мне!"][
+          Math.floor(g.progress)
+        ] || "Тишина",
+        720,
+        528,
+      );
+    } else {
+      box(631, 580, 178, 26, 6, "#f4b751");
+      glint(720 + 262 * meter(), 593, 21, white);
+      if (g.kind === "rhythm")
+        badge("Щиты куретов · " + g.count + " / 4", 720, 532);
+    }
+  }
+}
+function frame(now) {
+  dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+  last = now;
+  t += dt;
+  if (active()) updateGame();
+  if (state === "roads") roads.frame();
+  if (state === "menu") drawTitle();
+  if (state === "gallery" || state === "film") portraits.render();
+  if (active() || state === "film") {
+    if (scene?.movie) {
+      c.clearRect(0, 0, W, H);
+      $("subtitles").textContent =
+        movie.currentTime < 4
+          ? "Греки оставили коня и скрылись за Тенедосом."
+          : movie.currentTime < 8.3
+            ? "Троянцы сами втащили коня в город."
+            : movie.currentTime < 12.9
+              ? "Ночью флот вернулся."
+              : "Отряд Одиссея открыл ворота.";
+    } else if (scene?.full) cinema();
+    else if (active() && g.kind === "flight") drawFlight();
+    else {
+      trackShot();
+      worldLife();
+      renderWorld();
+      drawUI();
+    }
+    if (
+      scene &&
+      !scene.movie &&
+      auto &&
+      t - scene.start > Math.max(3.4, scene.line.text.length / 14 + 1) &&
+      !window.speechSynthesis?.speaking
+    )
+      nextLine();
+  }
+  requestAnimationFrame(frame);
+}
+function keyAdvance() {
+  if (scene?.movie) {
+    $("auto").click();
+    return;
+  }
+  nextLine();
+}
+addEventListener("pointerdown", unlock, { capture: true });
+addEventListener("keydown", (e) => {
+  if (e.metaKey || e.altKey || e.ctrlKey || state === "load") return;
+  unlock();
+  if (state === "roads") return roads.key(e);
+  if (state === "selection") {
+    if (e.code === "Escape") titleScreen();
+    return;
+  }
+  if (state === "gallery") {
+    if (e.code === "Escape") titleScreen();
+    else if (
+      e.target.tagName !== "SELECT" &&
+      ["ArrowLeft", "ArrowRight"].includes(e.code)
+    ) {
+      e.preventDefault();
+      portraits.move(e.code === "ArrowLeft" ? -1 : 1);
+    } else if (/^Digit[1-4]$/.test(e.code))
+      portraits.choose(+e.code.slice(-1) - 1);
+    return;
+  }
+  if (
+    ((state === "film" && scene?.recap) || state === "library") &&
+    /^Digit[1-3]$/.test(e.code) &&
+    !e.repeat
+  ) {
+    const root = state === "film" ? $("remember") : $("overlay");
+    root
+      .querySelectorAll(".recallChoices button")
+      [+e.code.slice(-1) - 1]?.click();
+    return;
+  }
+  if (state === "menu") {
+    if (e.target.tagName === "BUTTON") return;
+    if (e.code === "Enter" || e.code === "Space") {
+      e.preventDefault();
+      startBook();
+    }
+    if (e.code === "KeyM") library();
+    return;
+  }
+  if (e.code === "Tab") {
+    e.preventDefault();
+    if (!e.repeat) mapView();
+    return;
+  }
+  if (e.repeat) return;
+  if (e.code === "Escape") {
+    if (state === "library") closeBook();
+    else if (state === "film") nextLine(true);
+    else pause();
+    return;
+  }
+  if (e.code === "KeyQ" && active()) {
+    contextView();
+    return;
+  }
+  if (e.code === "KeyM") {
+    if (state === "library") closeBook();
+    else if (active()) library();
+    return;
+  }
+  if (e.code === "KeyV") {
+    $("sound").click();
+    return;
+  }
+  if (state === "film") {
+    // A dodge or rapid E press at the moment of success must not dismiss the reply.
+    if (
+      g.completed &&
+      t - g.completed < 0.33 &&
+      ["Space", "KeyE"].includes(e.code)
+    ) {
+      e.preventDefault();
+      return;
+    }
+    if (e.code === "ArrowLeft") return previousLine();
+    if (["Enter", "Space", "KeyE", "ArrowRight"].includes(e.code)) {
+      e.preventDefault();
+      keyAdvance();
+    }
+    return;
+  }
+  if (!active()) {
+    if (/^Digit[1-4]$/.test(e.code))
+      document
+        .querySelectorAll(".choice,.keypad")
+        [Number(e.code.slice(-1)) - 1]?.click();
+    return;
+  }
+  e.preventDefault();
+  keys.add(e.code);
+  if (g.kind === "flight" && setOf("ArrowDown ArrowUp KeyS KeyW", e.code)) {
+    g.started = true;
+    g.pointerHeight = null;
+  }
+  if (e.code === "Enter" || e.code === "KeyE") action();
+  if (e.code === "Space" || e.code === "ShiftLeft") dash();
+  if (e.code === "KeyJ" || e.code === "KeyF") attack();
+});
+addEventListener("keyup", (e) => {
+  keys.delete(e.code);
+  if (["KeyE", "Enter"].includes(e.code)) holding = false;
+});
+canvas.oncontextmenu = (e) => e.preventDefault();
+canvas.onpointerdown = (e) => {
+  if (!active()) return;
+  if (g.kind === "flight") {
+    g.started = true;
+    g.pointerHeight = point(e).y;
+    return;
+  }
+  if (e.button === 2) return dash();
+  if (setOf("rhythm time lid", g.kind)) return action(null);
+  let m = point(e);
+  let item = nearestPoint(m);
+  let f = g.foes.includes(item) ? item : null,
+    a = f ? null : item;
+  if (a) {
+    target = { actor: a };
+    return;
+  }
+  if (f) {
+    target = { foe: f };
+    held = true;
+    return;
+  }
+  if (g.kind === "bow" && dist(p, g.actors[0]) < 1.65) return attack();
+  target = groundPoint(m);
+};
+canvas.onpointermove = (e) => {
+  mouse = point(e);
+  if (active() && g.kind === "flight" && e.buttons === 1) {
+    g.pointerHeight = mouse.y;
+    return;
+  }
+  if (active() && e.buttons === 1 && target && !target.foe && !target.actor)
+    target = groundPoint(point(e));
+};
+canvas.onpointerleave = () => (mouse = null);
+addEventListener("pointerup", () => {
+  held = false;
+});
+canvas.addEventListener(
+  "wheel",
+  (e) => {
+    if (active()) {
+      save.view = clamp(save.view - e.deltaY * 0.001, 0.8, 1.32);
+      write();
+    }
+  },
+  { passive: true },
+);
+addEventListener("blur", () => {
+  keys.clear();
+  held = false;
+  target = null;
+  holding = false;
+  if (state === "roads") roads.pause();
+  if (active() && (g.foes.length || g.kind === "stealth")) pause();
+});
+$("hit").onpointerdown = () => {
+  held = true;
+  attack();
+};
+$("use").onclick = () => action();
+$("roll").onclick = dash;
+boot();
+$("objective").onclick = contextView;

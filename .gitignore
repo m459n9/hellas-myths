@@ -1,0 +1,13 @@
+.sound/
+.DS_Store
+node_modules/
+dist/
+.build/
+*.blend
+*.blend1
+blender/gallery.png
+classic/
+Кадры/
+Эллада — первая версия.html
+Эллада.html
+Книга Эллады.html

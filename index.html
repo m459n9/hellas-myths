@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Эллада · Нити мифов</title><link rel="icon" href="assets/hero.webp"><link rel="stylesheet" href="style.css">
+</head><body>
+<main id="game">
+<canvas id="world" width="1440" height="810"></canvas><canvas id="ink" width="1440" height="810" aria-label="Эллада. Игровое поле"></canvas>
+<section id="hud">
+<div id="life"><div id="portrait"></div><div><div id="hearts"></div><div class="stamina"><div id="charge"></div></div></div></div>
+<div id="chapter"><div class="cap" id="number"></div><h1></h1></div>
+<div id="actions"><button id="mapBtn" title="Карта (Tab)" aria-label="Карта"><svg viewBox="0 0 32 32"><path d="M3 7L12 4L21 8L29 5V25L21 28L12 24L3 27Z M12 4V24 M21 8V28"/></svg></button>
+<button id="book" title="Книга мифов (M)" aria-label="Книга мифов"><svg viewBox="0 0 32 32"><path d="M16 9Q10 5 3 6V25Q10 24 16 28Q22 24 29 25V6Q22 5 16 9V28M7 11L12 12.5M7 16L12 17.5M25 11L20 12.5M25 16L20 17.5"/></svg></button>
+<button id="sound" title="Звук (V)" aria-label="Звук"><svg viewBox="0 0 32 32"><path d="M4 12V20H10L17 26V6L10 12Z" fill="currentColor"/><path class="wave" d="M21 11Q26 16 21 21M25 7Q33 16 25 25"/><path class="mute" d="M22 12L30 20M22 20L30 12"/></svg></button>
+<button id="pause" title="Пауза (Esc)" aria-label="Пауза"><svg viewBox="0 0 32 32"><path stroke-width="6" d="M10 7V25M22 7V25"/></svg></button></div>
+<div id="role"></div><div id="place"></div><button id="side" onclick="contextView()" aria-label="Что происходит?"></button><div id="objective"></div>
+<div id="keys"><span><kbd>WASD</kbd> Движение</span><span><kbd>J</kbd> Удар</span><span><kbd>Пробел</kbd> Рывок</span><span><kbd>E</kbd> Действие</span><span><kbd>Tab</kbd> Карта</span></div>
+<div id="touch"><button id="hit">Удар</button><button id="roll">Рывок</button><button id="use">E</button></div>
+<aside id="inspect" hidden><b></b><span></span></aside><div id="tip"></div></section>
+<video playsinline id="movie" hidden></video><section id="film" hidden><div id="remember" hidden></div><header id="slate"></header><p id="subtitles"></p><div id="script"><div id="bust"></div><div class="cap" id="caption"></div><div id="who"></div><div id="speech"></div><div id="source"></div><button id="previous" title="Предыдущая реплика · ←">‹ Назад</button><button id="next">Далее ›</button></div><div class="tools"><button id="talk">Читать вслух</button><button id="auto">Авто</button><button id="skip">Пропустить »</button></div></section>
+<section id="overlay" hidden></section><section id="roads" hidden></section>
+<div id="loading">Эллада <small>Нити мифов</small></div>
+</main><div id="rotate">Поверните экран для игры</div>
+<script>const file = name => "assets/" + name</script>
+<script src="story.js"></script><script src="myths.js"></script><script src="game.js"></script><script src="three.js"></script><script src="models.js"></script><script src="relics.js"></script><script src="paint.js"></script><script src="cast.js"></script><script src="horizons.js"></script><script src="beasts.js"></script><script src="wild.js"></script><script src="landscape.js"></script><script src="actors.js"></script><script src="world.js"></script><script src="remembrance.js"></script><script src="voyage.js"></script><script src="life.js"></script><script src="direction.js"></script><script src="theatre.js"></script><script src="passages.js"></script><script src="epochs.js"></script><script src="atlas.js"></script><script src="trails.js"></script><script src="roads.js"></script><script src="journey.js"></script>
+</body></html>

@@ -1,0 +1,168 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+const read = (f) => readFileSync(f, "utf8");
+const {
+  annals,
+  extras,
+  chapters,
+  eras,
+  gods,
+  bridges,
+  names,
+  fullStory,
+  branches,
+  dialogueOf,
+  records,
+  paths,
+  readerReview,
+  lineName,
+} = runInNewContext(
+  read("story.js") +
+    "\n" +
+    read("myths.js") +
+    "\n" +
+    read("remembrance.js") +
+    "\n" +
+    read("voyage.js") +
+    "\n" +
+    read("epochs.js") +
+    "\n" +
+    read("atlas.js") +
+    ";({records,paths,annals,extras,chapters,eras,gods,bridges,names,fullStory,branches,dialogueOf,readerReview,lineName})",
+);
+const assets = {};
+const file = (id) => {
+  if (!assets[id])
+    assets[id] =
+      "data:image/webp;base64," +
+      readFileSync("assets/" + id + ".webp").toString("base64");
+  return id;
+};
+let art = [
+  "origin",
+  "cosmos",
+  "crete",
+  "hollows",
+  "olympus",
+  "olympus",
+  "fields",
+  "fields",
+  "hades",
+  "forest",
+  "forest",
+  "argos",
+  "labyrinth",
+  "court",
+  "olympus",
+  "troy",
+  "troy",
+  "hades",
+  "sea",
+  "court",
+];
+let image = (id, alt, cls = "") =>
+  '<img class="' + cls + '" data-src="' + file(id) + '" alt="' + alt + '">';
+const links = chapters
+  .map(
+    (ch, i) =>
+      '<a href="#ch' +
+      (i + 1) +
+      '"><em>' +
+      String(i + 1).padStart(2, "0") +
+      "</em>" +
+      ch.title +
+      "</a>",
+  )
+  .join("");
+const html = `<!doctype html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Нити мифов · Книга Эллады</title>
+<style>
+@font-face{font-family:A;src:url(data:font/woff2;base64,${readFileSync("assets/alegreya-sc-cyrillic-700-normal.woff2").toString("base64")})}
+*{box-sizing:border-box}body{margin:0;font:20px/1.66 Georgia,serif;background:#fffaef;color:#322337}main{max-width:850px;margin:auto;padding:0 30px 70px}header{position:relative;background:#16112a;color:#ffedce}header img{width:100%;display:block;max-height:82vh;object-fit:cover}
+header div{position:absolute;top:34%;left:7%;text-shadow:0 2px 20px #100a2b}
+h1,h2,h3{font:700 2em/1.2 A,Georgia;letter-spacing:.01em;margin:.55em 0}
+h1{font-size:clamp(28px,7.4vw,148px);margin:0;letter-spacing:.06em}header small{color:#ffe4a5;font-size:clamp(13px,2.4vw,50px);letter-spacing:.13em}
+a{color:#794726;text-decoration-color:#bd9166;text-underline-offset:4px}
+h2{font-size:2.45em}h3{font-size:1.44em;color:#803429;margin-top:1.22em}
+article{padding-top:38px;margin-top:34px;border-top:1px solid #ccb899;scroll-margin-top:14px}
+em{display:inline-block;font:15px Arial;color:#b47337;min-width:33px}
+summary,b,nav a{font:700 1.02em/1.25 A,Georgia}
+nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}
+nav a{text-decoration:none;padding:7px 0;border-bottom:1px solid #decfab}summary{cursor:pointer;color:#813d2b;font-size:1.19em}
+.cover{position:relative}.scape{display:block;width:100%;aspect-ratio:2.25;object-fit:cover;border-radius:5px}
+.actor{position:absolute;width:30%;height:80%;object-fit:contain;right:10%;bottom:4%;filter:drop-shadow(0 6px 5px #2311245e)}
+.references,.related,small,.leads{font:16px/1.7 system-ui;color:#6b5853}.related{display:flex;flex-wrap:wrap;gap:10px}.related a{border:1px solid #c4a67d;padding:5px 9px;text-decoration:none;border-radius:6px}
+details{padding:1em 0;border-bottom:1px solid #d5bc98}aside{padding:2px 22px 22px;background:#f3e8d4;margin:25px 0;border-left:4px solid #ba7d43}aside h3{margin-top:12px}
+small a{margin-left:10px}.quote{font-size:1.21em;color:#70402a;font-style:italic}
+.top{position:fixed;bottom:18px;right:18px;background:#261434;color:#ffdda3;border:1px solid #d99455;border-radius:36px;font:16px system-ui;text-decoration:none;padding:9px 18px}
+@media(max-width:650px){main{padding:0 20px 60px}body{font-size:18px}nav{grid-template-columns:1fr}header div{left:4%;top:32%}h2{font-size:1.9em}}
+@media print{.top{display:none}article{break-before:page}}
+</style></head><body><header>${image("cover", "Гея и Эгейское море")}<div><h1>Эллада</h1><small>Нити мифов</small></div></header><main>
+<h2>От Хаоса до Итаки</h2><p>Начните с рождения Земли или выберите героя в оглавлении. Ссылки под главами ведут к событиям, которые объясняют друг друга. В конце книги есть <a href="#who">справочник богов</a> и <a href="#other">указатель преданий</a>.</p>
+<p>В этом пересказе встречаются греческие поэмы, гимны и трагедии, позднейшие сборники и римские версии. Они не всегда согласны друг с другом. Поэтому рядом с каждой историей приведены её источники. Главы идут по смысловым связям. Поколения героев могут пересекаться во времени.</p>
+<h3 id="menu">Оглавление</h3><nav>${links}</nav>
+${chapters
+  .map(
+    (
+      ch,
+      i,
+    ) => `<article id="ch${i + 1}"><small>Акт ${["I", "II", "III", "IV", "V"][ch.era]} · ${eras[ch.era]}　 ◆　 Глава ${i + 1}</small><h2>${ch.title}</h2><div class="cover">${image(art[i], ch.title, "scape")}${image(ch.guide, names[ch.guide], "actor")}</div>
+${[...ch.pre, ...ch.post]
+  .filter((a) => a.quote)
+  .map(
+    (l) =>
+      '<p class="quote">«' +
+      l.text.replace(/,$/, "…") +
+      "»</p><small>" +
+      names[l.id] +
+      " · " +
+      ch.source +
+      "</small>",
+  )
+  .join("")}
+${fullStory(i, true)}<aside><h3>${extras[i][0]}</h3>${extras[i][2]}<br><small>${extras[i][3]}</small></aside>
+<p class="leads">${ch.note}</p>
+${readerReview(i)}
+${paths
+  .filter((p) => p.chapter === i + 1)
+  .map(
+    (p) =>
+      `<details><summary>Большое путешествие · ${p.title}</summary>${p.legs.map((l) => `<h3>${l[1]}</h3><p>${l[6]}</p><p>${l[7]}</p>`).join("")}<aside>${p.note}<br><small>${p.source}</small></aside><details><summary>${p.quiz[0]}</summary><p>${p.quiz[4]}</p></details></details>`,
+  )
+  .join("")}
+${records
+  .filter((r) => r[0] === i + 1)
+  .map(
+    ([a, b, title, story, q, x, y, z, result, source]) =>
+      `<details class="atlas"><summary>Атлас · ${title}</summary><p>${story}</p><details><summary>${q}</summary><p><b>${x}.</b> ${result}</p></details><small>${source}</small><p><a href="#ch${b}">Связь с главой ${b} · ${chapters[b - 1].title}</a></p></details>`,
+  )
+  .join("")}
+<details><summary>Сцены и диалоги игры</summary><small>Реплики персонажей написаны для игры. Дословные фрагменты переводов выделены кавычками. Сказитель пересказывает события.</small>${dialogueOf(
+      i,
+    )
+      .filter((line) => !line.ref)
+      .map(
+        (line) =>
+          "<p><b>" +
+          lineName(line) +
+          "</b>　" +
+          (line.quote ? "«" + line.text.replace(/,$/, "…") + "»" : line.text) +
+          "</p>",
+      )
+      .join("")}</details>
+<p>${bridges[i]}</p></article>`,
+  )
+  .join("")}
+<h2 id="who">Боги и их знаки</h2>
+${gods.map(([id, name, area, story, q, i]) => `<details open><summary>${name}</summary><p><b>${area}</b></p><p>${story}</p><a href="#ch${i + 1}">${q}</a></details>`).join("")}
+<h2 id="other">Указатель преданий</h2><nav>${[
+  ...records.map((a) => [a[2], a[0]]),
+  ...paths.map((p) => [p.title, p.chapter]),
+  ...branches.map((a) => [a[0], a[3]]),
+  ...extras.map((a, i) => [a[0], i + 1]),
+]
+  .sort((a, b) => a[0].localeCompare(b[0], "ru"))
+  .map(([name, n]) => '<a href="#ch' + n + '">' + name + "</a>")
+  .join("")}</nav>
+<p class="leads">Цитаты даны в переводах В. Вересаева, Н. Гнедича и В. Жуковского. Указания на тексты находятся в главах. Для открытия внешних ссылок нужен интернет. В самой книге можно читать и переходить между главами без сети.</p>
+</main><a class="top" href="#menu">↑ К главам</a><script>const pictures=${JSON.stringify(assets)};for(let img of document.images)img.src=pictures[img.dataset.src]</script><template>${read("assets/alegreya-sc-license.txt")}</template></body></html>`;
+writeFileSync("Книга Эллады.html", html);

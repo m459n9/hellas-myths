@@ -1,0 +1,51 @@
+import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+const read = (path) => readFileSync(path, "utf8");
+const embedded = (name) => {
+  let type = {
+    webp: "image/webp",
+    mp3: "audio/mpeg",
+    mp4: "video/mp4",
+    woff2: "font/woff2",
+  }[name.split(".").pop()];
+  return (
+    "data:" +
+    type +
+    ";base64," +
+    readFileSync("assets/" + name).toString("base64")
+  );
+};
+const files = readdirSync("assets").filter((name) =>
+  /\.(webp|mp3|mp4)$/.test(name),
+);
+const css = read("style.css").replace(/assets\/([\w.-]+)/g, (_, name) =>
+  embedded(name),
+);
+const licenses = readdirSync("assets")
+  .filter((name) => name.endsWith("license.txt"))
+  .map((name) => read("assets/" + name))
+  .join("\n");
+const html = read("index.html")
+  .replace("assets/hero.webp", embedded("hero.webp"))
+  .replace(
+    '<link rel="stylesheet" href="style.css">',
+    () => "<style>" + css + "</style>",
+  )
+  .replace(
+    'const file = name => "assets/" + name',
+    () =>
+      "const assets=" +
+      JSON.stringify(
+        Object.fromEntries(files.map((name) => [name, embedded(name)])),
+      ) +
+      "; const file = name => assets[name]",
+  )
+  .replace(
+    /<script src="(\w+\.js)"><\/script>/g,
+    (_, name) => "<script>\n" + read(name) + "\n</script>",
+  )
+  .replace(
+    "</body>",
+    () =>
+      "<template>" + licenses.replaceAll("<", "&lt;") + "</template></body>",
+  );
+writeFileSync("Эллада.html", html);

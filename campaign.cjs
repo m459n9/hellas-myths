@@ -1,0 +1,340 @@
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const { pathToFileURL } = require("node:url");
+const { resolve } = require("node:path");
+(async () => {
+  const browser = await chromium.launch({
+    channel: "chrome",
+    args: ["--enable-unsafe-swiftshader"],
+  });
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 1440, height: 810 },
+    });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.stack.slice(0, 700)));
+    page.on("console", (m) => {
+      if (m.type() === "log") console.log(m.text().slice(0, 240));
+    });
+    await page.goto(pathToFileURL(resolve("Эллада.html")).href);
+    await page.waitForFunction('state==="menu"');
+    const report = await page.evaluate(async () => {
+      // Hold the animation loop while simulating 25 physics steps per second.
+      window.requestAnimationFrame = () => 0;
+      const send = (code, up = false) =>
+        window.dispatchEvent(
+          new KeyboardEvent(up ? "keyup" : "keydown", {
+            code,
+            cancelable: true,
+          }),
+        );
+      const tap = (k) => {
+        send(k);
+        send(k, true);
+      };
+      if (save.sound) $("sound").click();
+      $("start").click();
+      let stages = 0,
+        lines = 0,
+        errors = [],
+        deaths = 0,
+        actCount = 0,
+        meters = 0;
+      const speech = [];
+      function paint() {
+        if (scene?.full) cinema();
+        else if (!scene?.movie) {
+          trackShot();
+          worldLife();
+          renderWorld();
+          drawUI();
+          for (const [a, r] of avatars) {
+            r.obj.traverse((obj) => {
+              if (!obj.matrixWorld.elements.every(Number.isFinite))
+                throw Error("Pose " + a.id);
+            });
+            if (
+              (studio.roles[castingFor(a)] && !r.body) ||
+              (["dog", "bird", "beast", "snake"].includes(a.id) && !r.wild)
+            )
+              throw Error("Missing model " + a.id);
+          }
+        }
+      }
+      function tick() {
+        if (!active()) return;
+        dt = 0.04;
+        t += dt;
+        let { x, y } = p;
+        let stage = g;
+        updateGame();
+        if (stage === g) meters += Math.hypot(x - p.x, y - p.y);
+      }
+      function read() {
+        while (state === "film") {
+          paint();
+          if (scene.movie) {
+            movie.dispatchEvent(new Event("ended"));
+            continue;
+          }
+          if (scene.act) actCount++;
+          let who = $("who").textContent,
+            msg = $("speech").textContent;
+          if (
+            !who ||
+            !msg ||
+            /undefined|\[object/.test(msg) ||
+            $("speech").getBoundingClientRect().bottom >
+              $("source").getBoundingClientRect().top + 1
+          )
+            errors.push([index, beatNo, who, msg]);
+          speech.push([index + 1, beatNo + 1, who, msg]);
+          lines++;
+          tap("ArrowRight");
+        }
+      }
+      const waypoints = [
+        [-14, 6],
+        [-14, -5],
+        [-9, -5],
+        [-9, 4],
+        [-4, 4],
+        [-4, -5],
+        [1, -5],
+        [1, 3],
+        [5, 3],
+        [5, -4],
+        [10, -4],
+        [10, 0],
+      ];
+      function moveTo(a) {
+        let dx = a.x - p.x,
+          dy = a.y - p.y;
+        let bx = Math.abs(dx),
+          by = Math.abs(dy);
+        for (let [k, on] of [
+          ["KeyD", dx > 0.14 && bx >= by * 0.36],
+          ["KeyA", dx < -0.14 && bx >= by * 0.36],
+          ["KeyS", dy > 0.14 && by >= bx * 0.36],
+          ["KeyW", dy < -0.14 && by >= bx * 0.36],
+        ]) {
+          if (keys.has(k) !== on) send(k, !on);
+        }
+      }
+      const stop = () => moveTo(p);
+      function assertAt(cond, msg) {
+        if (!cond)
+          throw new Error(
+            msg +
+              " " +
+              [
+                index + 1,
+                beatNo + 1,
+                g.kind,
+                state,
+                p.x,
+                p.y,
+                g.count,
+                g.actors.length,
+                g.foes.length,
+                p.hp,
+              ],
+          );
+      }
+      async function play() {
+        const stage = g,
+          kind = g.kind;
+        let points = [],
+          way = 0;
+        if (kind === "maze") points = waypoints;
+        if (kind === "return") points = waypoints.slice().reverse();
+        if (["stealth", "torch"].includes(kind))
+          points = [
+            [p.x, -10.9],
+            [g.actors[0].x, -10.9],
+          ];
+        if (kind === "stealth" && index === 15)
+          points = [
+            [10.7, -7],
+            [10.7, 10.9],
+            [-14, 10.9],
+          ];
+        if (kind === "stealth" && index === 16)
+          points = [
+            [p.x, 10.9],
+            [1, 10.9],
+          ];
+        if (state === "music") {
+          const seq =
+            kind === "year"
+              ? [1, 1, 0]
+              : kind === "loom"
+                ? [2, 0, 1, 2, 1]
+                : g.music;
+          for (
+            let n = 0;
+            document.querySelector(".keypad").disabled && n < 120;
+            n++
+          )
+            await new Promise((r) => setTimeout(r, 50));
+          for (let a of seq) tap("Digit" + (a + 1));
+          return;
+        }
+        for (let frame = 0; frame < 2100 && stage === g; frame++) {
+          if (state === "lost") {
+            deaths++;
+            assertAt(deaths < 14, "Too many deaths");
+            document.querySelector(".primary").click();
+            return "retry";
+          }
+          if (state === "film") {
+            if (g.completed || g.lock) break;
+            read();
+            continue;
+          }
+          if (state === "choice") {
+            tap("Digit" + { judge: 1, nobody: 3, sphinx: 2, council: 2 }[kind]);
+            continue;
+          }
+          assertAt(active(), "Unexpected state");
+          if (g.lock) {
+            tick();
+            continue;
+          }
+          let a = g.actors.find((x) => !x.heard),
+            b = g.foes.slice().sort((a, b) => dist(a, p) - dist(b, p))[0];
+          if (kind === "flight") {
+            const nextY = airRoute(g.age + 0.145);
+            stop();
+            if (!g.started || Math.abs(nextY - g.height) > 6)
+              send(nextY < g.height ? "KeyW" : "KeyS");
+            tick();
+            if (frame % 104 === 0 && active()) drawFlight();
+            continue;
+          }
+          if (kind === "rock") a = g.actors.find((a) => a.id === "rock");
+          if (way < points.length) {
+            const [x, y] = points[way];
+            if (dist(p, { x, y }) < 0.39) way++;
+            moveTo({ x, y });
+            tick();
+            continue;
+          }
+          if (["rhythm", "time", "lid"].includes(kind)) {
+            if (g.age - g.delay > 0.25 && Math.abs(meter()) < 0.18)
+              tap(kind === "rhythm" ? "KeyJ" : "KeyE");
+          } else if (
+            kind === "silence" ||
+            (kind === "teeth" && g.count === 1)
+          ) {
+            stop();
+          } else if (kind === "herd") {
+            if (p.x > a.x - 1 && Math.abs(a.y - p.y) > 2.5)
+              moveTo({ x: a.x - 4, y: p.y });
+            else if (Math.abs(a.y - p.y) > 0.75 && p.x < a.x - 2.9)
+              moveTo({ x: a.x - 4, y: a.y });
+            else moveTo({ x: a.x - 0.65, y: a.y });
+          } else if (b && !(kind === "hydra" && a)) {
+            const ranged = ["birds", "lightning", "typhon"].includes(kind);
+            if (!ranged && dist(p, b) > 2.5) moveTo(b);
+            else stop();
+            if (!p.cool && (ranged || dist(p, b) < 3.4)) tap("KeyJ");
+            if (b.wind > 0 && b.wind < 0.13 && !p.cd) tap("Space");
+          } else if (a) {
+            if (kind === "shield" && !keys.has("KeyE")) send("KeyE");
+            if (
+              kind === "stones" &&
+              g.count < 4 &&
+              !p.cool &&
+              dist(g.lastDrop, p) > 2.65
+            )
+              tap("KeyJ");
+            if (dist(a, p) > 1.27) moveTo(a);
+            else {
+              stop();
+              if (kind === "bow") {
+                if (!g.arrow && Math.abs(meter()) < 0.065) tap("KeyJ");
+              } else if (["sky", "tree"].includes(kind)) {
+                if (!keys.has("KeyE")) send("KeyE");
+              } else if (kind === "shield" || kind === "break") tap("KeyJ");
+              else if (
+                kind !== "stones" &&
+                kind !== "follow" &&
+                kind !== "maze" &&
+                kind !== "return"
+              )
+                tap("KeyE");
+            }
+          }
+          if (active() && stage === g) tick();
+        }
+        assertAt(stage !== g || !active(), "Stuck");
+      }
+      try {
+        while (state !== "finish" && stages < 90) {
+          read();
+          if (state === "finish") break;
+          const stage = g;
+          let label =
+            index + 1 + "/" + (beatNo + 1) + " " + g.kind + " " + titleOf();
+          paint();
+          if ((await play()) === "retry") continue;
+          stages++;
+          console.log(label + "  hp=" + p.hp);
+          if (g === stage && state === "film" && g.completed) read();
+        }
+      } catch (e) {
+        errors.push(e.stack.slice(0, 700));
+      }
+      let scriptLines = 0;
+      for (let i = 0; i < chapters.length; i++) {
+        const chapterSpeech = speech.filter((row) => row[0] === i + 1);
+        let position = 0;
+        for (const line of dialogueOf(i)) {
+          const expected = line.quote
+            ? "«" + line.text.replace(/,$/, "…") + "»"
+            : line.text;
+          const at = chapterSpeech.findIndex(
+            (row, n) =>
+              n >= position && row[2] === lineName(line) && row[3] === expected,
+          );
+          if (at === -1) errors.push(["Missing line", i + 1, expected]);
+          else {
+            position = at + 1;
+            scriptLines++;
+          }
+        }
+      }
+      return {
+        scriptLines,
+        stages,
+        lines,
+        actCount,
+        deaths,
+        meters: Math.round(meters),
+        state,
+        completed: save.done.length,
+        errors,
+        speech,
+      };
+    });
+    if (process.env.TRANSCRIPT)
+      require("fs").writeFileSync(
+        process.env.TRANSCRIPT,
+        report.speech.map((row) => row.join(" · ")).join("\n"),
+      );
+    delete report.speech;
+    console.log(report, errors);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(report.errors, []);
+    assert.equal(report.stages, 85);
+    assert.equal(report.completed, 20);
+    assert.equal(report.actCount, 5);
+    assert.equal(report.state, "finish");
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

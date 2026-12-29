@@ -1,0 +1,254 @@
+const { chromium } = require("playwright"),
+  assert = require("node:assert");
+(async () => {
+  const b = await chromium.launch({
+    channel: "chrome",
+    args: ["--enable-unsafe-swiftshader"],
+  });
+  const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
+  let e = [];
+  p.on("pageerror", (a) => e.push(a.message));
+  await p.goto("file://" + process.cwd() + "/Эллада.html");
+  await p.waitForFunction("state==='menu'", null, { timeout: 8000 });
+  const r = await p.evaluate(() => {
+    let errors = [],
+      routes = [],
+      flows = 0;
+    save.easy = true;
+    save.talk = false;
+    function clickChoice(i) {
+      document.querySelectorAll(".choice")[i].click();
+    }
+    function run(n = 1) {
+      for (let j = 0; j < n && active(); j++) {
+        dt = 0.04;
+        t += dt;
+        updateGame();
+      }
+    }
+    function interact(a) {
+      if (!a) throw Error("no target");
+      p.x = a.x;
+      p.y = a.y;
+      action(a);
+    }
+    function walk(a) {
+      p.x = a.x;
+      p.y = a.y;
+      run();
+    }
+    function win() {
+      let stage = g,
+        kind = g.kind,
+        [a, b, c] = g.actors;
+      if (state === "film") nextLine(true);
+      if (state === "music") {
+        const button = [...document.querySelectorAll(".keypad")];
+        for (let n of g.kind === "year"
+          ? [0, 1, 1]
+          : g.kind === "loom"
+            ? [2, 0, 1, 2, 1]
+            : g.music) {
+          button[n].disabled = false;
+          button[n].click();
+        }
+        return;
+      }
+      if (state !== "field") throw Error("State " + state);
+      switch (kind) {
+        case "flight":
+          g.started=true;
+          for(let j=0;j<505 && active();j++){g.pointerHeight=airRoute(g.age+.196);run()}
+          break;
+        case "orchard":
+        case "council":
+          for(let obj of g.actors){
+            interact(obj);
+            if(obj.heard)nextLine(true);
+          }
+          if(state==="choice")clickChoice(1);
+          break;
+        case "conjure":
+          interact(a);
+          interact(b);
+          run(26);
+          break;
+        case "tree":
+        case "sky":
+          interact(a);
+          run(36);
+          holding = false;
+          break;
+        case "rise":
+        case "flood":
+          interact(a);
+          run(25);
+          break;
+        case "sail":
+        case "stealth":
+        case "whirl":
+        case "reefs":
+        case "siren":
+        case "chase":
+        case "return":
+        case "maze":
+        case "follow":
+          walk(a);
+          break;
+        case "rhythm":
+        case "time":
+        case "lid":
+          for (let i = 1; i < 6 && g === stage && active(); i++) {
+            g.age = (i * Math.PI) / (kind === "rhythm" ? 3.3 : 2.2);
+            action(null);
+          }
+          break;
+        case "rock":
+          interact(b);
+          break;
+        case "break":
+          for (let a of [...g.actors]) {
+            p.x = a.x;
+            p.y = a.y;
+            p.cool = 0;
+            attack();
+          }
+          break;
+        case "lots":
+          interact(a);
+          interact(b);
+          interact(c);
+          break;
+        case "stones":
+          for (let i = 0; i < 4; i++) {
+            p.x = 9 - i * 4;
+            p.cool = 0;
+            attack();
+          }
+          walk(a);
+          break;
+        case "shield":
+          g.raised = true;
+          interact(a);
+          break;
+        case "plow":
+        case "tracks":
+        case "wax":
+          interact(a);
+          interact(b);
+          interact(c);
+          break;
+        case "river":
+        case "witness":
+          interact(a);
+          if (state === "film") nextLine(true);
+          interact(b);
+          break;
+        case "herd":
+          for (let x of [a, b]) {
+            p.x = x.x - 1;
+            p.y = x.y;
+            keys.add("KeyD");
+            for (let j = 0; j < 200 && g.actors.includes(x); j++) {
+              p.x = x.x - 1;
+              run();
+            }
+            keys.clear();
+          }
+          break;
+        case "judge":
+          for (let x of [a, b, c]) {
+            interact(x);
+            nextLine(true);
+          }
+          clickChoice(0);
+          break;
+        case "sphinx":
+        case "nobody":
+          interact(a);
+          clickChoice(kind === "sphinx" ? 1 : 2);
+          break;
+        case "silence":
+          run(102);
+          break;
+        case "bow":
+          p.x = -13;
+          p.y = 0;
+          attack();
+          run(28);
+          break;
+        case "teeth":
+          interact(a);
+          run(45);
+        default:
+          if (!g.foes.length) {
+            interact(a);
+            break;
+          }
+          for (let i = 0; i < 520 && active() && stage === g; i++) {
+            let a = g.foes[0];
+            if (kind === "hydra" && g.actors.length) {
+              interact(g.actors[0]);
+              continue;
+            }
+            if (kind === "dog" && !a) {
+              interact(g.actors[0]);
+              break;
+            }
+            if (!a) break;
+            p.x = a.x - 1.2;
+            p.y = a.y;
+            attack();
+            if (stage === g) run();
+          }
+          break;
+      }
+    }
+    let stop = false;
+    for (let i = 0; i < 20; i++) {
+      try {
+        enter(i);
+        for (let j = 0; j < journeys[i].length; j++) {
+          if (index !== i || beatNo !== j)
+            throw Error("step mismatch " + index + "/" + beatNo);
+          if (state === "film" && scene.full) cinema();
+          let stage = g;
+          win();
+          if (state === "field" && g === stage)
+            throw Error(
+              "stuck " +
+                g.kind +
+                " " +
+                g.count +
+                " " +
+                g.foes.length +
+                " " +
+                g.actors.length,
+            );
+          while (state === "film" && g === stage) {
+            if (!scene.movie && !scene.full) {
+              worldLife()
+              renderWorld()
+              drawUI()
+            }
+            nextLine(true);
+          }
+          routes.push(stage.kind);
+        }
+      } catch (err) {
+        errors.push([i, beatNo, g.kind, err.message, err.stack.slice(0, 167)]);
+      }
+    }
+    return { errors, routes: routes.length, done: save.done, state };
+  });
+  console.log(r, e.slice(0, 8));
+  await b.close();
+  assert.equal(r.routes, 85);
+  assert.equal(r.done.length, 20);
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(e, []);
+  assert.equal(r.state, "finish");
+})().catch((e) => {
+  console.log(e);
+  process.exit(1);
+});

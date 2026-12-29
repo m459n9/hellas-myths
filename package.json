@@ -1,0 +1,13 @@
+{
+  "name": "hellas-myths",
+  "version": "3.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs && node book.mjs",
+    "test": "node smoke.cjs && node campaign.cjs && node recall.cjs && node passages.cjs && node paths.cjs && node atlas.cjs",
+    "mac": "bash mac/build.sh"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

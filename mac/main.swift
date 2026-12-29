@@ -1,0 +1,87 @@
+import AppKit
+@preconcurrency import WebKit
+
+final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate {
+    let smoke = CommandLine.arguments.contains("--smoke")
+    var main: NSWindow!
+    var reader: NSWindow?
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let menu = NSMenu()
+        NSApp.mainMenu = menu
+        let app = NSMenu()
+        menu.addItem(withTitle: "Эллада", action: nil, keyEquivalent: "").submenu = app
+        app.addItem(withTitle: "Открыть книгу", action: #selector(book), keyEquivalent: "b").target = self
+        app.addItem(withTitle: "Закрыть окно", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        app.addItem(withTitle: "Завершить игру", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let edit = NSMenu(title: "Правка")
+        menu.addItem(withTitle: "Правка", action: nil, keyEquivalent: "").submenu = edit
+        for (title, command, key) in [("Копировать","copy:","c"),("Вставить","paste:","v"),("Выделить всё","selectAll:","a")] {
+            edit.addItem(withTitle: title, action: NSSelectorFromString(command), keyEquivalent: key)
+        }
+        main = window("game", "Эллада · Нити мифов", 1280, 720)
+        if smoke {
+            DispatchQueue.main.asyncAfter(deadline:.now()+40) { exit(2) }
+        } else { NSApp.activate(ignoringOtherApps: true) }
+    }
+    func window(_ resource: String, _ title: String, _ width: Int, _ height: Int) -> NSWindow {
+        let frame = NSRect(x: 0, y: 0, width: width, height: height)
+        let win = NSWindow(contentRect: frame, styleMask: [.titled,.closable,.resizable,.miniaturizable], backing: .buffered, defer: false)
+        win.isReleasedWhenClosed = false
+        win.title = title
+        win.minSize = NSSize(width: 720, height: 450)
+        let config = WKWebViewConfiguration()
+        config.mediaTypesRequiringUserActionForPlayback = []
+        if smoke { config.websiteDataStore = .nonPersistent() }
+        let view = WKWebView(frame: frame, configuration: config)
+        view.navigationDelegate = self
+        win.contentView = view
+        win.center()
+        win.makeFirstResponder(view)
+        if !smoke { win.makeKeyAndOrderFront(nil) }
+        let path = Bundle.main.url(forResource:resource,withExtension:"html")!
+        view.loadFileURL(path, allowingReadAccessTo: path)
+        return win
+    }
+    @objc func book() {
+        if reader == nil { reader = window("book","Книга Эллады",960,720) }
+        if !smoke { reader?.makeKeyAndOrderFront(nil) }
+    }
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        if let url = action.request.url, url.isFileURL { decisionHandler(.allow); return }
+        if action.navigationType == .linkActivated, let url = action.request.url, url.scheme == "https" { NSWorkspace.shared.open(url) }
+        decisionHandler(.cancel)
+    }
+    func webView(_ view: WKWebView, didFinish navigation: WKNavigation!) {
+        if !smoke { return }
+        if view.url?.lastPathComponent == "book.html" {
+            view.evaluateJavaScript("document.querySelectorAll('details.atlas').length") { result, err in
+                print("Reader", result ?? "error"); exit((result as? Int) == 40 ? 0 : 3)
+            }
+        } else { check(view) }
+    }
+    func check(_ view: WKWebView) {
+        let js = """
+        (()=>{try{
+          if (state!=="menu")return "loading";
+          roads.open(0);roads.begin(0);roads.play();roads.frame();
+          return renderer.getContext().isContextLost()?"WebGL context lost":roads.status.mode;
+        }catch(e){return String(e)}})()
+        """
+        view.evaluateJavaScript(js) { result, err in
+            let state = result as? String
+            if state == "loading" { DispatchQueue.main.asyncAfter(deadline:.now()+0.3){ self.check(view) }; return }
+            print("Game",result ?? "error",err?.localizedDescription ?? "")
+            if state != "play" { exit(1) }
+            self.book()
+        }
+    }
+    func applicationShouldHandleReopen(_ sender:NSApplication, hasVisibleWindows flag:Bool) -> Bool {
+        main.makeKeyAndOrderFront(nil); return true
+    }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+}
+let app = NSApplication.shared
+let delegate = Hellas()
+app.delegate = delegate
+app.setActivationPolicy(delegate.smoke ? .accessory : .regular)
+app.run()
