@@ -1,2 +1,2 @@
-d306126de34fbc4b71757f8ebb84e478ffe86696e08e02a0ab0b2f570ef33172  Hellas-Offline.zip
-489e43891f625999d5d6b06e09bac1bda7095e161fab8dff15c7ae0cc4ef8fb6  Hellas-macOS.zip
+5ae8547a6e8a64d6cefdb5b5ade9760fa7a8bd014ba872e6164106e7fd28e39f  Hellas-Offline.zip
+b5a00f614e25fde37253ef9a2a0cd79f0c60fdb676ffcd89b89a4977b07d0062  Hellas-macOS.zip
