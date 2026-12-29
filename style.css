@@ -2232,3 +2232,34 @@ summary,
   color: #ffdd9d;
   line-height: 1.4;
 }
+.buildNumber {
+  position: absolute;
+  right: 26px;
+  bottom: 18px;
+  font: 16px Text;
+  color: #fff3d0;
+  background: #150c25cb;
+  border-radius: 20px;
+  padding: 6px 14px;
+}
+.titleBox {
+  animation-fill-mode: none;
+}
+.modeSelection .previewTip {
+  color: #f6deb3;
+  font: 19px Text;
+  margin: -10px auto 14px;
+}
+.modes button img.levelPreview {
+  width: 100%;
+  height: auto;
+  top: 0;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.modes button:is(:hover, :focus-visible) img.levelPreview {
+  opacity: 1;
+}

@@ -28,6 +28,17 @@ const { chromium } = require("playwright"),
       "Выйти",
     ]);
     assert.equal(await page.isDisabled("#start"), true);
+    assert.ok(
+      (await page.innerText(".buildNumber")).includes(
+        require("./package.json").version,
+      ),
+    );
+    await page.click("#newGame");
+    await page.hover("#freeWalk");
+    await page.waitForFunction(
+      'Array.from(document.querySelectorAll(".levelPreview")).every(image=>image.naturalWidth>0)',
+    );
+    await page.keyboard.press("Escape");
     const press = (k) => page.keyboard.press(k),
       click = (k) => page.click("#" + k);
     await click("settings");

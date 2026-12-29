@@ -161,6 +161,9 @@ const wander = (() => {
       }
     };
     refresh();
+    // A hidden WKWebView may defer animation callbacks until the window is raised.
+    // Paint static scenery, map and button labels synchronously on every entry.
+    frame();
   }
   function refresh() {
     const r = regions[area];

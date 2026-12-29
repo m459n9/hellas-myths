@@ -1770,6 +1770,24 @@ function drawUI() {
     }
   }
 }
+function startAnimationLoop() {
+  // Keep only one animation request alive when WebKit restores a hidden window.
+  let pending;
+  function tick(now) {
+    pending = requestAnimationFrame(tick);
+    frame(now);
+  }
+  function wake() {
+    if (document.hidden) return;
+    cancelAnimationFrame(pending);
+    last = undefined;
+    pending = requestAnimationFrame(tick);
+  }
+  document.addEventListener("visibilitychange", wake);
+  window.addEventListener("pageshow", wake);
+  window.addEventListener("focus", wake);
+  pending = requestAnimationFrame(tick);
+}
 function frame(now) {
   dt = Math.min(0.05, (now - last) / 1000 || 0.016);
   last = now;
@@ -1808,7 +1826,6 @@ function frame(now) {
     )
       nextLine();
   }
-  requestAnimationFrame(frame);
 }
 function keyAdvance() {
   if (scene?.movie) {

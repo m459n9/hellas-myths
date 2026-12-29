@@ -3,6 +3,7 @@ const read = (path) => readFileSync(path, "utf8");
 const embedded = (name) => {
   let type = {
     webp: "image/webp",
+    jpg: "image/jpeg",
     mp3: "audio/mpeg",
     mp4: "video/mp4",
     woff2: "font/woff2",
@@ -15,7 +16,7 @@ const embedded = (name) => {
   );
 };
 const files = readdirSync("assets").filter((name) =>
-  /\.(webp|mp3|mp4)$/.test(name),
+  /\.(webp|jpg|mp3|mp4)$/.test(name),
 );
 const css = read("style.css").replace(/assets\/([\w.-]+)/g, (_, name) =>
   embedded(name),
@@ -43,6 +44,7 @@ const html = read("index.html")
     /<script src="(\w+\.js)"><\/script>/g,
     (_, name) => "<script>\n" + read(name) + "\n</script>",
   )
+  .replace("__HELLAS_VERSION__", JSON.parse(read("package.json")).version)
   .replace(
     "</body>",
     () =>

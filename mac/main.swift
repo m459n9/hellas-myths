@@ -74,7 +74,14 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
           const result=renderer.getContext().isContextLost()?"WebGL context lost":roads.status.mode;
           roads.open();roads.forks(0);roads.frame();roads.open();roads.voices(15);roads.frame();
           if(hearth.count<4||duets.length!==20||forks.length!==5)return "content error";
-          roads.wander();roads.frame();
+          const before = renderer.info.render.frame;
+          roads.wander();
+          const mini = document.querySelector("#walkMap canvas").getContext("2d");
+          if (renderer.info.render.frame <= before || !renderer.info.render.triangles ||
+              !mini.getImageData(160,160,1,1).data[3] || !$("walkAuto").textContent) return "missing first frame";
+          $("walkAuto").click();
+          for(let n=0;n<8;n++){dt=0.05;t+=dt;roads.frame()}
+          if(wander.status.h.z>=8)return "movement failed";
           if(wander.status.stops.length!==36 || Object.keys(enactments).length!==9)return "map error";
           return result;
         }catch(e){return String(e)}})()

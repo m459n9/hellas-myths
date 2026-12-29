@@ -11,6 +11,8 @@ function titleScreen() {
   index = save.index;
   ch = chapters[index];
   setState("menu");
+  drawTitle();
+  const version = "__HELLAS_VERSION__";
   const playing = hasJourney() || inHellas();
   const last = inHellas()
     ? "Гермес　·　" + (regions[save.explore.area]?.name || "Эллада")
@@ -24,7 +26,8 @@ function titleScreen() {
  <button id="readBook" onclick="contents()">Книга</button>
  <button id="tests" onclick="library(6,0)">Тесты</button>
  <button id="exitGame" onclick="leaveGame()">Выйти</button></nav>
- <small>${!persistent ? "Сохранения недоступны" : playing ? last : "Пять актов　◆　20 глав"}</small></div>`;
+ <small>${!persistent ? "Сохранения недоступны" : playing ? last : "Пять актов　◆　20 глав"}</small>
+ <span class="buildNumber">${version.startsWith("_") ? "Сборка для разработки" : "Версия " + version}</span></div>`;
 }
 function startBook() {
   if (inHellas()) return roads.wander();
@@ -39,9 +42,9 @@ function chooseJourney() {
   setState("chooser");
   $("overlay").innerHTML =
     `<div class="modeSelection"><div class="cap">Новая игра</div><h2>Откуда начать?</h2>
- <div class="modes"><button id="campaignMode" onclick="beginMode('campaign')"><img src="${file("mode-gaia.webp")}" alt="Гея"><span>С ГЕЕЙ　 ·　 5 АКТОВ</span><strong>Рождение мира</strong>Пройди историю от появления Земли до возвращения Одиссея. Меняй героев, сражайся и решай загадки.</button>
- <button id="freeWalk" onclick="beginMode('walk')"><img src="${file("mode-messenger.webp")}" alt="Гермес"><span>С ГЕРМЕСОМ　 ·　 9 ОБЛАСТЕЙ</span><strong>Свободная прогулка</strong>Исследуй Элладу в 3D без сражений. Начни у храма в Дельфах и сам выбирай дорогу.</button></div>
- <button onclick="titleScreen()">‹　Назад</button></div>`;
+ <div class="modes"><button id="campaignMode" onclick="beginMode('campaign')"><img src="${file("mode-gaia.webp")}" alt="Гея"><img class="levelPreview" src="${file("preview-story.jpg")}" alt=""><span>С ГЕЕЙ　 ·　 5 АКТОВ</span><strong>Рождение мира</strong>Вид сверху. Пройди путь от рождения Земли до возвращения Одиссея. Меняй героев, сражайся и решай загадки.</button>
+ <button id="freeWalk" onclick="beginMode('walk')"><img src="${file("mode-messenger.webp")}" alt="Гермес"><img class="levelPreview" src="${file("preview-walk.jpg")}" alt=""><span>С ГЕРМЕСОМ　 ·　 9 ОБЛАСТЕЙ</span><strong>Свободная прогулка</strong>Вид со спины. Исследуй Элладу без сражений. Начни у храма в Дельфах и сам выбирай дорогу.</button></div>
+ <div class="previewTip">Наведи на портрет, чтобы увидеть кадр из игры</div><button onclick="titleScreen()">‹　Назад</button></div>`;
 }
 function beginMode(which, reset = false) {
   const walk = which === "walk",

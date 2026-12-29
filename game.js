@@ -616,7 +616,7 @@ function boot() {
       titleScreen();
       $("loading").hidden = true;
       sound();
-      requestAnimationFrame(frame);
+      startAnimationLoop();
     })
     .catch((err) => {
       console.error(err);
