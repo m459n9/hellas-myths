@@ -1,0 +1,2 @@
+d306126de34fbc4b71757f8ebb84e478ffe86696e08e02a0ab0b2f570ef33172  Hellas-Offline.zip
+489e43891f625999d5d6b06e09bac1bda7095e161fab8dff15c7ae0cc4ef8fb6  Hellas-macOS.zip
