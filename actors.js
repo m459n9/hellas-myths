@@ -205,9 +205,11 @@ function poseFigure(a, r, h) {
     scene?.line?.id === a.id &&
     (scene.focus === a || a.showRole);
   const breath = sin(elapsed * 2.86),
-    talkTime = scene ? t - scene.start : 0;
+    talkTime = scene ? t - scene.start : t;
   r.speak +=
-    ((speaking && talkTime < scene.line.text.length / 13 + 0.7 ? 1 : 0) -
+    ((a.monologue || (speaking && talkTime < scene.line.text.length / 13 + 0.7)
+      ? 1
+      : 0) -
       r.speak) *
     (1 - Math.exp(-delta * 12));
   const voice = r.speak;

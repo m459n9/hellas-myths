@@ -329,11 +329,13 @@ function trailStage(id, theme, length) {
     figures.push(actor);
     return actor;
   }
-  let cx = -100;
+  let cx = -100,
+    lower = 0;
   function render(x, focus = false) {
     const focusX = x + (focus ? 1.34 : 3.7);
     cx = cx < -90 ? focusX : cx + (focusX - cx) * (1 - Math.exp(-dt * 7));
-    const y = hill(cx) + 1.08,
+    lower += ((this.lower || 0) - lower) * (1 - Math.exp(-dt * 6));
+    const y = hill(cx) + 1.08 - lower,
       z = bend(cx);
     const theta = id === "stone" ? 0.33 : 0.483;
     cam.zoom += ((focus ? 1.23 : 1) - cam.zoom) * (1 - Math.exp(-dt * 4));

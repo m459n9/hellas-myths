@@ -24,12 +24,13 @@ cat > "$base/Info.plist" <<PLIST
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
+xcrun swift mac/icon.swift "$tmp/icon.png"
 for n in 16 32 128 256 512; do
     for k in 1 2; do
         suffix=""
         if [ "$k" = 2 ]; then suffix=@2x; fi
         size=$((n*k))
-        sips -s format png -z "$size" "$size" assets/hero.webp --out "$tmp/Hellas.iconset/icon_${n}x${n}${suffix}.png" >/dev/null
+        sips -s format png -z "$size" "$size" "$tmp/icon.png" --out "$tmp/Hellas.iconset/icon_${n}x${n}${suffix}.png" >/dev/null
     done
 done
 iconutil -c icns "$tmp/Hellas.iconset" -o "$base/Resources/Hellas.icns"
@@ -43,7 +44,7 @@ xattr -cr "$app"
 codesign --force --sign - "$app"
 codesign -v --strict "$app"
 ditto -c -k --norsrc --keepParent "$app" dist/Hellas-macOS.zip
-zip -q -X -j "$tmp/Hellas-Offline.zip" Эллада.html 'Книга Эллады.html' README.md
+python3 -m zipfile -c "$tmp/Hellas-Offline.zip" Эллада.html 'Книга Эллады.html' README.md
 mv "$tmp/Hellas-Offline.zip" dist/
 ditto "$app" dist/Hellas.app
 (cd dist && shasum -a 256 Hellas-*.zip > SHA256SUMS.txt)

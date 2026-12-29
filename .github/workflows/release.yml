@@ -1,4 +1,4 @@
-name: Build offline editions
+name: Verify and publish offline editions
 on:
   push:
     tags: ["v*"]
@@ -6,8 +6,8 @@ permissions:
   contents: write
 jobs:
   publish:
-    runs-on: macos-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -15,20 +15,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Build standalone pages
-        run: npm run build
-      - name: Build and verify universal macOS application
+      - name: Check the pinned universal build against the source and checksums
         run: |
-          npm run mac
-          codesign --verify --strict dist/Hellas.app
-          lipo -verify_arch arm64 x86_64 dist/Hellas.app/Contents/MacOS/Hellas
-          unzip -tq dist/Hellas-Offline.zip
-          unzip -tq dist/Hellas-macOS.zip
+          npm run build
+          mkdir -p dist
+          revision=$(cat release/revision)
+          for archive in Hellas-macOS.zip Hellas-Offline.zip; do
+            curl --retry 3 -fLsS "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$revision/$archive" -o "dist/$archive"
+          done
+          (cd dist && sha256sum -c ../release/SHA256SUMS.txt)
+          unzip -q dist/Hellas-Offline.zip -d dist/offline
+          unzip -q dist/Hellas-macOS.zip -d dist/mac
+          cmp Эллада.html dist/offline/Эллада.html
+          cmp Эллада.html dist/mac/Hellas.app/Contents/Resources/game.html
+          cmp "Книга Эллады.html" dist/offline/"Книга Эллады.html"
+          cmp "Книга Эллады.html" dist/mac/Hellas.app/Contents/Resources/book.html
+          test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
       - name: Publish release archives
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag \
-            dist/Hellas-macOS.zip dist/Hellas-Offline.zip dist/SHA256SUMS.txt \
+            dist/Hellas-macOS.zip dist/Hellas-Offline.zip release/SHA256SUMS.txt \
             --title "Эллада · Нити мифов $GITHUB_REF_NAME" \
-            --notes 'Пять актов от Хаоса до Итаки, 15 дополнительных подглав и атлас преданий. Распакуйте Hellas-Offline.zip и откройте Эллада.html в браузере с WebGL 2. Для macOS 13 и новее доступно приложение Hellas-macOS.zip. Подпись локальная, без нотариального заверения Apple.'
+            --notes 'Пять актов от Хаоса до Итаки, десять побочных заданий, пятнадцать подглав и сорок монологов. Распакуйте Hellas-Offline.zip и откройте Эллада.html в браузере с WebGL 2. Для macOS 13 и новее доступно приложение Hellas-macOS.zip. Подпись локальная, без нотариального заверения Apple.'

@@ -1574,3 +1574,214 @@ summary,
 #aPage > p {
   margin: 34px;
 }
+.titleBox h2 {
+  font-size: 134px;
+  margin: 5px 0 7px;
+}
+.titleBox button {
+  margin: 8px auto;
+}
+.titleBox small {
+  margin-top: 12px;
+}
+#forksButton {
+  border-color: #ffc77a;
+  background: linear-gradient(160deg, #733844, #412439);
+}
+.forkBar {
+  position: absolute;
+  display: flex;
+  bottom: 38px;
+  left: 52px;
+  right: 52px;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.forkBar button {
+  pointer-events: auto;
+  font-size: 23px;
+  min-width: 329px;
+}
+.forkBar small {
+  display: block;
+  font-size: 18px;
+  color: var(--gold);
+}
+#forkHint,
+#forkUse {
+  position: absolute;
+  bottom: 45px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 20px;
+  border-radius: 18px;
+  background: #160f24ed;
+}
+#forkUse {
+  bottom: 110px;
+  background: #185758;
+  border-color: #f5c774;
+}
+.forkTask {
+  position: absolute;
+  bottom: 20px;
+  left: 132px;
+  right: 132px;
+  padding: 20px 28px 16px;
+  border: 2px solid #e5b46f;
+  background: #1d162cfa;
+  border-radius: 24px;
+  font: 22px Text;
+  animation: appear 0.4s;
+}
+.forkTask small,
+#feedback {
+  font: 18px Text;
+  color: #f2c18a;
+}
+.forkTask h2 {
+  font: 35px Title;
+  color: var(--gold);
+  margin: 2px 0;
+}
+.forkTask .row {
+  margin: 6px auto 11px;
+}
+.forkTask button {
+  min-width: 110px;
+  font-size: 21px;
+  padding: 10px 22px;
+}
+#forkDisplay {
+  height: 50px;
+  font: 25px/50px Text;
+  color: #91ebcd;
+}
+#chapterVoices {
+  position: absolute;
+  top: 464px;
+  left: 54px;
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+#chapterVoices button {
+  font-size: 19px;
+  padding: 10px 16px;
+}
+#duets {
+  color: var(--gold);
+}
+.titleBox button {
+  min-height: 49px;
+  margin: 7px auto;
+}
+#nights {
+  width: 1280px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+#nights > div {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  justify-content: center;
+  border: 1px solid #bc874d;
+  border-radius: 18px;
+  min-height: 152px;
+  background: var(--panel);
+  padding: 10px 16px;
+}
+#nights small {
+  color: #f0bd7d;
+  letter-spacing: 3px;
+  font: 15px Text;
+  margin-bottom: 5px;
+}
+#nights button {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 4px 0;
+  text-align: left;
+  font: 20px/1.2 Text;
+}
+#nights button:hover {
+  color: var(--gold);
+}
+.voiceExit {
+  position: absolute;
+  right: 32px;
+  top: 24px;
+  font-size: 20px;
+}
+.voiceBox {
+  position: absolute;
+  left: 98px;
+  right: 98px;
+  bottom: 21px;
+  background: linear-gradient(125deg, #241830fb, #141228fc);
+  border: 2px solid #c69358;
+  border-radius: 23px;
+  height: 348px;
+  padding: 17px 30px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.voiceTabs,
+.voiceFoot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.voiceTabs button,
+.voiceFoot button {
+  font: 20px Text;
+  padding: 9px 19px;
+}
+.voiceTabs .active {
+  border-color: #ffd280;
+  background: #1d5156;
+}
+.voiceTabs button:last-child {
+  margin-left: auto;
+}
+.voiceBody {
+  overflow: auto;
+  flex: 1;
+  touch-action: pan-y;
+  scrollbar-color: #cb9b52 transparent;
+}
+.voiceBody h3 {
+  font: 28px Title;
+  color: var(--gold);
+  margin: 0;
+}
+.voiceBody p {
+  margin: 4px 0;
+  font: 22px/1.33 Text;
+}
+.voiceBody small,
+.voiceFoot span {
+  color: #f3c590;
+  font-size: 17px;
+}
+.voiceFoot {
+  justify-content: space-between;
+}
+.voiceExit {
+  left: 32px;
+  right: auto;
+}
+#quizToggle {
+  position: absolute;
+  right: 96px;
+  top: 60px;
+  padding: 5px 14px;
+  font-size: 16px;
+  pointer-events: auto;
+}

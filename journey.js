@@ -353,6 +353,8 @@ function tell(spec, done = () => setState("field")) {
 }
 function nextLine(skip = false) {
   $("roadExtra")?.remove();
+  $("chapterVoices")?.remove();
+  $("quizToggle")?.remove();
   $("remember").hidden = true;
   speechStop();
   movie.pause();
@@ -422,7 +424,34 @@ function nextLine(skip = false) {
       };
       $("film").append(btn);
     }
-    $("remember").hidden = false;
+    const menu = document.createElement("div");
+    menu.id = "chapterVoices";
+    const fork = forks.findIndex((f) => f.ch === index + 1);
+    menu.innerHTML =
+      '<button id="toVoices">Два голоса　›</button>' +
+      (fork < 0 ? "" : '<button id="toFork">На перепутье　›</button>');
+    menu.onclick = (e) => {
+      e.stopPropagation();
+      if (e.target.tagName !== "BUTTON") return;
+      roads.open();
+      if (e.target.id === "toFork") roads.forks(fork);
+      else roads.voices(index);
+    };
+    $("film").append(menu);
+    const toggle = document.createElement("button");
+    toggle.id = "quizToggle";
+    const refresh = () => {
+      toggle.textContent = save.noTests ? "Показать вопросы" : "Скрыть вопросы";
+      $("remember").hidden = !!save.noTests;
+    };
+    toggle.onclick = (e) => {
+      e.stopPropagation();
+      save.noTests = !save.noTests;
+      write();
+      refresh();
+    };
+    $("film").append(toggle);
+    refresh();
     recallQuiz(
       $("remember"),
       index,
@@ -1736,6 +1765,7 @@ function frame(now) {
   dt = Math.min(0.05, (now - last) / 1000 || 0.016);
   last = now;
   t += dt;
+  score.mix();
   if (active()) updateGame();
   if (state === "roads") roads.frame();
   if (state === "menu") drawTitle();
@@ -1799,7 +1829,8 @@ addEventListener("keydown", (e) => {
     return;
   }
   if (
-    ((state === "film" && scene?.recap) || state === "library") &&
+    ((state === "film" && scene?.recap && !save.noTests) ||
+      state === "library") &&
     /^Digit[1-3]$/.test(e.code) &&
     !e.repeat
   ) {

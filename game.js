@@ -80,7 +80,7 @@ let target = null,
   mouse,
   shake = 0;
 music.loop = true;
-music.volume = 0.32;
+music.volume = 0;
 function fit() {
   const scale = Math.min(innerWidth / W, innerHeight / H);
   styleScale = scale;
@@ -92,10 +92,10 @@ fit();
 function sound() {
   $("sound").classList.toggle("off", !save.sound);
   if (!save.sound) {
-    music.pause();
+    score.mute();
     return;
   }
-  if (audioOn && music.paused) music.play().catch(() => {});
+  if (audioOn) score.mix(true);
 }
 function unlock() {
   if (audioOn) return;
@@ -520,6 +520,11 @@ function library(tab = 0, sel = index, round = 0) {
           ')">Пройти подглавы ›</button>'
         : "") +
       '<button onclick="roads.open();roads.atlas(bookIndex+1)">Атлас преданий</button>' +
+      (forks.some((f) => f.ch === sel + 1)
+        ? '<button onclick="roads.open();roads.forks(' +
+          forks.findIndex((f) => f.ch === sel + 1) +
+          ')">На перепутье ›</button>'
+        : "") +
       fullStory(sel) +
       "<h3>" +
       threads[sel][0] +

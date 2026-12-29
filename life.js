@@ -325,7 +325,7 @@ function titleScreen() {
   $("overlay").innerHTML =
     '<div class="titleBox"><div class="cap">Нити мифов</div><h2>Эллада</h2><p>От Хаоса до Итаки</p><button class="primary" id="start" onclick="startBook()">' +
     (latest ? "Продолжить путь" : "Начать путь") +
-    '　›</button><button onclick="roads.open()" id="pathsButton">Большие путешествия</button><button onclick="library()">Книга мифов</button><button onclick="portraits.open()" id="galleryButton">Герои Эллады</button><button id="stories" onclick="storySelection()">Отдельные сцены</button><small>' +
+    '　›</button><button onclick="roads.open()" id="pathsButton">Большие путешествия</button><button onclick="roads.open();roads.forks()" id="forksButton">На перепутье</button><button onclick="library()">Книга мифов</button><button onclick="portraits.open()" id="galleryButton">Герои Эллады</button><button id="stories" onclick="storySelection()">Отдельные сцены</button><button id="duets" onclick="roads.open();roads.voices()">Два голоса · 12 вечеров</button><small>' +
     (latest ? roman(index) + " · " + ch.title : "20 глав　◆　5 циклов") +
     "</small></div>";
 }

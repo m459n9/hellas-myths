@@ -64,7 +64,10 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         (()=>{try{
           if (state!=="menu")return "loading";
           roads.open(0);roads.begin(0);roads.play();roads.frame();
-          return renderer.getContext().isContextLost()?"WebGL context lost":roads.status.mode;
+          const result=renderer.getContext().isContextLost()?"WebGL context lost":roads.status.mode;
+          roads.open();roads.forks(0);roads.frame();roads.open();roads.voices(15);roads.frame();
+          if(hearth.count<4||duets.length!==20||forks.length!==5)return "content error";
+          return result;
         }catch(e){return String(e)}})()
         """
         view.evaluateJavaScript(js) { result, err in

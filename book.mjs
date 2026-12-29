@@ -12,6 +12,8 @@ const {
   fullStory,
   branches,
   dialogueOf,
+  forks,
+  duets,
   records,
   paths,
   readerReview,
@@ -28,7 +30,11 @@ const {
     read("epochs.js") +
     "\n" +
     read("atlas.js") +
-    ";({records,paths,annals,extras,chapters,eras,gods,bridges,names,fullStory,branches,dialogueOf,readerReview,lineName})",
+    "\n" +
+    read("forks.js") +
+    "\n" +
+    read("voices.js") +
+    ";({forks,duets,records,paths,annals,extras,chapters,eras,gods,bridges,names,fullStory,branches,dialogueOf,readerReview,lineName})",
 );
 const assets = {};
 const file = (id) => {
@@ -122,6 +128,14 @@ ${[...ch.pre, ...ch.post]
 ${fullStory(i, true)}<aside><h3>${extras[i][0]}</h3>${extras[i][2]}<br><small>${extras[i][3]}</small></aside>
 <p class="leads">${ch.note}</p>
 ${readerReview(i)}
+<details class="pair"><summary>Два голоса · ${duets[i][0]}</summary><small>Монологи написаны для игры</small><p><b>${duets[i][2]}</b>　${duets[i][3]}</p><p><b>${duets[i][5]}</b>　${duets[i][6]}</p><aside>${duets[i][7]}</aside></details>
+${forks
+  .filter((f) => f.ch === i + 1)
+  .map(
+    (f) =>
+      `<details><summary>На перепутье · ${f.title}</summary><p>${f.intro}</p>${f.branches.map((b) => `<h3>${b[0]}</h3><p><b>${b[2]}</b>　${b[6]}</p><p><b>${f.player}</b>　${b[7]}</p><aside>${b[8]}</aside>`).join("")}<small>Авторская сцена · ${f.source}</small></details>`,
+  )
+  .join("")}
 ${paths
   .filter((p) => p.chapter === i + 1)
   .map(

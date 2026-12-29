@@ -39,10 +39,12 @@ const roads = (() => {
     stop();
     mode = "list";
     host.className = "roadPanel";
-    host.innerHTML = `<div class="cap">ЭЛЛАДА　◆　15 ПОДГЛАВ</div><h2>Большие путешествия</h2><p>Пять дорог в стороне от главного пути. В каждой истории вы смените место, задачу и героя.</p><div class="routes">${titles()}</div><div class="row"><button onclick="roads.close()">‹　Вернуться</button><button onclick="roads.atlas()">Атлас преданий　›</button></div>`;
+    host.innerHTML = `<div class="cap">ЭЛЛАДА　◆　15 ПОДГЛАВ</div><h2>Большие путешествия</h2><p>Пять дорог в стороне от главного пути. В каждой истории вы смените место, задачу и героя.</p><div class="routes">${titles()}</div><div class="row"><button onclick="roads.close()">‹　Вернуться</button><button onclick="roads.forks()">На перепутье · 10 заданий</button><button onclick="roads.atlas()">Атлас преданий　›</button></div>`;
     if (Number.isInteger(n)) pick(n);
   }
   function stop() {
+    if (mode === "voices") hearth.clear();
+    if (mode === "side") side.clear();
     host.onpointerdown = host.onpointermove = null;
     keys.clear();
     heldPointer = null;
@@ -864,6 +866,8 @@ const roads = (() => {
     }
   }
   function frame() {
+    if (mode === "voices") return hearth.frame();
+    if (mode === "side") return side.frame();
     if (!stage) return;
     if (mode === "play") drive();
     const q = mode === "ending" ? t - finishTime : 0;
@@ -891,6 +895,9 @@ const roads = (() => {
     e.preventDefault();
     if (e.repeat) return;
     const k = e.code;
+    if (k === "KeyV") return $("sound").click();
+    if (mode === "voices") return hearth.key(k);
+    if (mode === "side") return side.key(k);
     if (k === "Escape") {
       if (mode === "play") waiting();
       else if (mode === "pause") play();
@@ -925,6 +932,18 @@ const roads = (() => {
   }
   return {
     open,
+    voices(i) {
+      stop();
+      mode = "voices";
+      if (i === undefined) hearth.list();
+      else hearth.start(i);
+    },
+    forks(i) {
+      stop();
+      mode = "side";
+      if (i === undefined) side.list();
+      else side.start(i);
+    },
     pick,
     begin,
     close,
