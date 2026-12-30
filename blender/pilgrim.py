@@ -392,4 +392,55 @@ for i in range(9):
  rod((x,y,.081),(-.54*y,-.54*x,.15),.069,10)
  gem((x*.39,y*.4,.174),(.078,.073,.056),8)
 end()
+# Bronze lattice, double horns and polychrome masonry for the two passages.
+start("labLattice")
+for j in range(-4,5):
+ x=j*.39
+ cube((x,0,1.04),(.085,.13,2.08),6)
+ gem((x,0,2.12),(.115,.089,.23),5)
+for z in [.23,1,1.92]:
+ cube((0,0,z),(3.56,.16,.13),6)
+ for j in range(-4,5):gem((j*.39,-.09,z),(.064,)*3,5)
+for s in [-1,1]:
+ rod((1.52*s,0,.23),(0,0,1.9),.064,5)
+ tube((0,s*.102,1.1),.53,.096,14,n=24,rot=(pi/2,0,0))
+ ring(0,s*.169,1.1,.5,.042,5)
+ gem((0,s*.17,1.1),(.204,.151,.23),5,sub=2)
+ for j in [-1,1]:
+  rod((0,s*.2,1.15),(.26*j,s*.19,1.23),.07,5)
+  rod((.26*j,s*.19,1.23),(.32*j,s*.19,1.42),.067,13,.12)
+end()
+start("labHorns")
+for z,w,h,m in [(.08,2.6,.16,6),(.2,2.42,.14,5),(.43,2.22,.35,9),(.649,2.42,.11,5)]:
+ cube((0,0,z),(w,.73,h),m)
+for s in [-1,1]:
+ for i in range(8):
+  def arc(j):return (s*(.275+.84*sin(j*.195)),0,.74+1.31*(1-cos(j*.195)))
+  rod(arc(i),arc(i+1),.31-.037*i,0,(.31-.037*(i+1))/(.31-.037*i),12)
+gem((0,0,.83),(.39,.37,.36),5,sub=2)
+end()
+start("labPlate")
+for z,r,m in [(.04,1.22,4),(.086,1.14,5),(.123,1.02,15),(.158,.72,14)]:
+ tube((0,0,z),r,.065,m,n=32)
+for k in range(12):
+ a=k*pi/6
+ gem((.873*sin(a),.873*cos(a),.153),(.107,.107,.061),5)
+for s in [-1,1]:
+ rod((.44,0,.216),(-.28,s*.38,.216),.082,5)
+end()
+start("labCoping")
+cube((0,0,.07),(1,.9,.14),14)
+for s in [-1,1]:
+ cube((0,.41*s,.145),(1,.08,.063),5)
+ rod((0,-.29,.151),(.36*s,0,.151),.039,12)
+ rod((0,.29,.151),(.36*s,0,.151),.039,12)
+gem((0,0,.16),(.139,.139,.063),5)
+end()
+start("labSpool")
+tube((0,0,.28),.24,.56,6,n=20)
+for j in range(9):tube((0,0,.145+.042*j),.327,.043,8 if j%2 else 20,n=24)
+for z in [.08,.559]:
+ tube((0,0,z),.419,.096,5,n=20)
+tube((0,0,.624),.13,.12,6,n=12)
+end()
 exec('bpy.context.view_layer.update()'+Path(__file__).with_name("relics.py").read_text().split("bpy.context.view_layer.update()")[1].replace("relics.js","monuments.js").replace("Реликвии.blend","Святилища.blend"))

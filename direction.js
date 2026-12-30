@@ -359,7 +359,7 @@ function nearestPoint(m) {
 }
 function stageFX() {
   scenicMotion();
-  if (g.kind === "follow" || g.kind === "return") {
+  if (g.kind === "follow") {
     let a = g.actors[0];
     if (a) {
       let v = screen(a.x, a.y, 2);

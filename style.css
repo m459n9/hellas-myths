@@ -1097,7 +1097,7 @@ summary,
 }
 #storiesList {
   text-align: center;
-  width: 1194px;
+  width: 1330px;
   animation: appear 0.32s ease-out;
 }
 #storiesList h2 {
@@ -1107,7 +1107,7 @@ summary,
 }
 .storiesRow {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 24px;
 }
 .storyTile {
@@ -2831,4 +2831,91 @@ summary,
 }
 .workbench > div.wonCraft:nth-child(2):not(.workExit) {
   width: 177px;
+}
+.sealBody {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  text-align: left;
+  margin: 18px auto;
+  max-width: 890px;
+}
+.sealBody > div:last-child {
+  flex: 1;
+}
+.sealBody button {
+  display: block;
+  width: 100%;
+  margin: 9px 0;
+  text-align: left;
+  font-size: 19px;
+  padding: 14px 10px;
+  white-space: nowrap;
+}
+.sealBody #matched {
+  display: block;
+  min-height: 45px;
+  color: #91ead1;
+}
+#seal {
+  width: 344px;
+  height: 344px;
+  position: relative;
+  border: 2px solid #c68f53;
+  border-radius: 50%;
+  background: radial-gradient(#683647, #150f25);
+  box-shadow:
+    0 0 0 4px #4c2c32,
+    0 0 0 6px #cb985c;
+}
+#seal b,
+#seal em {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 34px;
+  color: #ffda8b;
+  top: 50%;
+}
+#seal b {
+  top: 0;
+  z-index: 1;
+  width: 0;
+  height: 0;
+  border-left: 12px solid transparent;
+  border-right: 12px solid transparent;
+  border-top: 20px solid #ffeb99;
+}
+#seal i {
+  position: absolute;
+  inset: var(--gap);
+  border: 2px solid #d8a262;
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(#d7a15e66 0 1deg, transparent 1deg 12deg),
+    radial-gradient(circle at center, #151936 40%, #3f253c 84%);
+  box-shadow: 0 3px 10px #18091a;
+  transition: transform 0.34s ease;
+}
+#seal i.aligned {
+  background:
+    repeating-conic-gradient(#9bfed262 0 1deg, transparent 1deg 12deg), #145157;
+  border-color: #8de2bf;
+}
+#seal i:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(50% - 6px);
+  width: 12px;
+  height: 48px;
+  background: #ffcb67;
+  box-shadow: 0 0 14px #ffc352;
+}
+#seal i:after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 1px dashed #ffc867;
+  border-radius: 50%;
 }

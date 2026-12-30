@@ -101,6 +101,10 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
           document.querySelector('[data-goal="'+tripod.id+'"]').click();
           if(wander.status.goal!==tripod)return "missing workshop pin";
           if(Object.keys(midTurns).length!==16)return "missing campaign questions";
+          roads.close();storySelection();$("knossosPlay").click();
+          if(index!==12||standaloneScene!=="knossos")return "standalone maze";
+          stopFilm();beatNo=1;loadStage();stopFilm();setState("field");action();
+          if(!g.knot.tied||g.grilles.length!==3||!geo.labLattice)return "missing labyrinth";
           return result;
         }catch(e){return String(e)}})()
         """

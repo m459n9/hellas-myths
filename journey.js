@@ -62,7 +62,8 @@ const posSave = () => {
     x: p.x,
     y: p.y,
     hp: p.hp,
-    thread: g.thread,
+    thread: g.thread.map((v) => pos(v.x, v.y)),
+    knot: g.knot ? JSON.parse(JSON.stringify(g.knot)) : undefined,
   };
   write();
 };
@@ -80,11 +81,19 @@ function enter(i, restore = false, standalone = false) {
   ch = chapters[i];
   holding = false;
   let prev = restore && save.stages[i];
-  beatNo = standalone ? journeys[i].length - 1 : prev?.step || 0;
+  beatNo =
+    standalone === "knossos"
+      ? 0
+      : standalone
+        ? journeys[i].length - 1
+        : prev?.step || 0;
   if (!journeys[i][beatNo]) beatNo = 0;
   let loc = prev ? [prev.x, prev.y] : journeys[i][beatNo].start;
   p = { x: loc[0], y: loc[1], hp: prev?.hp || 5 };
-  g = { thread: prev?.thread || [] };
+  g = {
+    thread: prev?.thread?.slice() || [],
+    knot: prev?.knot ? JSON.parse(JSON.stringify(prev.knot)) : undefined,
+  };
   loadStage(!!prev, prev?.turn);
 }
 function loadStage(restore = false, savedTurn = null) {
@@ -145,7 +154,7 @@ function loadStage(restore = false, savedTurn = null) {
       biome: old.biome,
     });
   holding = false;
-  if (!clearance(p.x, p.y)) {
+  if (g.biome !== "maze" && !clearance(p.x, p.y)) {
     p.x = -19;
     p.y = 7;
   }
@@ -174,10 +183,6 @@ function loadStage(restore = false, savedTurn = null) {
       g.foes.push(o);
     } else g.actors.push(o);
   }
-  if (step.kind === "maze") g.thread = [pos(p.x, p.y)];
-  if (step.kind === "return")
-    for (let i = 0; i < 5; i++)
-      g.friends.push(pointAt(p.x + i * 0.22, p.y, "hero", 1.7));
   if (g.kind === "follow") g.friends.push(pointAt(p.x - 2, p.y, "ghost"));
   if (g.kind === "plow") g.friends.push(pointAt(p.x - 1, p.y, "cow"));
   if (g.kind === "hydra") g.friends.push(pointAt(p.x - 2, p.y, "prince", 2.1));
@@ -217,7 +222,8 @@ function loadStage(restore = false, savedTurn = null) {
   if (g.kind === "stealth" && index === 17)
     g.decor.push(pointAt(-13, -8, "giant", 4));
   if (index === 15 && beatNo === 0) g.actors[0].id = "wife";
-  if (index === 12 && beatNo === 0) g.decor.push(pointAt(11, -6, "bull", 3.4));
+  if (index === 12 && beatNo === 0)
+    g.decor.push(pointAt(11, -6, "labHorns", 2.6));
   if (g.kind === "bow") {
     g.decor.push(pointAt(15, 4, "wife"));
     for (let j = 0; j < 5; j++)
@@ -248,6 +254,11 @@ function loadStage(restore = false, savedTurn = null) {
         };
   dressStage();
   setupLegend();
+  knossos.prepare(old);
+  if (standaloneScene && g.biome === "maze") {
+    g.savedThread = g.thread.slice();
+    g.savedKnot = JSON.stringify(g.knot);
+  }
   if (g.memory && ((index === 19 && beatNo === 3) || g.kind === "rock"))
     g.memory = null;
   if (g.memory && !clearance(g.memory.x, g.memory.y)) g.memory = null;
@@ -283,6 +294,7 @@ function loadStage(restore = false, savedTurn = null) {
     g.lock = true;
     return mythTurn(savedTurn);
   }
+  if (restore && g.kind === "maze" && g.knot.tied) return ready();
   let intro = opening();
   if (intro) tell(intro, ready);
   else ready();
@@ -309,6 +321,8 @@ function succeed(after = step.after) {
   else proceed();
 }
 function advanceBeat() {
+  if (standaloneScene === "knossos" && g.kind === "sail")
+    return storySelection();
   if (beatNo + 1 < chapterCount()) {
     beatNo++;
     loadStage();
@@ -613,6 +627,7 @@ $("film").onclick = (e) => {
 function pause() {
   if (state === "pause" || state === "map" || state === "info") return resume();
   if (!active()) return;
+  if (g.biome === "maze" && g.kind !== "bull" && !(g.timer > 0)) posSave();
   back = "field";
   setState("pause");
   panel(
@@ -630,9 +645,23 @@ function pause() {
     document.querySelector(".panel small").textContent = standaloneScene
       ? "Отдельная сцена · основное сохранение не меняется."
       : "При потере высоты или перегреве полёт продолжится с ближайшей безопасной точки.";
+  if (g.biome === "maze" && !standaloneScene) {
+    document.querySelector(".panel small").textContent =
+      "В Лабиринте запоминаются путь нити и положение колец. Если Тесей погибнет, бой начнётся заново.";
+    document.querySelector('[onclick="restart()"]').textContent =
+      "К последней точке";
+  }
   easy(false);
 }
 function restart() {
+  if (g.biome === "maze" && !standaloneScene) {
+    save.stages[index].hp = 5;
+    return enter(index, true);
+  }
+  if (g.biome === "maze" && standaloneScene) {
+    g.thread = g.savedThread.slice();
+    g.knot = JSON.parse(g.savedKnot);
+  }
   p.hp = 5;
   p.x = g.entry.x;
   p.y = g.entry.y;
@@ -663,6 +692,7 @@ function mapView() {
   q.strokeRect(-20, -11.45, 40, 22.9);
   q.fillStyle = "#ffb376";
   for (let a of g.walls) q.fillRect(a.x - a.w / 2, a.y - a.h / 2, a.w, a.h);
+  if (g.biome === "maze") knossos.drawMap(q);
   if (g.thread.length) {
     q.beginPath();
     for (let a of g.thread) q.lineTo(a.x, a.y);
@@ -917,6 +947,7 @@ function meter() {
 }
 function action(a = closest()) {
   if (!active() || g.lock) return;
+  if (g.biome === "maze" && g.kind !== "bull") return knossos.use();
   if (g.kind === "flight") {
     g.started = true;
     return;
@@ -1134,7 +1165,8 @@ function hurt() {
 }
 function strike(a, n = 1) {
   if (!g.foes.includes(a) || !active()) return;
-  if (["bull", "duel"].includes(g.kind) && !a.stun && a.wind <= 0) {
+  if (g.kind === "bull" && !a.stun) return;
+  if (g.kind === "duel" && !a.stun && a.wind <= 0) {
     tip("Дождитесь выпада. Ударьте сбоку, когда противник остановится.");
     return;
   }
@@ -1143,6 +1175,7 @@ function strike(a, n = 1) {
   explode(a, "#ffcd88", 7);
   fx("hit");
   if (a.hp > 0) return;
+  if (g.kind === "bull") g.knot.body = pos(a.x, a.y);
   g.foes.splice(g.foes.indexOf(a), 1);
   if (g.kind !== "dog") defeat(a);
   explode(a);
@@ -1167,6 +1200,7 @@ function attack() {
   if (g.kind === "rhythm") return action(null);
   p.cool = 0.32;
   p.swing = 0.24;
+  if (g.kind === "bull") p.leftHook = !p.leftHook;
   fx("swipe");
   let closestFoe = [...g.foes].sort((a, b) => dist(p, a) - dist(p, b))[0];
   switch (g.kind) {
@@ -1219,25 +1253,23 @@ function attack() {
       return;
   }
   if (closestFoe) p.face = closestFoe.x > p.x ? 1 : -1;
-  for (let a of [...g.foes]) if (dist(a, p) < 3.58) strike(a);
+  for (let a of [...g.foes])
+    if (dist(a, p) < (g.kind === "bull" ? 2.92 : 3.58)) strike(a);
 }
 function fight(dt) {
+  if (g.kind === "bull") return knossos.fight(g.foes[0]);
   for (let a of [...g.foes]) {
     a.cool -= dt;
     a.hit = Math.max(0, (a.hit || 0) - dt);
-    let boss = ["duel", "bull", "beast", "dog"].includes(g.kind);
+    let boss = ["duel", "beast", "dog"].includes(g.kind);
     if (a.stun > 0) {
       a.stun = Math.max(0, a.stun - dt);
       continue;
     }
     if (a.charge > 0) {
       a.charge -= dt;
-      a.x = clamp(a.x + a.run.x * dt, g.kind === "bull" ? 9 : -18.5, 19);
-      a.y = clamp(
-        a.y + a.run.y * dt,
-        g.kind === "bull" ? -5 : -11,
-        g.kind === "bull" ? 4.5 : 11,
-      );
+      a.x = clamp(a.x + a.run.x * dt, -18.5, 19);
+      a.y = clamp(a.y + a.run.y * dt, -11, 11);
       if (dist(a, p) < 1.9) hurt();
       if (a.charge <= 0) a.stun = 1.58;
       continue;
@@ -1366,6 +1398,7 @@ function updateGame() {
   if (before !== g || !active()) return;
   if (g.foes.length || g.shots.length) fight(dt);
   if (before !== g || !active()) return;
+  if (g.biome === "maze") return knossos.walk();
   for (let [i, a] of g.friends.entries()) {
     let follow = i === 0 ? p : g.friends[i - 1];
     if (g.kind === "reefs") {
@@ -1391,11 +1424,7 @@ function updateGame() {
   }
   const a = g.actors[0],
     d = a ? dist(a, p) : 99;
-  if (g.kind === "maze" && dist(p, g.thread.at(-1)) > 0.31)
-    g.thread.push(pos(p.x, p.y));
   switch (g.kind) {
-    case "maze":
-    case "return":
     case "follow":
     case "stealth":
     case "sail":
@@ -1659,9 +1688,10 @@ function drawUI() {
         Math.abs(Math.sin(t * 2 + j)) * 4,
         white,
       );
-  if (g.thread.length > 1) {
+  if (g.thread.length > 1 && !g.arrived && !g.faceoff) {
     trace(g.thread, "#5c1029", 9);
-    trace(g.thread, "#ff3959", 4);
+    trace(g.thread, "#ff3959", 5);
+    trace(g.thread, "#ffcc78", 1.15);
   }
   if (g.kind === "river")
     for (let a of g.rings) trace([a, pos(3, 6), pos(13, 11)], "#50ceefa8", 34);
@@ -1728,8 +1758,9 @@ function drawUI() {
         );
   }
 
+  if (g.biome === "maze") knossos.draw();
   for (let a of g.foes) {
-    if (a.wind > 0) {
+    if (g.kind !== "bull" && a.wind > 0) {
       let u = screen(a.x, a.y, 0.3),
         v = screen(a.aim.x, a.aim.y, 0.2);
       path([u, v], "#dc193979", 36);
@@ -1746,7 +1777,7 @@ function drawUI() {
     halo(v.x, v.y, 57, a.friendly ? "#fff870" : "#ef254b");
     glint(v.x, v.y, 21, white);
   }
-  if (p.swing > 0 && g.kind !== "bow") {
+  if (p.swing > 0 && g.kind !== "bow" && g.kind !== "bull") {
     c.save();
     c.translate(h.x, h.y);
     c.scale(p.face, 0.71);
@@ -1812,7 +1843,10 @@ function drawUI() {
   if (g.memory) {
     circleAt(g.memory, 0.88 * pulseR, "#7ff0e61c", "#7ff0e6aa");
   }
-  if (primary && !["maze", "return", "stealth", "follow"].includes(g.kind)) {
+  if (
+    primary &&
+    !["maze", "return", "bull", "stealth", "follow"].includes(g.kind)
+  ) {
     const dTo = dist(p, primary);
     if (dTo > 3.1) {
       const fromPt = screen(p.x, p.y, 0.25);
@@ -1853,7 +1887,8 @@ function drawUI() {
   let hover = mouse && nearestPoint(mouse);
   canvas.style.cursor = hover ? "pointer" : "default";
   inspectTarget(near || hover);
-  for (let a of [...g.actors, ...g.foes]) indicator(a, a === near);
+  for (let a of [...g.actors, ...g.foes])
+    if (g.kind !== "maze" || p.x > -11) indicator(a, a === near);
   if (g.memory && g.memory === near) indicator(g.memory, true);
   else if (g.memory?.isEcho) {
     const v = screen(g.memory.x, g.memory.y, g.memory.h + 1.1);
@@ -1950,6 +1985,10 @@ addEventListener("keydown", (e) => {
   if (e.metaKey || e.altKey || e.ctrlKey || state === "load") return;
   unlock();
   if (handleMenu(e)) return;
+  if (state === "info" && !e.repeat && knossos.key(e.code)) {
+    e.preventDefault();
+    return;
+  }
   if (state === "roads") return roads.key(e);
   if (state === "choice" && $("turnNext")) {
     if (e.repeat) return;

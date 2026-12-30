@@ -299,6 +299,7 @@ function objectiveCard() {
 }
 function contextView() {
   if (!active()) return;
+  if (g.biome === "maze") return knossos.help();
   back = "field";
   setState("info");
   const legend = insertScenes[g.kind];

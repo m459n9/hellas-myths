@@ -511,6 +511,7 @@ function stagePainting(id) {
       cityGate: ["troy", 0.122, 0.91, 0.374, 0.887],
     };
     spread(...fieldArt[id]);
+    if (id === "passage") knossos.mosaic(q, w, h);
   }
   // Make the walkable area legible at the boundary, without a HUD rectangle.
   for (let axis of ["x", "y"]) {
@@ -940,7 +941,7 @@ function terrain(biome) {
       }
     }
   }
-  if (biome === "maze") makeMaze(put);
+  if (biome === "maze") knossos.build(put);
   if (["sun", "home", "red", "royal", "war", "dusk", "maze"].includes(biome)) {
     for (let side of [-1, 1])
       for (let i = 0; i < 6; i++) {
@@ -998,7 +999,11 @@ function terrain(biome) {
     );
     const obj = new T.Object3D();
     all.forEach(([, x, y, s, a], i) => {
-      obj.position.set(x, elevation(x, y) - 0.08, y);
+      obj.position.set(
+        x,
+        elevation(x, y) + (id === "labCoping" ? 1.29 : -0.08),
+        y,
+      );
       obj.rotation.y = a;
       obj.scale.setScalar(s);
       obj.updateMatrix();
@@ -1036,43 +1041,9 @@ function wall(x, y, w, h, z = 1.14) {
     }
   }
 }
-function makeMaze(put) {
-  // A hand-authored winding passage, three side corridors and the bull's court.
-  const walls = [
-    [-17, -6, 1, 10],
-    [-12, 4, 1, 14],
-    [-7, -4.5, 1, 14],
-    [-2, 4, 1, 14],
-    [3, -6, 1, 12],
-    [8, 5, 1, 13],
-    [-14.5, -7, 5, 1],
-    [-5, 7, 5, 1],
-    [13, -7, 11, 1],
-    [15, 6, 9, 1],
-  ];
-  for (let [x, y, w, h] of walls) {
-    wall(x, y, w, h);
-    const vertical = h > w;
-    if (vertical) {
-      put("minoan", x, y - h * 0.5, 0.52);
-      put("minoan", x, y + h * 0.5, 0.52);
-    } else {
-      put("minoan", x - w * 0.5, y, 0.52);
-      put("minoan", x + w * 0.5, y, 0.52);
-    }
-  }
-  for (const [bx, by] of [
-    [-14.5, -5.2],
-    [-9.5, 5.2],
-    [-4.5, -3.5],
-    [0.5, 5],
-    [5.5, -4],
-    [11, 0],
-  ])
-    put("brazier", bx, by, 0.68);
-}
 function clearance(x, y) {
   return (
+    (g.biome !== "maze" || knossos.pass(x, y)) &&
     Math.abs(x) < 20 &&
     Math.abs(y) < 11.45 &&
     !g.walls.some(
@@ -1105,6 +1076,7 @@ function display(a) {
     unshow(a);
     rec = null;
   }
+
   let dim = a.h || 2.35;
   if (!rec) {
     const body = buildFigure(a),
@@ -1249,7 +1221,36 @@ function renderWorld() {
     ? null
     : world.fog || new T.Fog(world.background, 28, 52);
   if (world.fog) world.fog.color.copy(world.background);
-  view.lookAt(x, 0, y);
+  let lift = 0;
+  // Keep both opponents in the shot while Theseus sizes up the charge.
+  if (!save.flat && g.kind === "bull" && g.foes.length) {
+    const a = g.foes[0];
+    if (speaking) {
+      g.faceoff = 1;
+      g.duelShot = {
+        x: (p.x + a.x) / 2,
+        y: (p.y + a.y) / 2,
+        turn:
+          -Math.atan2(a.y - p.y, a.x - p.x) +
+          0.12 * Math.sin((t - scene.start) * 0.65),
+      };
+    } else g.faceoff = Math.max(0, (g.faceoff || 0) - dt * 2.12);
+    if (g.faceoff) {
+      const q = g.faceoff * g.faceoff * (3 - 2 * g.faceoff),
+        shot = g.duelShot;
+      view.position.x +=
+        (shot.x + 10.1 * Math.sin(shot.turn) - view.position.x) * q;
+      view.position.z +=
+        (shot.y + 10.1 * Math.cos(shot.turn) - view.position.z) * q;
+      view.position.y += (5.45 - view.position.y) * q;
+      x += (shot.x - x) * q;
+      y += (shot.y - y) * q;
+      lift = 1.29 * q;
+      view.zoom += (0.79 - view.zoom) * q;
+      view.updateProjectionMatrix();
+    }
+  }
+  view.lookAt(x, lift, y);
   view.updateMatrixWorld();
   sun.position.set(x - 14, 25, y - 12);
   sun.target.position.set(x, 0, y);

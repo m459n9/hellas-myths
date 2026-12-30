@@ -26,9 +26,21 @@ function castingFor(a) {
     if (g.kind === "wax") return a.x < 0 ? "rower" : "envoy";
     if (g.kind === "return")
       return (
-        ["telemachus", "rower", "iolas", "envoy", "andromache"][
-          g.friends.indexOf(a)
-        ] || "rower"
+        [
+          "telemachus",
+          "andromache",
+          "rower",
+          "pyrrha",
+          "iolas",
+          "iphigenia",
+          "envoy",
+          "creusa",
+          "paris",
+          "antigone",
+          "deucalion",
+          "hypermnestra",
+          "wife",
+        ][g.friends.indexOf(a)] || "rower"
       );
     if (g.kind === "bow")
       return (
@@ -156,6 +168,22 @@ function buildFigure(a) {
       }),
     };
   }
+  if (g?.biome === "maze" && (!a.showRole || a.episode || a.fallen != null)) {
+    spec = {
+      ...spec,
+      item: "-",
+      shield: false,
+      nodes: spec.nodes.map(([name, parent, x, y, z, parts, size]) => [
+        name,
+        parent,
+        x,
+        y,
+        z,
+        name.startsWith("tool") ? [] : parts,
+        size,
+      ]),
+    };
+  }
   const joints = {},
     base = new T.Group(),
     mat = sculptMaterial();
@@ -272,6 +300,12 @@ function poseFigure(a, r, h) {
     if (state === "film" && g.kind === "follow" && g.completed) yaw = -1.28;
   }
   if (hero && swing > 0.1) yaw = (a.face || 1) * 1.18;
+  if (hero && g?.kind === "bull" && g.foes.length && (swing > 0 || !moving)) {
+    const opponent = g.foes[0];
+    yaw = Math.atan2(opponent.x - p.x, opponent.y - p.y);
+  }
+  if (g?.kind === "bull" && state === "film" && a === g.foes[0])
+    yaw = Math.atan2(p.x - a.x, p.y - a.y);
   const yawDelta = Math.atan2(sin(yaw - r.yaw), cos(yaw - r.yaw));
   r.yaw += yawDelta * (1 - Math.exp(-delta * 13));
   r.prevX = a.x;
@@ -608,6 +642,30 @@ function poseFigure(a, r, h) {
         -s * (1.48 - j * 0.629 + 0.31 * sin(t * 3 + j)),
         0,
       );
+  }
+  if (g?.kind === "bull" && hero && active()) {
+    const hook = a.leftHook ? -1 : 1;
+    for (const s of [-1, 1]) {
+      const side = s > 0 ? "R" : "L",
+        extend = s === hook ? swing : 0;
+      J["arm" + side].rotation.x =
+        -0.61 - 0.95 * extend + 0.14 * walk * sin(r.gait) * s;
+      J["arm" + side].rotation.z = s * (0.21 + 0.14 * extend);
+      J["elbow" + side].rotation.x = -1.68 + 1.56 * extend;
+    }
+    J.torso.rotation.y = hook * sweep * 0.72;
+    J.head.rotation.x -= 0.13 * swing;
+  }
+  if (role === "bull" && g?.kind === "bull" && a.fallen == null) {
+    const brace = charging ? 1 : wind ? 1 - wind : 0,
+      raise = a.slam > 0 ? Math.sin((pi * a.slam) / 0.85) : 0;
+    J.head.rotation.x += 0.62 * brace + 0.32 * stun;
+    J.torso.rotation.x += 0.31 * brace - 0.38 * raise;
+    for (const side of ["R", "L"]) {
+      J["arm" + side].rotation.x += 0.67 * brace - 2.55 * raise;
+      J["elbow" + side].rotation.x -= 0.41 * raise;
+    }
+    if (stun) J.head.rotation.z += Math.sin((t - a.impact) * 13) * 0.26;
   }
   if (J.sparL && a.stagePlayer && active()) {
     for (const [s, side] of [

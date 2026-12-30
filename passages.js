@@ -170,9 +170,9 @@ function drawFlight() {
   const ix = 220 + 523 * rise + 77 * fall,
     iy = airRoute(u - 0.51) * (1 - rise) + 208 * rise + 413 * fall * fall;
   const glide = sinFlight(t);
-  aerialStage??=flightStage();
-  aerialStage.render(u,x0,y0+glide,ix,iy,fall);
-  c.clearRect(0,0,W,H);
+  aerialStage ??= flightStage();
+  aerialStage.render(u, x0, y0 + glide, ix, iy, fall);
+  c.clearRect(0, 0, W, H);
   // Scroll the same mathematical route used by the controls, so the hints stay accurate.
   for (let edge of [-1, 1]) {
     c.beginPath();
@@ -340,7 +340,7 @@ function storySelection() {
     })
     .join(
       "",
-    )}</div><p>Ваше место в основной истории сохранится.</p><button onclick="contents()">‹　Книга</button></div>`;
+    )}<button class="storyTile" id="knossosPlay" onclick="enter(12,false,'knossos')"><img alt="" src="${file("knossos.jpg")}"><span>Глава XIII　·　Бой</span><strong>Нить Ариадны</strong><p>Войдите с Тесеем в Лабиринт, одолейте Минотавра и выведите афинян к кораблю.</p><b>Играть　›</b></button></div><p>Ваше место в основной истории сохранится.</p><button onclick="contents()">‹　Книга</button></div>`;
 }
 
 function reunion() {

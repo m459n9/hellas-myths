@@ -49,7 +49,7 @@ const score = (() => {
       if (
         g?.bg === "hades" ||
         [7, 8, 13, 16].includes(index) ||
-        ["stealth", "silence"].includes(g?.kind)
+        ["stealth", "silence", "maze"].includes(g?.kind)
       )
         return "shades";
       if (

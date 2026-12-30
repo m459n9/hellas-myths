@@ -89,7 +89,7 @@ function contents() {
  <button id="duets" onclick="roads.open();roads.voices()">Два голоса<small>Чтение на двенадцать вечеров</small></button>
  <button id="pathsButton" onclick="roads.open()">Большие путешествия<small>Пять дорог по три подглавы</small></button>
  <button id="forksButton" onclick="roads.open();roads.forks()">На перепутье<small>Десять побочных заданий</small></button>
- <button id="stories" onclick="storySelection()">Отдельные сцены<small>Полёт, суд Ореста и сад Лаэрта</small></button>
+ <button id="stories" onclick="storySelection()">Отдельные сцены<small>Лабиринт, полёт, суд и сад Лаэрта</small></button>
  <button id="visit" onclick="launchWalk()">Дороги Эллады<small>Карта и прогулка с Гермесом</small></button></div>
  <button onclick="titleScreen()">‹　Главное меню</button></div>`;
 }

@@ -93,10 +93,25 @@ const { chromium } = require("playwright"),
         case "reefs":
         case "siren":
         case "chase":
-        case "return":
-        case "maze":
         case "follow":
           walk(a);
+          break;
+        case "maze":
+          action();
+          p.x = -14.5;
+          p.y = -5;
+          action();
+          for (const i of [0, 1, 1])
+            document.querySelectorAll("[data-ring]")[i].click();
+          $("sealBack").click();
+          p.x = 11;
+          p.y = 0;
+          run();
+          break;
+        case "return":
+          walk(a);
+          run(81);
+          action();
           break;
         case "rhythm":
         case "time":
@@ -199,7 +214,7 @@ const { chromium } = require("playwright"),
               break;
             }
             if (!a) break;
-            p.x = a.x - 1.2;
+            p.x = kind === "bull" ? clamp(a.x - 1.2, 9, 19) : a.x - 1.2;
             p.y = a.y;
             attack();
             if (stage === g) run();

@@ -125,7 +125,7 @@ const { resolve } = require("node:path");
           tap("ArrowRight");
         }
       }
-      const waypoints = [
+      let waypoints = [
         [-14, 6],
         [-14, -5],
         [-9, -5],
@@ -178,7 +178,10 @@ const { resolve } = require("node:path");
           kind = g.kind;
         let points = [],
           way = 0;
-        if (kind === "maze") points = waypoints;
+        if (kind === "maze") {
+          points = waypoints;
+          tap("KeyE");
+        }
         if (kind === "return") points = waypoints.slice().reverse();
         if (["stealth", "torch"].includes(kind))
           points = [
@@ -246,6 +249,54 @@ const { resolve } = require("node:path");
             continue;
           }
           if (kind === "rock") a = g.actors.find((a) => a.id === "rock");
+          if (
+            kind === "maze" &&
+            way === 1 &&
+            standaloneScene &&
+            !g.knot.lower
+          ) {
+            stop();
+            tap("KeyE");
+            send("KeyD");
+            tap("Space");
+            for (let j = 0; j < 8; j++) tick();
+            stop();
+            assertAt(g.knot.lower && !g.knot.upper, "South gate");
+          }
+          if (
+            kind === "maze" &&
+            way === 2 &&
+            !standaloneScene &&
+            !g.knot.upper
+          ) {
+            stop();
+            tap("KeyE");
+            for (const code of ["Digit1", "Digit2", "Digit2", "Enter"])
+              tap(code);
+            assertAt(g.knot.upper, "North lock");
+          }
+          if (kind === "return" && g.arrived) {
+            stop();
+            tap("KeyE");
+            continue;
+          }
+          if (kind === "bull") {
+            if (b.stun > 0) {
+              if (dist(p, b) > 1.95) moveTo(b);
+              else stop();
+              if (dist(p, b) < 2.8 && !p.cool) tap("KeyJ");
+            } else if (b.slam > 0) moveTo({ x: 14.1, y: -0.5 });
+            else if (b.wind > 0) {
+              const v = dir(b, b.aim);
+              const side = v.x * (-0.5 - p.y) - v.y * (14 - p.x) > 0 ? 1 : -1;
+              moveTo({ x: p.x - v.y * side * 3, y: p.y + v.x * side * 3 });
+              if (b.wind < 0.2 && !p.cd) tap("Space");
+            } else if (b.charge > 0) stop();
+            else moveTo({ x: 14.1, y: -0.5 });
+            tick();
+            if (frame % 44 === 0 && active()) paint();
+            continue;
+          }
           if (way < points.length) {
             const [x, y] = points[way];
             if (dist(p, { x, y }) < 0.39) way++;
@@ -338,7 +389,28 @@ const { resolve } = require("node:path");
           }
         }
       }
+      const finalState = state;
+      const mainSave = JSON.stringify(save);
+      titleScreen();
+      $("readBook").click();
+      $("stories").click();
+      $("knossosPlay").click();
+      waypoints = [[-15.25, 6], [-9.5, 6], ...waypoints.slice(4)];
+      let scenes = 0;
+      for (; scenes < 8;) {
+        read();
+        if (state === "selection") break;
+        paint();
+        if ((await play()) !== "retry") scenes++;
+      }
+      assertAt(
+        state === "selection" &&
+          scenes === 5 &&
+          JSON.stringify(save) === mainSave,
+        "Standalone Knossos and save isolation",
+      );
       return {
+        standalone: scenes,
         scriptLines,
         midCount,
         stages,
@@ -346,7 +418,7 @@ const { resolve } = require("node:path");
         actCount,
         deaths,
         meters: Math.round(meters),
-        state,
+        state: finalState,
         completed: save.done.length,
         errors,
         speech,
