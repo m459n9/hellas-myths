@@ -189,13 +189,29 @@ function ambience() {
     g.biome === "coast" ||
     g.biome === "gold"
   ) {
-    for (let i = 0; i < 14; i++) {
-      let x = (i * 317 + Math.sin(i * 5 + t) * 65 + t * 21) % 1510,
-        y = 270 + Math.sin(i + t * 0.61) * 180 + Math.cos(i * 2) * 83;
-      let u = Math.cos(t * 11 + i) * 6;
-      dot(x - u, y, 4, "#fffbaee0", "", 1, 1.5);
-      dot(x + u, y, 4, "#fff8dae0", "", 1, 1.6);
+    // Graceful fluttering Aegean butterflies (warm gold/ivory wings, no floating dot pairs)
+    c.save();
+    for (let i = 0; i < 8; i++) {
+      let x = ((i * 293 + Math.sin(i * 4 + t * 0.9) * 75 + t * 24) % 1480) - 20,
+        y = 220 + Math.sin(i * 1.7 + t * 0.75) * 160 + Math.cos(i * 2.3) * 90;
+      let flap = 0.25 + 0.75 * Math.abs(Math.sin(t * 7.5 + i * 2.1));
+      c.save();
+      c.translate(x, y);
+      c.rotate(Math.sin(t * 1.3 + i) * 0.35);
+      c.globalAlpha = 0.72;
+      c.fillStyle = i % 2 ? "#ffe8a3" : "#fff6dc";
+      c.beginPath();
+      c.ellipse(-5 * flap, -2, 6 * flap, 4.2, -0.5, 0, pi * 2);
+      c.ellipse(5 * flap, -2, 6 * flap, 4.2, 0.5, 0, pi * 2);
+      c.fill();
+      c.fillStyle = "#c98e48";
+      c.beginPath();
+      c.ellipse(-3 * flap, 3, 3.6 * flap, 2.8, 0.4, 0, pi * 2);
+      c.ellipse(3 * flap, 3, 3.6 * flap, 2.8, -0.4, 0, pi * 2);
+      c.fill();
+      c.restore();
     }
+    c.restore();
   }
   if (["sun", "home", "snow"].includes(g.biome)) {
     for (let i = 0; i < 4; i++) {
@@ -393,13 +409,34 @@ function applyFate() {
 }
 function livingDetails() {
   for (let a of g.fires || []) {
-    let v = screen(a.x, a.y, 2 * a.s);
-    halo(v.x, v.y, (50 + Math.sin(t * 9) * 8) * a.s, "#ffb433aa");
+    let v = screen(a.x, a.y, 1.9 * a.s);
+    const flicker = 0.88 + 0.14 * Math.sin(t * 11 + a.x);
+    const sway = Math.sin(t * 6.5 + a.y) * 5 * a.s;
+    halo(v.x, v.y - 4, (56 + Math.sin(t * 8 + a.x) * 9) * a.s, "#ff9d2a88");
+    c.save();
+    c.translate(v.x, v.y + 6 * a.s);
+    c.fillStyle = "#ff6d1f";
+    c.beginPath();
+    c.moveTo(-12 * a.s, 0);
+    c.quadraticCurveTo(-11 * a.s, -18 * a.s, sway, -31 * a.s * flicker);
+    c.quadraticCurveTo(11 * a.s, -18 * a.s, 12 * a.s, 0);
+    c.closePath();
+    c.fill();
+    c.fillStyle = "#ffd95e";
+    c.beginPath();
+    c.moveTo(-7 * a.s, 0);
+    c.quadraticCurveTo(-6 * a.s, -12 * a.s, sway * 0.6, -21 * a.s * flicker);
+    c.quadraticCurveTo(6 * a.s, -12 * a.s, 7 * a.s, 0);
+    c.closePath();
+    c.fill();
+    c.restore();
+    // Rising ember spark
+    const ePhase = (t * 0.9 + a.x * 0.37) % 1;
     glint(
-      v.x,
-      v.y + 2 * Math.sin(t * 14),
-      a.s * (9 + Math.sin(t * 7) * 4),
-      "#fff47c",
+      v.x + Math.sin(t * 5 + a.y) * 10,
+      v.y - ePhase * 44 * a.s,
+      (1 - ePhase) * 4 * a.s + 1,
+      "#ffe896",
     );
   }
   if (g.sea && p.id === "ship") {

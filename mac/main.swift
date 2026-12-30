@@ -95,6 +95,12 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
           wander.key("KeyE");
           for(const d of "10230101")wander.key(["ArrowUp","ArrowRight","ArrowDown","ArrowLeft"][+d]);
           if(wander.status.mode!=="dialog"||!save.explore.solved[2]||!save.explore.scenes[2])return "trial failed";
+          wander.key("Escape");
+          const tripod=wander.status.props.find(p=>p.k==="tripod");
+          wander.map(0,true);
+          document.querySelector('[data-goal="'+tripod.id+'"]').click();
+          if(wander.status.goal!==tripod)return "missing workshop pin";
+          if(Object.keys(midTurns).length!==16)return "missing campaign questions";
           return result;
         }catch(e){return String(e)}})()
         """

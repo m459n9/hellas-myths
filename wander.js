@@ -8,6 +8,10 @@ const wander = (() => {
     mode,
     area,
     nearest,
+    nearProp,
+    oldProp,
+    extra,
+    detail,
     dialog,
     drag,
     trial,
@@ -22,13 +26,134 @@ const wander = (() => {
     stepTime,
     oldMark,
     labels = [],
+    sparks = [],
     terrainIcon;
+  const propLore = {
+    figStall: [
+      "Лавка смокв и оливок",
+      "Сушёные смоквы (σῦκα) и солёные оливки кормили путников и горожан. Торговцы отмеряли зерно и масло глиняной мерой — котилой.",
+    ],
+    grapeStall: [
+      "Виноград и мёд",
+      "В Элладе вино пили разбавленным водой в кратере. Ценился тёмный душистый мёд — на Крите и в Аттике его хранили в запечатанных сосудах.",
+    ],
+    spearStand: [
+      "Стойка копий",
+      "Гоплит держал копьё в правой руке, а круглый щит — в левой. На нижнем конце древка виден второй наконечник — подток.",
+    ],
+    offerings: [
+      "Амфоры с возлиянием",
+      "Перед молитвой совершали спендо (возлияние): выливали на землю вино, масло, молоко или мёд в дар богам и героям.",
+    ],
+    harborGoods: [
+      "Припасы гавани",
+      "Канаты, ящики с утварью и амфоры с оливковым маслом — без них не уходил в море ни один торговый корабль Эгейского моря.",
+    ],
+    stoneSeat: [
+      "Каменная скамья",
+      "У храмов и на агоре ставили каменные экседры — места отдыха, где паломники ждали ответа оракула и вели беседы.",
+    ],
+    sheaves: [
+      "Снопы ячменя",
+      "Ячмень и пшеницу приносили в дар Деметре на праздниках жатвы. В Аркадии говорили: без милости богини земля перестаёт кормить людей.",
+    ],
+    roseBed: [
+      "Цветущие кусты",
+      "У греческих святилищ росли олеандр, маки и лавр. Из веток и цветов плели венки для праздников и жертвенных обрядов.",
+    ],
+    tripod: [
+      "Бронзовый треножник",
+      "Треножник — священный знак Аполлона в Дельфах. В таких бронзовых чашах приносили дары богу и награждали победителей игр.",
+    ],
+    shrine: [
+      "Сокровищница",
+      "Полисы ставили вдоль священной дороги в Дельфах небольшие здания — фесавросы, чтобы хранить там обетные дары своих граждан.",
+    ],
+    altar: [
+      "Каменный алтарь",
+      "Алтарь (βωμός) в Греции стоял под открытым небом перед храмом. Внутри храма жило изображение бога, а жертвы совершались снаружи.",
+    ],
+    watchShield: [
+      "Бронзовый аспис",
+      "Тяжёлый щит из дерева, обтянутого бронзой, закрывал воина от подбородка до колен. По нему выстраивали фалангу.",
+    ],
+  };
+  const propLoreRegional = {
+    "0:tripod": [
+      "Дельфийский треножник",
+      "На бронзовом треножнике над расщелиной сидела Пифия. Античные авторы по-разному объясняли источник её прорицаний.",
+    ],
+    "2:spearStand": [
+      "Копья защитников Фив",
+      "В сказаниях о Семи против Фив каждый отряд защищал одни из семи городских ворот.",
+    ],
+    "4:figStall": [
+      "Смоквы на афинской агоре",
+      "Торговец высыпает на чашу горсть смокв. Вес плодов пока знает только он. Сколько гирь понадобится, чтобы коромысло замерло ровно?",
+    ],
+    "5:offerings": [
+      "Амфоры Арголиды",
+      "В засушливой Арголиде вода ценилась не меньше вина. Данаиды стали символом бесконечного черпания воды.",
+    ],
+    "6:offerings": [
+      "Пифосы Кносса",
+      "В кладовых Кносского дворца хранились огромные глиняные пифосы с маслом, зерном и мёдом — в такой сосуд и упал маленький Главк.",
+    ],
+    "7:watchShield": [
+      "Щит спартанцев",
+      "В плотном строю край щита прикрывает и соседа слева. Попробуйте передать сигнал вдоль шеренги.",
+    ],
+    "8:sheaves": [
+      "Дар Чёрной Деметре",
+      "Павсаний писал, что в Фигалии приносил богине плоды, виноград, мёд и шерсть, политую маслом.",
+    ],
+  };
+  const getPropInfo = (pr) =>
+    propLoreRegional[pr.i + ":" + pr.k] || propLore[pr.k];
+  const available = (pr) => !pr.locked || memo.done[pr.i];
+  const visited = (pr) => (pr.action ? memo.crafts[pr.id] : memo.curios[pr.id]);
+  const resolve = (id) =>
+    land.stops[id] ||
+    land.props.find((pr) => pr.id === id && available(pr)) ||
+    null;
+  const markedSpots = () =>
+    typeof goal?.id === "string" ? [goal, ...land.stops] : land.stops;
+  const curiosCount = () => Object.keys(memo?.curios ?? {}).length;
+  function burst(worldX, worldZ, hOff = 1.6, color = "#ffe084", n = 14) {
+    const pt = land?.project(worldX, worldZ, hOff);
+    if (!pt) return;
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * pi * 2 + Math.random() * 0.4;
+      const spd = 48 + Math.random() * 72;
+      sparks.push({
+        x: pt.x,
+        y: pt.y,
+        vx: cos(ang) * spd,
+        vy: sin(ang) * spd - 35,
+        age: 0,
+        life: 0.65 + Math.random() * 0.35,
+        r: 4 + Math.random() * 5,
+        color,
+      });
+    }
+  }
   const D = (a, b) => hypot(a.x - b.x, a.z - b.z);
   function open() {
     memo = save.explore ??= { found: {}, done: {}, met: {} };
     memo.solved ??= {};
     memo.boards ??= {};
+    memo.curios ??= {};
+    memo.crafts ??= {};
     land = country(memo);
+    for (const pr of land.props) {
+      pr.label = getPropInfo(pr)[0];
+      const same = land.props.filter(
+        (other) => pr.i === other.i && pr.k === other.k,
+      );
+      if (same.length > 1) pr.label += " · " + roman(same.indexOf(pr));
+      pr.obj.geometry.computeBoundingBox();
+      pr.top = pr.obj.geometry.boundingBox.max.y * pr.baseScale;
+    }
     h = land.hero;
     turn = memo.turn || 0;
     zoom = memo.zoom || 9.8;
@@ -43,7 +168,7 @@ const wander = (() => {
     }
     h.face = h.a.rotation = pi + turn;
     cam = { x: h.x, z: h.z, yaw: turn, height: pitch, zoom };
-    goal = land.stops[memo.target] || null;
+    goal = resolve(memo.target);
     area = land.district(h.x, h.z);
     nearest = null;
 
@@ -95,10 +220,11 @@ const wander = (() => {
     if (!land) return;
     savePlace();
     land.dispose();
-    trial = land = null;
+    detail = extra = trial = land = null;
     terrainIcon = null;
-    goal = dialog = nearest = drag = null;
+    goal = dialog = nearest = nearProp = oldProp = drag = null;
     labels = [];
+    sparks = [];
 
     host.onwheel =
       host.onpointerup =
@@ -122,7 +248,11 @@ const wander = (() => {
   const complete = (i) =>
     [1, 2, 3].filter((n) => mark(land.stops[4 * i + n])).length;
   const mark = (s) =>
-    s.j < 0 ? memo.done[s.i] : memo.found[s.id] && !pending(s);
+    typeof s.id === "string"
+      ? visited(s)
+      : s.j < 0
+        ? memo.done[s.i]
+        : memo.found[s.id] && !pending(s);
   const count = () => Object.keys(memo.done).length;
   const next = (i) => {
     if (memo.done[i] && complete(i) === 3) {
@@ -138,14 +268,18 @@ const wander = (() => {
       : list.find((s) => !mark(s) && !missing(s)) || land.stops[i * 4];
   };
   const task = (s) =>
-    s.j < 0
-      ? complete(s.i) === 3 && !memo.done[s.i]
-        ? "Вернуться к собеседнику"
-        : "Встретиться"
-      : pending(s)
-        ? "Испытание"
-        : "Исследовать";
+    typeof s.id === "string"
+      ? s.action || "Осмотреть"
+      : s.j < 0
+        ? complete(s.i) === 3 && !memo.done[s.i]
+          ? "Вернуться к собеседнику"
+          : "Встретиться"
+        : pending(s)
+          ? "Испытание"
+          : "Исследовать";
   function walk() {
+    detail?.close();
+    detail = extra = null;
     drawWater = null;
     trial = null;
     land.vignette.clear();
@@ -153,15 +287,17 @@ const wander = (() => {
     mode = "walk";
     dialog = null;
     oldMark = null;
+    oldProp = null;
     selected = null;
     host.className = "roam";
     host.innerHTML = `<div id="locality"><small id="walkLand"></small><strong id="walkTopic"></strong><div id="walkTask"></div></div>
  <button id="walkMap" title="Открыть карту · M"><canvas width="320" height="320"></canvas><span>Карта　M</span></button>
  <button id="walkLeave" onclick="roads.close()">‹　Назад</button>
  <div id="walkKeys">WASD　Ходьба　　 Shift　Бег　　 Мышь / Q R　Камера　　 E　Действие　　 M　Карта</div>
- <button id="walkAction" hidden></button><div id="walkNote" hidden></div>`;
+ <button id="walkAction" hidden></button><button id="walkExtra" hidden></button><div id="walkNote" hidden></div>`;
     $("walkMap").onclick = () => map();
     $("walkAction").onclick = interact;
+
     refresh();
     // A hidden WKWebView may defer animation callbacks until the window is raised.
     // Paint static scenery, map and button labels synchronously on every entry.
@@ -223,22 +359,26 @@ const wander = (() => {
     const d = drag;
     drag = null;
     if (d.d > 5) return;
-    const s = labels
+    const l = labels
       .filter(
         (l) =>
           abs(l.x - d.x) < l.w / 2 + 18 && d.y >= l.y - 27 && d.y <= l.y + 80,
       )
-      .sort((a, b) => abs(a.x - d.x) - abs(b.x - d.x))[0]?.s;
-    if (s) {
-      if (D(h, s) < 3.86) talk(s);
+      .sort((a, b) => abs(a.x - d.x) - abs(b.x - d.x))[0];
+    if (l) {
+      if (l.s === "prop") return interact();
+      if (typeof l.s.id === "string" && D(h, l.s) < l.s.r + 2.35) inspect(l.s);
+      else if (typeof l.s.id === "number" && D(h, l.s) < 3.86) talk(l.s);
       else {
-        goal = s;
+        goal = l.s;
         refresh();
         savePlace();
       }
     }
   }
-  function map(i = goal?.i ?? area) {
+  function map(i = goal?.i ?? area, objects = false) {
+    detail?.close();
+    detail = null;
     drawWater = null;
     trial = null;
     land.vignette.clear();
@@ -248,24 +388,40 @@ const wander = (() => {
     savePlace();
     host.className = "wideMap";
     const r = regions[i];
+    const things = land.props
+      .filter((pr) => pr.i === i && available(pr))
+      .sort(
+        (a, b) => Number(!!b.action) - Number(!!a.action) || D(a, h) - D(b, h),
+      );
     host.innerHTML = `<header><button onclick="roads.close()">‹　Назад</button><h2>Карта преданий</h2><button onclick="wander.walk()">Вернуться　×</button></header>
  <div class="mapBody"><div class="mapChart"><canvas id="mapCanvas" width="760" height="760"></canvas>
  ${regions.map((a, j) => `<button class="${i === j ? "pinOn" : ""}" data-area="${j}" style="left:${50 + a.x / 2.24}%;top:${50 + a.z / 2.24}%">${memo.done[j] ? "✓ " : ""}${a.name}</button>`).join("")}</div>
- <article><small>Истории　${count()} / 9　　 Места　${Object.keys(memo.found).length} / 27　　 Испытания　${Object.keys(memo.solved).length} / 9</small><h3>${r.name}</h3><strong>${r.title}</strong>
- <div class="mapStops">${land.stops
-   .slice(4 * i, 4 * i + 4)
-   .map(
-     (s) =>
-       `<button data-goal="${s.id}"><span>${mark(s) ? "✓" : s.j < 0 ? "☉" : s.j + 1}</span>${s.label}${pending(s) ? "　✧" : ""} <small>${round(D(h, s))} м　›</small></button>`,
-   )
-   .join("")}</div>
- <div class="row"><button id="goNow" class="primary">Поставить метку</button><button id="unpin">Снять метку</button></div>
+ <article><small>Истории　${count()} / 9　　 Места　${Object.keys(memo.found).length} / 27　　 Испытания　${Object.keys(memo.solved).length} / 9　　 Осмотрено　${curiosCount()} / ${land.props.length}</small><h3>${r.name}</h3><strong>${r.title}</strong>
+ <button class="thingsSwitch" id="things">${objects ? "‹　К истории области" : "Предметы　" + things.filter(visited).length + " / " + things.length + "　›"}</button>
+ <div class="mapStops ${objects ? "thingsList" : ""}">${
+   objects
+     ? things
+         .map(
+           (pr) =>
+             `<button data-goal="${pr.id}"><span>${visited(pr) ? "✓" : pr.action ? "✧" : "◇"}</span>${pr.label}<small>${pr.action || ""}　${round(D(h, pr))} м ›</small></button>`,
+         )
+         .join("")
+     : land.stops
+         .slice(4 * i, 4 * i + 4)
+         .map(
+           (s) =>
+             `<button data-goal="${s.id}"><span>${mark(s) ? "✓" : s.j < 0 ? "☉" : s.j + 1}</span>${s.label}${pending(s) ? "　✧" : ""} <small>${round(D(h, s))} м　›</small></button>`,
+         )
+         .join("")
+ }</div>
+ <div class="row"><button ${objects ? "hidden" : ""} id="goNow" class="primary">Поставить метку</button><button id="unpin">Снять метку</button></div>
  <p>Связанные главы</p><div class="chapterLinks">${r.chapters.map((n) => `<button data-link="${n - 1}">${roman(n - 1)} · ${chapters[n - 1].title}</button>`).join("")}</div></article></div>
  <footer>✧　Испытание　　 ◆　Выберите место для метки. По острову идите сами · WASD или стрелки</footer>`;
     const m = $("mapCanvas").getContext("2d");
     m.drawImage(terrainIcon, 0, 0);
-    for (const s of land.stops)
-      if (s.j >= 0) {
+    $("things").onclick = () => map(i, !objects);
+    for (const s of objects ? things : land.stops)
+      if (objects || s.j >= 0) {
         m.fillStyle = mark(s) ? "#bcffe3" : "#ffd87b";
         m.strokeStyle = "#553939";
         m.lineWidth = 2;
@@ -283,11 +439,11 @@ const wander = (() => {
     m.stroke();
     host
       .querySelectorAll("[data-area]")
-      .forEach((b) => (b.onclick = () => map(+b.dataset.area)));
+      .forEach((b) => (b.onclick = () => map(+b.dataset.area, objects)));
     host.querySelectorAll("[data-goal]").forEach(
       (b) =>
         (b.onclick = () => {
-          goal = land.stops[+b.dataset.goal];
+          goal = resolve(b.dataset.goal);
           walk();
           savePlace();
         }),
@@ -319,10 +475,101 @@ const wander = (() => {
       enter(i, true);
     };
   }
+  // A clue always points to a scene that can be entered now, even if
+  // another scene in the region still requires a prerequisite.
+  const localQuestions = [
+    [
+      "Что помешало Аполлону остаться у первого источника?",
+      "Кто привёл к храму купцов с Крита и зачем?",
+      "Почему в святилище Аполлона хранят память о детстве Зевса?",
+    ],
+    [
+      "С чего начинается мир в рассказе о Фанете? Сравните с рассказом Гесиода.",
+      "Как белый кипарис помогает душе опознать опасный источник?",
+      "Что спросят у путника стражи озера Памяти?",
+    ],
+    [
+      "Как ожерелье Гармонии втянуло в войну человека, знавшего о своей гибели?",
+      "Что может сделать одна горсть пыли, если царь запретил похороны?",
+      "Чей сын вернётся к стенам Фив через десять лет?",
+    ],
+    [
+      "Кто подбросил золото Паламеду и за что ему мстили?",
+      "Какой из двух Аяксов навлёк на ахейцев гнев Афины?",
+      "Почему скала не спасла Аякса, когда он уже выбрался из воды?",
+    ],
+    [
+      "Как афинский младенец оказался в Дельфах? Гермес знает эту дорогу.",
+      "Кому на пиру предназначалось отравленное вино?",
+      "Как мать сможет узнать сына, если последний раз видела его в колыбели?",
+    ],
+    [
+      "Почему поиски воды привели Амимону к Посейдону?",
+      "Чего Данай потребовал от дочерей в брачную ночь?",
+      "Какой рассказ о Данаидах заканчивается очищением, а какой — наказанием?",
+    ],
+    [
+      "Что общего у ягоды и коровы в загадке куретов?",
+      "Куда привёл Главка след мыши?",
+      "У кого прорицатель научился возвращать жизнь?",
+    ],
+    [
+      "Почему Гилл напрасно ждал три года?",
+      "У кого могло оказаться три глаза? Оксил подскажет, кого считать.",
+      "Как Кресфонт обеспечил себе последнюю долю при жеребьёвке?",
+    ],
+    [
+      "Почему в Фигалии Деметру называли Чёрной?",
+      "Кто первым заметил убежище богини и кому об этом рассказал?",
+      "Каких двух животных держало в руках древнее изваяние Деметры?",
+    ],
+  ];
+  function followStory(pr) {
+    const nearby = land.stops
+      .slice(4 * pr.i + 1, 4 * pr.i + 4)
+      .filter((s) => !missing(s))
+      .sort(
+        (a, b) => Number(!!mark(a)) - Number(!!mark(b)) || D(pr, a) - D(pr, b),
+      );
+    const s = nearby[0];
+    if (!s) return;
+    return {
+      text: localQuestions[pr.i][s.j],
+      label: s.label,
+      pin() {
+        goal = s;
+        walk();
+        savePlace();
+      },
+    };
+  }
+  function inspect(pr) {
+    if (!pr || mode !== "walk") return;
+    stop();
+    mode = "detail";
+    dialog = pr;
+    if (goal === pr) goal = null;
+    h.face = atan2(pr.x - h.x, pr.z - h.z);
+    h.a.examined = t;
+    memo.curios[pr.id] = true;
+    fx("bell");
+    savePlace();
+    detail = crafts.open(
+      host,
+      pr,
+      getPropInfo(pr)[1],
+      memo,
+      savePlace,
+      walk,
+      followStory(pr),
+    );
+  }
   function interact() {
     if (mode !== "walk") return;
-    if (nearest) talk(nearest);
-    else message("Подойдите ближе к человеку или находке · WASD");
+    if (nearProp && nearProp === goal) return inspect(nearProp);
+    if (nearest) return talk(nearest);
+    if (nearProp) return inspect(nearProp);
+    message("Подойдите ближе к человеку, находке или лавке · WASD");
   }
   function missing(s) {
     const need = challenges[s.id]?.need;
@@ -387,12 +634,14 @@ const wander = (() => {
         s.lift = good ? s.lift + 1 : max(0, s.lift - 1);
         h.a.examined = t;
         fx(good ? "bell" : "low");
+        if (good) burst(s.x, s.z, 2.2, "#78f0ff", 14);
         if (s.lift === 3) {
           drawWater = null;
           talk(s, true);
           return;
         }
         $("pull").textContent = "Тянуть　E　·　" + s.lift + " / 3";
+        $("pull").classList.toggle("goodPull", good);
         drawWater.age = 0;
       };
       return true;
@@ -494,6 +743,8 @@ const wander = (() => {
     };
   }
   function key(k) {
+    if (mode === "detail") return k === "KeyM" ? map() : detail.key(k);
+    if (mode === "walk" && extra && k === "KeyX") return $("walkExtra").click();
     if (mode === "trial") return trial.key(k);
     if (mode === "hoist") {
       if (k === "Escape") $("release").click();
@@ -593,16 +844,36 @@ const wander = (() => {
     nearest = null;
     for (const s of land.stops)
       if (D(s, h) < 3.86 && (!nearest || D(s, h) < D(nearest, h))) nearest = s;
-    if (nearest !== oldMark) {
+    const candidates = land.props
+      .filter((pr) => available(pr) && D(pr, h) < pr.r + 2.35)
+      .sort((a, b) => (a === goal ? -1 : b === goal ? 1 : D(a, h) - D(b, h)));
+    nearProp = candidates[0] || null;
+    const main = nearProp && nearProp === goal ? nearProp : nearest || nearProp;
+    const other =
+      main === nearest ? nearProp : nearest || candidates[1] || null;
+    if (nearest !== oldMark || nearProp !== oldProp || extra !== other) {
       oldMark = nearest;
-      $("walkAction").hidden = !nearest;
-      if (nearest)
-        $("walkAction").textContent =
-          (nearest.j === -1
-            ? "Поговорить · " + nearest.label
-            : pending(nearest)
-              ? challenges[nearest.id].title
-              : regions[nearest.i].sites[nearest.j][2]) + "　E";
+      oldProp = nearProp;
+      extra = other;
+      const label = (s) =>
+        typeof s.id === "string"
+          ? (visited(s) ? "✓ " : "") +
+            (s.action || "Осмотреть") +
+            " · " +
+            s.label
+          : s.j === -1
+            ? "Поговорить · " + s.label
+            : pending(s)
+              ? challenges[s.id].title
+              : regions[s.i].sites[s.j][2];
+      $("walkAction").hidden = !main;
+      if (main) $("walkAction").textContent = label(main) + "　E";
+      $("walkExtra").hidden = !extra;
+      if (extra) {
+        $("walkExtra").textContent = label(extra) + "　X";
+        $("walkExtra").onclick = () =>
+          extra === nearest ? talk(nearest) : inspect(extra);
+      }
     }
     if (seconds > 0 && (seconds -= dt) <= 0) $("walkNote").hidden = true;
   }
@@ -617,7 +888,7 @@ const wander = (() => {
     m.fillStyle = "#277898";
     m.fillRect(-180, -180, 360, 360);
     m.drawImage(terrainIcon, -112, -112, 224, 224);
-    for (const s of land.stops) {
+    for (const s of markedSpots()) {
       if (D(h, s) > 38) continue;
       m.fillStyle =
         s === goal
@@ -656,6 +927,43 @@ const wander = (() => {
     m.fill();
     m.stroke();
     c.save();
+    // Subtle district-matched drifting Mediterranean motes / spirits / dust
+    const motePalette =
+      [
+        "#ffea9e", // Delphi: golden pollen
+        "#a5e8ff", // Grove: twilight spirits
+        "#f6c486", // Thebes: warm dust
+        "#d9ecff", // Caphereus: sea spray
+        "#fff0b8", // Athens: Attic sun
+        "#ffd28a", // Argos: warm amber
+        "#ffcb7a", // Knossos: honey dust
+        "#d5f2b4", // Laconia: valley pollen
+        "#9cefb8", // Arcadia: forest dew
+      ][area] || "#ffeaa0";
+    c.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 24; i++) {
+      const px = ((i * 197 + t * (12 + (i % 9) * 2)) % (W + 80)) - 40;
+      const py =
+        (((i * 131 + sin(t * 0.7 + i) * 34 - t * (5 + (i % 5))) % H) + H) % H;
+      c.globalAlpha = 0.14 + 0.16 * (0.5 + 0.5 * sin(t * 1.9 + i * 2.1));
+      glint(px, py, 2 + (i % 3) * 1.3, motePalette);
+    }
+    // Render active tactile spark bursts from world interactions
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i];
+      sp.age += dt;
+      if (sp.age >= sp.life) {
+        sparks.splice(i, 1);
+        continue;
+      }
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.vy += 90 * dt;
+      c.globalAlpha = 1 - sp.age / sp.life;
+      glint(sp.x, sp.y, sp.r * (1 - 0.5 * (sp.age / sp.life)), sp.color);
+    }
+    c.restore();
+    c.save();
     labels = [];
     c.font = "20px Text";
     c.textAlign = "center";
@@ -664,8 +972,26 @@ const wander = (() => {
       if (p && p.x > 30 && p.x < 1410 && p.y > 100 && p.y < 690)
         glint(p.x, p.y + sin(t * 4) * 5, 16, "#ffec84");
     }
+    // Subtle label for the nearest interactive Blender prop when no story stop is closer
+    if (nearProp && !nearest && nearProp !== goal) {
+      const [title] = getPropInfo(nearProp);
+      const prPt = land.project(
+        nearProp.x,
+        nearProp.z,
+        nearProp.k === "shrine" ? 3.5 : 2.3,
+      );
+      if (prPt && prPt.x > 90 && prPt.x < 1350 && prPt.y > 90 && prPt.y < 610) {
+        badge(
+          prPt.x,
+          prPt.y,
+          (visited(nearProp) ? "✓ " : "◇ ") + title,
+          false,
+          "prop",
+        );
+      }
+    }
     const target = goal || (!memo.met[area] ? land.stops[area * 4] : null);
-    const spots = land.stops
+    const spots = markedSpots()
       .filter((s) => D(s, h) < 23 || s === target)
       .sort((a, b) =>
         a === target ? -1 : b === target ? 1 : D(h, a) - D(h, b),
@@ -744,7 +1070,9 @@ const wander = (() => {
       host.querySelector("#lineGauge span").style.left =
         [62, 33, 70][dialog.lift] - 13.1 + "%";
     }
-    const talk = mode === "dialog" || mode === "hoist",
+    detail?.frame();
+    if (detail && dialog.touched != null) h.a.examined = dialog.touched;
+    const talk = mode === "detail" || mode === "dialog" || mode === "hoist",
       s = dialog,
       k = 1 - exp(-dt * 7);
     let x = h.x,
@@ -752,7 +1080,20 @@ const wander = (() => {
       a = turn,
       b = pitch,
       dist = zoom;
-    if (talk) {
+    if (mode === "detail") {
+      const market = s.action === "Весы";
+      x = s.x + (market ? 1.64 : 0) * sin(s.baseRot);
+      z = s.z + (market ? 1.64 : 0) * cos(s.baseRot);
+      const side = (h.x - x) * cos(s.baseRot) - (h.z - z) * sin(s.baseRot);
+      const front = (h.x - x) * sin(s.baseRot) + (h.z - z) * cos(s.baseRot);
+      const close = front > 0 && abs(side) < 1.55;
+      a =
+        s.baseRot +
+        (side < 0 ? 1 : -1) *
+          (market ? (close ? 0.88 : 0.26) : close ? 0.69 : 0.36);
+      b = market ? 0.24 : 0.32;
+      dist = market ? 4.55 : max(4.6, s.top * 2.45);
+    } else if (talk) {
       x = (x + s.x) * 0.5;
       z = (z + s.z) * 0.5;
       const angle = atan2(h.x - s.x, h.z - s.z) + pi / 2;
@@ -764,9 +1105,17 @@ const wander = (() => {
     }
     cam.lower ??= 0;
     cam.lower +=
-      ((talk
-        ? dist * 0.203 - (s.j < 0 ? 0 : Math.max(0, s.top - 2) * 0.41)
-        : 0) -
+      ((mode === "detail"
+        ? 1.44 -
+          (s.action === "Весы"
+            ? 1.45
+            : s.action === "Огонь"
+              ? s.top * 0.62 + 0.32
+              : s.top * 0.51) +
+          dist * 0.114
+        : talk
+          ? dist * 0.203 - (s.j < 0 ? 0 : Math.max(0, s.top - 2) * 0.41)
+          : 0) -
         cam.lower) *
       k;
     cam.x += (x - cam.x) * k;
@@ -775,7 +1124,41 @@ const wander = (() => {
     cam.height += (b - cam.height) * k;
     cam.zoom += (dist - cam.zoom) * k;
     cam.item = talk ? s.obj : null;
-    land.render(cam.yaw, cam.height, cam.zoom, cam, talk ? s.actor : null);
+    const [traceSite, tracePt] = trace();
+    const ringAt = talk
+      ? null
+      : traceSite && (!goal || traceSite === goal) && area === traceSite.i
+        ? { x: tracePt.x, z: tracePt.z, r: 0.95, color: 0xffe478 }
+        : nearest
+          ? {
+              x: nearest.x,
+              z: nearest.z,
+              r: nearest.j < 0 ? 1.15 : 1.5,
+              color: pending(nearest) ? 0xffe478 : 0x7ef0d6,
+            }
+          : nearProp
+            ? {
+                x: nearProp.x,
+                z: nearProp.z,
+                r: max(0.95, nearProp.r * 0.9),
+                color: 0x8ae8dc,
+              }
+            : goal && D(h, goal) < 30
+              ? {
+                  x: goal.x,
+                  z: goal.z,
+                  r: goal.j < 0 ? 1.1 : 1.45,
+                  color: 0xffe478,
+                }
+              : null;
+    land.render(
+      cam.yaw,
+      cam.height,
+      cam.zoom,
+      cam,
+      talk ? s.actor : null,
+      ringAt,
+    );
     c.clearRect(0, 0, W, H);
     if (!talk) display();
   }
@@ -794,6 +1177,9 @@ const wander = (() => {
         h,
         area,
         nearest,
+        nearProp,
+        extra,
+        props: land?.props,
         blocked: land?.blocked,
         goal,
         stops: land?.stops,

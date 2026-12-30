@@ -538,22 +538,71 @@ function stagePainting(id) {
 const stageClock = { value: 0 };
 // The plants move around their rooted bases. Each clump is phase-shifted by
 // its position so the breeze travels across the meadow instead of pulsing.
-function windShader(shader) {
-  shader.uniforms.windTime = stageClock;
-  shader.vertexShader =
-    "uniform float windTime;\n" +
-    shader.vertexShader.replace(
-      "#include <begin_vertex>",
-      `
-    #include <begin_vertex>
-    #ifdef USE_INSTANCING
-      float breezePhase = dot(instanceMatrix[3].xz,vec2(.41,.27)) - windTime*1.58;
-      float sway = sin(breezePhase) + .36*sin(breezePhase*2.64 + position.z);
-      transformed.x += min(.13, .047*position.y*position.y)*sway;
-    #endif
-  `,
-    );
+function greekMeshShader(withWind) {
+  return (shader) => {
+    shader.uniforms.windTime = stageClock;
+    shader.vertexShader =
+      "uniform float windTime;\nattribute vec3 surf;\nvarying vec3 vSurf;\nvarying float vBaseY;\nvarying vec3 vObjPos;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `
+      #include <begin_vertex>
+      vSurf = surf;
+      vBaseY = position.y;
+      vObjPos = position;
+      ${
+        withWind
+          ? `#ifdef USE_INSTANCING
+        float breezePhase = dot(instanceMatrix[3].xz,vec2(.41,.27)) - windTime*1.58;
+        float sway = sin(breezePhase) + .36*sin(breezePhase*2.64 + position.z);
+        transformed.x += min(.13, .047*position.y*position.y)*sway;
+      #endif`
+          : ""
+      }
+    `,
+      );
+    shader.fragmentShader =
+      "varying vec3 vSurf;\nvarying float vBaseY;\nvarying vec3 vObjPos;\n" +
+      shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+      vec3 gN = normalize(normal);
+      vec3 gV = normalize(vViewPosition);
+      vec3 gL = normalize(vec3(-.48, .74, .47));
+      vec3 gH = normalize(gL + gV);
+      float gDiff = dot(gN, gL) * .5 + .5;
+      float gSpec = pow(max(dot(gN, gH), 0.), mix(18., 54., vSurf.x));
+      float gRim = pow(1. - clamp(abs(dot(gN, gV)), 0., 1.), 2.8);
+      // Subtle Mediterranean contact AO near object base and fine stone grain
+      float baseAO = mix(.83, 1., smoothstep(-.08, .72, vBaseY));
+      float micro = .965 + .035 * sin(vObjPos.x * 13.7 + vObjPos.z * 9.3 + vObjPos.y * 17.1);
+      float metal = vSurf.x;
+      float gloss = vSurf.y;
+      float glow = vSurf.z;
+      // Warm sunlit limestone bounce vs soft Aegean shadow tint (lifted floor for dark cave stone)
+      vec3 warmTint = vec3(1.06, 1.01, .94);
+      vec3 coolTint = vec3(.82, .85, .98);
+      vec3 shade = mix(coolTint, warmTint, smoothstep(.22, .85, gDiff));
+      vec3 lit = outgoingLight * shade * mix(1., baseAO, 1. - glow) * micro;
+      // Gentle ambient floor prevents pitch-black facets on cave rocks & shaded overhangs
+      lit = max(lit, diffuseColor.rgb * vec3(.17, .16, .22));
+      // Metallic bronze/gold sheen + sky reflection band
+      float skyRef = smoothstep(.05, .62, gN.y) * .42 + smoothstep(-.2, .25, gN.y) * .18;
+      vec3 alloy = diffuseColor.rgb * (.38 + .44 * gDiff + skyRef) + gSpec * mix(vec3(1., .92, .72), diffuseColor.rgb * 1.45, .35) * 1.15;
+      vec3 nonMetal = lit + gSpec * gloss * vec3(1., .95, .82) * .32;
+      outgoingLight = mix(nonMetal, alloy, metal);
+      // Gentle warm rim catchlight so silhouettes pop against foliage & sky
+      outgoingLight += vec3(.98, .86, .66) * gRim * (0.09 + 0.22 * metal + 0.14 * gloss);
+      // Restrained self-glow for turquoise springs/crystals and gilded accents
+      outgoingLight += diffuseColor.rgb * glow * .32;
+      // Soft shoulder compression to prevent blown-out marble/gold highlights
+      outgoingLight = outgoingLight / (1. + outgoingLight * .08);
+      #include <opaque_fragment>
+    `,
+      );
+  };
 }
+const windShader = greekMeshShader(true);
 
 function waveShader(shader) {
   shader.uniforms.seaTime = stageClock;
@@ -590,7 +639,7 @@ function initWorld() {
   view = flatCamera = new T.OrthographicCamera(-12, 12, 6.75, -6.75, 0.1, 110);
   sun = new T.DirectionalLight(0xffebbf, 2.35);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1536, 1536);
+  sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, {
     left: -19,
     right: 19,
@@ -605,20 +654,39 @@ function initWorld() {
   world.add(sun, sun.target, skyLight);
   layer = new T.Group();
   world.add(layer);
+  const surfTable = (m) => {
+    if (m === 5) return [0.84, 0.65, 0.16]; // gold
+    if (m === 6) return [0.76, 0.52, 0.06]; // bronze
+    if (m === 22) return [0.72, 0.58, 0.04]; // steel/iron
+    if (m === 27) return [0.0, 0.78, 0.34]; // turquoise water/crystal
+    if (m === 16) return [0.0, 0.32, 0.04]; // jade/emerald
+    if (m === 0 || m === 1 || m === 13) return [0.0, 0.2, 0.03]; // sunlit marble/ivory
+    if (m === 8 || m === 9 || m === 12 || m === 30) return [0.0, 0.24, 0.0]; // terracotta/clay
+    if (m === 25 || m === 26) return [0.0, 0.28, 0.1]; // amethyst/violet
+    return [0.0, 0.08, 0.0];
+  };
   for (let [id, [v, f]] of Object.entries(models)) {
     let pos = [],
-      col = [];
+      col = [],
+      surf = [];
     for (let i = 0; i < f.length; i += 4) {
-      let color = new T.Color("#" + palette[f[i + 3]]);
+      let matIdx = f[i + 3];
+      let color = new T.Color("#" + palette[matIdx]);
+      // Soften overly candy-pink rose tones slightly toward natural Aegean oleander
+      if (matIdx === 19 || matIdx === 20)
+        color.lerp(new T.Color("#b85a62"), 0.22);
+      let sf = surfTable(matIdx);
       for (let j = 0; j < 3; j++) {
         let off = 3 * f[i + j];
         pos.push(v[off], v[off + 1], v[off + 2]);
         col.push(color.r, color.g, color.b);
+        surf.push(sf[0], sf[1], sf[2]);
       }
     }
     const geom = new T.BufferGeometry();
     geom.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
     geom.setAttribute("color", new T.Float32BufferAttribute(col, 3));
+    geom.setAttribute("surf", new T.Float32BufferAttribute(surf, 3));
     geom.computeVertexNormals();
     geo[id] = geom;
   }
@@ -636,8 +704,11 @@ function initWorld() {
     vertexColors: true,
     side: T.DoubleSide,
   });
+  materials.mesh.onBeforeCompile = greekMeshShader(false);
+  materials.mesh.customProgramCacheKey = () => "hellas-mesh";
   materials.leaf = materials.mesh.clone();
   materials.leaf.onBeforeCompile = windShader;
+  materials.leaf.customProgramCacheKey = () => "hellas-leaf";
   materials.shade = new T.MeshBasicMaterial({
     transparent: true,
     opacity: 0.29,
@@ -981,8 +1052,24 @@ function makeMaze(put) {
   ];
   for (let [x, y, w, h] of walls) {
     wall(x, y, w, h);
-    put("minoan", x, y - h * 0.5, 0.59);
+    const vertical = h > w;
+    if (vertical) {
+      put("minoan", x, y - h * 0.5, 0.52);
+      put("minoan", x, y + h * 0.5, 0.52);
+    } else {
+      put("minoan", x - w * 0.5, y, 0.52);
+      put("minoan", x + w * 0.5, y, 0.52);
+    }
   }
+  for (const [bx, by] of [
+    [-14.5, -5.2],
+    [-9.5, 5.2],
+    [-4.5, -3.5],
+    [0.5, 5],
+    [5.5, -4],
+    [11, 0],
+  ])
+    put("brazier", bx, by, 0.68);
 }
 function clearance(x, y) {
   return (

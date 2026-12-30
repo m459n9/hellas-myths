@@ -73,8 +73,37 @@ const { resolve } = require("node:path");
         updateGame();
         if (stage === g) meters += Math.hypot(x - p.x, y - p.y);
       }
+      let midCount = 0;
       function read() {
-        while (state === "film") {
+        while (state === "film" || (state === "choice" && $("turnNext"))) {
+          if (state === "choice") {
+            const q = midTurns[index + ":" + beatNo],
+              buttons = [...document.querySelectorAll(".choice")];
+            const select = (n) =>
+              tap(
+                "Digit" +
+                  (1 +
+                    buttons.findIndex((b) => b.textContent.endsWith(q[2][n]))),
+              );
+            const bad = (q[3] + 1) % 3;
+            select(bad);
+            tap("Enter");
+            assertAt(
+              $("turnNext")?.hidden && $("turnWhy").textContent === q[4][bad],
+              "Wrong turn",
+            );
+            select(q[3]);
+            const card = document.querySelector(".turnCard");
+            assertAt(
+              !$("turnNext").hidden &&
+                $("turnRef").textContent === q[5] &&
+                card.scrollHeight <= card.clientHeight + 1,
+              "Missing verdict or overflow",
+            );
+            midCount++;
+            tap("Enter");
+            continue;
+          }
           paint();
           if (scene.movie) {
             movie.dispatchEvent(new Event("ended"));
@@ -195,6 +224,7 @@ const { resolve } = require("node:path");
             read();
             continue;
           }
+          if (state === "choice" && $("turnNext")) break;
           if (state === "choice") {
             tap("Digit" + { judge: 1, nobody: 3, sphinx: 2, council: 2 }[kind]);
             continue;
@@ -310,6 +340,7 @@ const { resolve } = require("node:path");
       }
       return {
         scriptLines,
+        midCount,
         stages,
         lines,
         actCount,
@@ -331,6 +362,7 @@ const { resolve } = require("node:path");
     assert.deepEqual(errors, []);
     assert.deepEqual(report.errors, []);
     assert.equal(report.stages, 85);
+    assert.equal(report.midCount, 16);
     assert.equal(report.completed, 20);
     assert.equal(report.actCount, 5);
     assert.equal(report.state, "finish");

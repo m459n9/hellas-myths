@@ -57,16 +57,19 @@ const { chromium } = require("playwright"),
       if (state !== "field") throw Error("State " + state);
       switch (kind) {
         case "flight":
-          g.started=true;
-          for(let j=0;j<505 && active();j++){g.pointerHeight=airRoute(g.age+.196);run()}
+          g.started = true;
+          for (let j = 0; j < 505 && active(); j++) {
+            g.pointerHeight = airRoute(g.age + 0.196);
+            run();
+          }
           break;
         case "orchard":
         case "council":
-          for(let obj of g.actors){
+          for (let obj of g.actors) {
             interact(obj);
-            if(obj.heard)nextLine(true);
+            if (obj.heard) nextLine(true);
           }
-          if(state==="choice")clickChoice(1);
+          if (state === "choice") clickChoice(1);
           break;
         case "conjure":
           interact(a);
@@ -225,11 +228,21 @@ const { chromium } = require("playwright"),
                 " " +
                 g.actors.length,
             );
-          while (state === "film" && g === stage) {
+          while (
+            g === stage &&
+            (state === "film" || (state === "choice" && $("turnNext")))
+          ) {
+            if (state === "choice") {
+              const q = midTurns[index + ":" + beatNo];
+              document.querySelector('.choice[data-i="' + q[3] + '"]').click();
+              if ($("turnNext").hidden) throw Error("Unsolved turn");
+              $("turnNext").click();
+              continue;
+            }
             if (!scene.movie && !scene.full) {
-              worldLife()
-              renderWorld()
-              drawUI()
+              worldLife();
+              renderWorld();
+              drawUI();
             }
             nextLine(true);
           }

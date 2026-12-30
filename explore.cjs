@@ -303,9 +303,31 @@ const { chromium } = require("playwright"),
         }
         checked.push(save.explore.done[i]);
       }
+      // Walk to every workshop and sight with the completed world in place.
+      for (const pr of land.props.slice().sort((a, b) => a.i - b.i)) {
+        wander.map(pr.i, true);
+        const pin = document.querySelector('[data-goal="' + pr.id + '"]');
+        if (!pin) throw Error("No map entry " + pr.id);
+        pin.click();
+        go(pr.id, pr, pr.r + 1.95);
+        wander.key("KeyE");
+        if (wander.status.mode !== "detail" || !save.explore.curios[pr.id])
+          throw Error("Cannot inspect " + pr.id);
+        const card = document.querySelector(".workbench");
+        if (
+          card.offsetHeight > 345 ||
+          card.scrollWidth > card.clientWidth + 1 ||
+          card.textContent.includes("undefined")
+        )
+          throw Error("Inspect layout " + pr.id);
+        wander.key("Escape");
+        if (save.explore.crafts[pr.id])
+          throw Error("Skipped challenge " + pr.id);
+      }
       renderer.render = draw;
       tick();
       return [
+        Object.keys(save.explore.curios).length,
         Object.keys(save.explore.scenes).length,
         checked.length,
         checked.every(Boolean),
@@ -316,7 +338,7 @@ const { chromium } = require("playwright"),
       ];
     });
     console.log("Free walk", results);
-    assert.deepEqual(results, [9, 9, true, 27, 20, 0, 0]);
+    assert.deepEqual(results, [86, 9, 9, true, 27, 20, 0, 0]);
     await page.keyboard.press("m");
     await page.click(".wideMap header button:first-child");
     await page.reload();

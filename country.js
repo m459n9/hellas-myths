@@ -135,42 +135,59 @@ function country(memo) {
     scale = terrain.width / 224;
   d.scale(scale, scale);
   d.translate(112, 112);
-  d.fillStyle = "#9aaf62";
+  d.fillStyle = "#889e52";
   d.fillRect(-112, -112, 224, 224);
+  // Paint a subtle sandy Aegean shoreline around the island perimeter
   for (let i = 0; i < 9; i++) {
     const { x, z } = regions[i],
-      g = d.createRadialGradient(x, z, 6, x, z, 44);
+      g = d.createRadialGradient(x, z, 5, x, z, 46);
     const col = [
-      "#a8bc66",
-      "#668079",
-      "#b99f74",
-      "#c4a067",
-      "#c7b685",
-      "#e6b06f",
-      "#d88958",
-      "#b7ac59",
-      "#639d56",
+      "#9db35f", // Delphi: Parnassus olive-sage
+      "#4f6965", // Grove of Memory: mossy cypress shade
+      "#b59463", // Thebes: Boeotian ochre
+      "#b8935c", // Cape Caphereus: windswept limestone
+      "#bfa974", // Athens: warm Attic earth
+      "#d49f60", // Argos: dry Argolid amber
+      "#c97a4b", // Knossos: Minoan terracotta
+      "#a8a152", // Laconia: Taygetus valley
+      "#55884a", // Arcadia: verdant Phigalia glen
     ][i];
     g.addColorStop(0, col);
-    g.addColorStop(0.61, col + "db");
+    g.addColorStop(0.58, col + "e0");
     g.addColorStop(1, col + "00");
     d.fillStyle = g;
-    d.fillRect(x - 45, z - 45, 90, 90);
+    d.fillRect(x - 46, z - 46, 92, 92);
   }
-  for (let j = 0; j < 17000; j++) {
-    d.fillStyle = rand() < 0.5 ? "#2d622611" : "#fff39612";
+  for (let j = 0; j < 22000; j++) {
+    d.fillStyle =
+      j % 3 === 0 ? "#244e1d15" : j % 3 === 1 ? "#fff1a216" : "#6c523010";
     d.beginPath();
     d.ellipse(
-      rand() * 211 - 105,
-      rand() * 211 - 105,
-      rand() * 4,
-      rand() * 1.5,
+      rand() * 212 - 106,
+      rand() * 212 - 106,
+      rand() * 3.8 + 0.5,
+      rand() * 1.4 + 0.3,
       rand() * 6,
       0,
       pi * 2,
     );
     d.fill();
   }
+  // Subtle sandy beach apron near coast
+  d.save();
+  d.strokeStyle = "#dfd0a6";
+  d.lineWidth = 10;
+  d.beginPath();
+  for (let i = 0; i <= 240; i++) {
+    const a = (i / 240) * pi * 2;
+    let r = 106;
+    while (r > 0 && coast(r * sin(a), r * cos(a)) < 0.8) r -= 0.6;
+    const bx = r * sin(a),
+      bz = r * cos(a);
+    i ? d.lineTo(bx, bz) : d.moveTo(bx, bz);
+  }
+  d.stroke();
+  d.restore();
   const map = disposeOf(new T.CanvasTexture(terrain));
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
@@ -185,30 +202,63 @@ function country(memo) {
     scene.add(m);
     return m;
   }
-  const ground = mesh(plane, disposeOf(new T.MeshLambertMaterial({ map })));
+  const groundMat = disposeOf(new T.MeshLambertMaterial({ map }));
+  groundMat.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying vec3 gWorld;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\ngWorld = position;",
+      );
+    shader.fragmentShader =
+      "varying vec3 gWorld;\n" +
+      shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+      // Subtle limestone/grass grain + warm-sun / cool-shadow contrast
+      float grain = sin(gWorld.x * 3.7 + sin(gWorld.z * 2.9)) * sin(gWorld.z * 4.3 + gWorld.x * 1.3);
+      float wetSand = 1. - smoothstep(0.12, 1.35, gWorld.y);
+      outgoingLight *= .965 + .035 * grain;
+      outgoingLight = mix(outgoingLight, outgoingLight * vec3(.78, .73, .66), wetSand * .45);
+      // Warm sunlit limestone highlights vs crisp cool shadows
+      float lum = dot(outgoingLight, vec3(.299, .587, .114));
+      outgoingLight = mix(outgoingLight * vec3(.86, .91, 1.04), outgoingLight * vec3(1.06, 1.01, .92), smoothstep(.18, .55, lum));
+      #include <opaque_fragment>
+    `,
+      );
+  };
+  const ground = mesh(plane, groundMat);
   ground.receiveShadow = true;
   const skyPaper = document.createElement("canvas");
   skyPaper.width = 1024;
   skyPaper.height = 512;
   const sc = skyPaper.getContext("2d"),
-    grad = sc.createLinearGradient(0, 30, 0, 305);
-  grad.addColorStop(0, "#254a9b");
-  grad.addColorStop(0.49, "#61bde9");
-  grad.addColorStop(0.744, "#9ed6ee");
-  grad.addColorStop(0.85, "#ffedca");
-  grad.addColorStop(1, "#fff0cf");
+    grad = sc.createLinearGradient(0, 20, 0, 308);
+  grad.addColorStop(0, "#1a3c8f");
+  grad.addColorStop(0.42, "#3f96dc");
+  grad.addColorStop(0.7, "#8bcce9");
+  grad.addColorStop(0.84, "#fce4b7");
+  grad.addColorStop(1, "#fff1d0");
   sc.fillStyle = grad;
   sc.fillRect(0, 0, 1024, 512);
-  for (let i = 0; i < 42; i++) {
+  // Warm Mediterranean sun halo matching key light direction
+  const sunGlow = sc.createRadialGradient(220, 165, 6, 220, 165, 130);
+  sunGlow.addColorStop(0, "rgba(255,250,224,0.95)");
+  sunGlow.addColorStop(0.16, "rgba(255,232,168,0.52)");
+  sunGlow.addColorStop(0.55, "rgba(255,212,135,0.16)");
+  sunGlow.addColorStop(1, "rgba(255,212,135,0)");
+  sc.fillStyle = sunGlow;
+  sc.fillRect(80, 30, 280, 270);
+  for (let i = 0; i < 46; i++) {
     const x = rand() * 1024,
-      y = 163 + rand() * 72;
-    for (let j = 0; j < 8; j++) {
-      sc.fillStyle = "#fffbe62a";
+      y = 148 + rand() * 82;
+    for (let j = 0; j < 9; j++) {
+      sc.fillStyle = j % 2 ? "#fffbe82e" : "#ffeccf1e";
       sc.beginPath();
       sc.ellipse(
-        x + rand() * 48,
-        y - rand() * 7,
-        rand() * 21 + 4,
+        x + rand() * 54,
+        y - rand() * 8,
+        rand() * 25 + 6,
         rand() * 5 + 2,
         0,
         0,
@@ -230,10 +280,10 @@ function country(memo) {
       }),
     ),
   );
-  scene.fog = new T.Fog(0xffefd3, 40, 149);
+  scene.fog = new T.Fog(0xfae8ca, 44, 158);
   const water = disposeOf(new T.PlaneGeometry(520, 520, 1, 1));
   water.rotateX(-pi / 2);
-  const oceanMat = disposeOf(new T.MeshLambertMaterial({ color: 0x2689b4 }));
+  const oceanMat = disposeOf(new T.MeshLambertMaterial({ color: 0x1c75a8 }));
   let waves;
   oceanMat.onBeforeCompile = (shader) => {
     waves = shader.uniforms.time = { value: 0 };
@@ -248,27 +298,31 @@ function country(memo) {
       shader.fragmentShader.replace(
         "#include <color_fragment>",
         `#include <color_fragment>
- float a=sin(sea.x*1.3+time*.7+sin(sea.z*1.9+time))*sin(sea.z*2.+time);
- float b=sin(sea.z*.27+time*.2+sin(sea.x*.5));
- diffuseColor.rgb+=vec3(.006,.17,.12)*(1.-smoothstep(94.,128.,length(sea.xz)))+vec3(.018,.044,.074)*b+smoothstep(.91,.97,a)*vec3(.43,.56,.54);`,
+ float dist = length(sea.xz);
+ float a = sin(sea.x*1.15 + time*.8 + sin(sea.z*1.75 + time*.9)) * sin(sea.z*1.85 + time*.7);
+ float b = sin(sea.z*.24 + time*.25 + sin(sea.x*.46 - time*.15));
+ float shallow = 1. - smoothstep(92., 128., dist);
+ float surf = smoothstep(.72, .94, sin(dist*1.35 - time*2.1 + b*2.5)) * (1. - smoothstep(94., 112., dist)) * smoothstep(82., 92., dist);
+ float glint = smoothstep(.9, .98, a) * (.65 + .35 * sin(sea.x * .21 - time));
+ diffuseColor.rgb += vec3(-.02, .19, .18) * shallow + vec3(.018, .048, .085) * b + glint * vec3(.48, .61, .58) + surf * vec3(.46, .52, .48);`,
       );
   };
   mesh(water, oceanMat);
-  const sun = new T.DirectionalLight(0xffe0a5, 2.28),
-    hemi = new T.HemisphereLight(0xfff3e5, 0xdeb4b3, 1.83);
+  const sun = new T.DirectionalLight(0xffe3a8, 2.65),
+    hemi = new T.HemisphereLight(0xd9ecff, 0x8f7559, 1.08);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1536, 1536);
+  sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, {
-    left: -26,
-    right: 26,
-    top: 26,
-    bottom: -26,
+    left: -30,
+    right: 30,
+    top: 30,
+    bottom: -30,
     near: 1,
-    far: 100,
+    far: 110,
   });
   sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.bias = -0.00038;
-  sun.shadow.normalBias = 0.038;
+  sun.shadow.bias = -0.00032;
+  sun.shadow.normalBias = 0.032;
   scene.add(sun, sun.target, hemi);
   const obstacles = [],
     batches = {},
@@ -276,6 +330,7 @@ function country(memo) {
     items = [],
     people = [],
     scenery = [],
+    props = [],
     wonders = [],
     clutter = [],
     blockers = [];
@@ -388,8 +443,22 @@ function country(memo) {
       node.obj.geometry.computeBoundingBox();
       node.top = min(4.7, node.obj.geometry.boundingBox.max.y * s);
     }
-    const build = (k, u, v, s, r, angle = 0, dy = -0.056) =>
-      put(k, x + u, z + v, s, angle, r, dy);
+    const build = (k, u, v, s, r, angle = 0, dy = -0.056) => {
+      const obj = put(k, x + u, z + v, s, angle, r, dy);
+      if (["tripod", "shrine", "altar", "watchShield"].includes(k))
+        props.push({
+          k,
+          x: x + u,
+          z: z + v,
+          r,
+          obj,
+          i,
+          baseY: obj.position.y,
+          baseRot: angle,
+          baseScale: s,
+        });
+      return obj;
+    };
     if (i === 0) {
       build("tholos", 0, -10, 1.31, 5.33);
       build("tripod", -4, -3, 0.95, 1.21);
@@ -400,14 +469,15 @@ function country(memo) {
     } else if (i === 1) {
       build("hollow", 0, -10, 1.21, 4.38);
       for (let j = 0; j < 11; j++) {
-        const ox = Math.cos(j * 0.54) * 14,
-          oz = Math.sin(j * 0.54) * 12 - 3;
+        const ox = Math.cos(j * 0.54) * 16.5,
+          oz = Math.sin(j * 0.54) * 14 - 4;
         if (
+          !(Math.abs(ox) < 6.5 && oz > -1) &&
           !stops
             .slice(id, id + 4)
             .some((s) => hypot(x + ox - s.x, z + oz - s.z) < 6)
         )
-          build("crystal", ox, oz, 1.15 + (j % 3) * 0.53, 1.39);
+          build("crystal", ox, oz, 1.05 + (j % 3) * 0.42, 1.39);
       }
     } else if (i === 2) {
       for (let j = -3; j <= 3; j++)
@@ -631,7 +701,27 @@ function country(memo) {
         const x = regions[i].x + u,
           z = regions[i].z + v,
           r = radii[k];
-        if (!nearBlock(x, z, r + 0.15)) put(k, x, z, 1, a, r, -0.035);
+        if (!nearBlock(x, z, r + 0.15)) {
+          const obj = put(k, x, z, 1, a, r, -0.035);
+          if (k.endsWith("Stall"))
+            for (const d of [-0.84, 0, 0.84])
+              obstacles.push({
+                x: x + 1.64 * sin(a) + d * cos(a),
+                z: z + 1.64 * cos(a) - d * sin(a),
+                r: 0.68,
+              });
+          props.push({
+            k,
+            x,
+            z,
+            r,
+            obj,
+            i,
+            baseY: obj.position.y,
+            baseRot: a,
+            baseScale: 1,
+          });
+        }
       }
   });
   // Bake the actual lanes after laying foundations. A distance field around
@@ -769,21 +859,22 @@ function country(memo) {
   }
 
   map.needsUpdate = true;
-  // Distant hills use shared low-poly meshes. Each tree has its own walkable trunk radius.
-  for (let i = 0; i < 78; i++) {
+  // Distant hills use broad layered silhouettes so the horizon reads as Greek ridges.
+  for (let i = 0; i < 64; i++) {
     const a = i * 2.4,
-      r = 127 + rand() * 41;
+      r = 132 + rand() * 42;
+    const s = 10 + rand() * 14;
     put(
       "rock",
       sin(a) * r,
       cos(a) * r,
-      8 + rand() * 15,
+      s,
       a,
       0,
-      -4,
-      1,
-      1.12 + rand(),
-      1,
+      -5.5,
+      1.95 + rand() * 0.8,
+      0.56 + rand() * 0.34,
+      1.6 + rand() * 0.7,
     );
   }
   for (let i = 0; i < 840; i++) {
@@ -794,7 +885,7 @@ function country(memo) {
       onRoad(x, z) ||
       nearBlock(x, z, 2.4) ||
       stops.some((s) => hypot(s.x - x, s.z - z) < 4.4) ||
-      regions.some((s) => hypot(s.x - x, s.z - z) < 9.2)
+      regions.some((s) => hypot(s.x - x, s.z - z) < 9.8)
     )
       continue;
     let at = district(x, z),
@@ -820,9 +911,13 @@ function country(memo) {
       z = rand() * 201 - 100;
     if (
       coast(x, z) < 0.8 ||
-      nearBlock(x, z, 0.68) ||
+      nearBlock(x, z, 0.78) ||
       onRoad(x, z) ||
-      regions.some((r) => hypot(x - r.x, z - r.z) < 7.9)
+      onRoad(x + 0.9, z) ||
+      onRoad(x - 0.9, z) ||
+      onRoad(x, z + 0.9) ||
+      onRoad(x, z - 0.9) ||
+      regions.some((r) => hypot(x - r.x, z - r.z) < 9.6)
     )
       continue;
     const k = rand() < 0.84 ? "groveSedge" : "bloom";
@@ -833,23 +928,40 @@ function country(memo) {
       l = 96 + rand() * 4;
     put("rock", l * cos(a), l * sin(a), 1 + rand() * 2, a, 0, -0.5);
   }
+  const swayKeys = new Set([
+    "olive",
+    "pine",
+    "rose",
+    "groveBlossom",
+    "groveWildOlive",
+    "groveSedge",
+    "bloom",
+  ]);
   for (const [key, ms] of Object.entries(batches)) {
     const k = key.split(":")[0],
-      group = disposeOf(new T.InstancedMesh(geo[k], materials.mesh, ms.length));
+      group = disposeOf(
+        new T.InstancedMesh(
+          geo[k],
+          swayKeys.has(k) ? materials.leaf : materials.mesh,
+          ms.length,
+        ),
+      );
     ms.forEach((m, j) => {
       group.setMatrixAt(j, m);
       const x = m.elements[12],
         z = m.elements[14];
-      if (k !== "groveSedge" && k !== "bloom" && hypot(x, z) < 110)
+      if (k !== "groveSedge" && k !== "bloom" && hypot(x, z) < 110) {
+        const sc = hypot(m.elements[0], m.elements[2]);
         blockers.push({
           x,
           z,
           m,
           j,
           group,
-          r: k === "pine" ? 1.6 : k === "rock" ? 1.62 : 2.55,
+          r: (k === "pine" ? 1.85 : k === "rock" ? 1.75 : 2.95) * max(1, sc),
           hidden: false,
         });
+      }
     });
     group.castShadow = !["groveSedge", "bloom"].includes(k);
     group.receiveShadow = true;
@@ -969,6 +1081,8 @@ function country(memo) {
       }[k];
       if (radius) {
         const at = { obj: o, x: r.x + dx, z: r.z + dz, r: radius, k };
+        if (k === "altar")
+          props.push({ ...at, i, locked: true, baseRot: 0, baseScale: 1 });
         scenery.push(at);
         obstacles.push({ ...at, unlocks: i });
       }
@@ -982,17 +1096,53 @@ function country(memo) {
       });
     }),
   );
+  const animateCraft = crafts.install(props, memo, disposeOf);
   function project(x, z, h = 0) {
     const v = new T.Vector3(x, y(x, z) + h, z).project(camera);
     if (v.z >= 1 || v.z < 0) return null;
     return { x: (v.x + 1) * 720, y: (1 - v.y) * 405 };
   }
-  const dusk = new T.Color(0x5a557a),
-    light = new T.Color(0xffefd3),
-    white = new T.Color(0xffffff),
-    blue = new T.Color(0x604588);
-  let twilight = 0;
-  function render(yaw, pitch, distance, focus, subject) {
+  const skyTints = [
+      0xffffff, // Delphi
+      0x68509a, // Grove of Memory
+      0xf6d8bc, // Thebes
+      0xdce8f4, // Cape Caphereus
+      0xfffdf6, // Athens
+      0xffe9cc, // Argos
+      0xffdfc8, // Knossos
+      0xe7f4ea, // Laconia
+      0xd2e8d8, // Arcadia
+    ].map((c) => new T.Color(c)),
+    fogTints = [
+      0xfae8ca, // Delphi
+      0x4e4873, // Grove of Memory
+      0xebd0ad, // Thebes
+      0xc7d9e8, // Cape Caphereus
+      0xf7ebd2, // Athens
+      0xf4d7ad, // Argos
+      0xf2caa3, // Knossos
+      0xdde8cf, // Laconia
+      0xc6dec4, // Arcadia
+    ].map((c) => new T.Color(c)),
+    sunLevels = [2.65, 1.05, 2.38, 2.15, 2.72, 2.78, 2.58, 2.42, 2.02],
+    hemiLevels = [1.08, 1.18, 1.02, 1.14, 1.12, 1.05, 1.02, 1.12, 1.16],
+    curSky = new T.Color(0xffffff),
+    curFog = new T.Color(0xfae8ca);
+  // Subtle pulsing ground ring marking interactive sites and active clues
+  const beaconMat = disposeOf(
+      new T.MeshBasicMaterial({
+        color: 0xffdf7a,
+        transparent: true,
+        opacity: 0.42,
+        depthWrite: false,
+        side: T.DoubleSide,
+      }),
+    ),
+    beaconRing = mesh(disposeOf(new T.CircleGeometry(1.18, 32)), beaconMat);
+  beaconRing.rotation.x = -pi / 2;
+  beaconRing.visible = false;
+  function render(yaw, pitch, distance, focus, subject, ringAt) {
+    stageClock.value = t;
     const { x, z } = hero,
       yy = y(x, z),
       dest = focus || hero;
@@ -1011,14 +1161,23 @@ function country(memo) {
     sky.position.copy(camera.position);
     sun.position.set(x - 20, yy + 32, z + 14);
     sun.target.position.set(x, yy, z);
-    twilight +=
-      (clamp((38 - hypot(x + 51, z + 52)) / 21, 0, 1) - twilight) *
-      (1 - exp(-dt * 2));
-    sky.material.color.copy(white).lerp(blue, twilight);
-    scene.fog.color.copy(light).lerp(dusk, twilight);
-    hemi.intensity = 1.83 - 0.45 * twilight;
-    sun.intensity = 2.28 - 1.34 * twilight;
+    const regIdx = district(x, z),
+      blend = 1 - exp(-dt * 2.1);
+    curSky.lerp(skyTints[regIdx], blend);
+    curFog.lerp(fogTints[regIdx], blend);
+    sky.material.color.copy(curSky);
+    scene.fog.color.copy(curFog);
+    hemi.intensity += (hemiLevels[regIdx] - hemi.intensity) * blend;
+    sun.intensity += (sunLevels[regIdx] - sun.intensity) * blend;
     if (waves) waves.value = t;
+    if (ringAt) {
+      beaconRing.visible = true;
+      beaconRing.position.set(ringAt.x, y(ringAt.x, ringAt.z) + 0.08, ringAt.z);
+      const pulse = 0.86 + 0.16 * sin(t * 3.8);
+      beaconRing.scale.setScalar((ringAt.r || 1.2) * pulse);
+      beaconMat.opacity = 0.18 + 0.14 * sin(t * 3.8);
+      beaconMat.color.setHex(ringAt.color || 0xffdf7a);
+    } else beaconRing.visible = false;
     const cx = camera.position.x,
       cz = camera.position.z,
       ux = cx - dest.x,
@@ -1044,17 +1203,17 @@ function country(memo) {
         (b.center.x - cx) ** 2 + (b.center.z - cz) ** 2 < (b.radius + 122) ** 2;
     }
     for (const a of blockers) {
-      if (!a.hidden && (abs(a.x - cx) > 24 || abs(a.z - cz) > 24)) continue;
+      if (!a.hidden && (abs(a.x - cx) > 26 || abs(a.z - cz) > 26)) continue;
       const w = clamp(
         ((a.x - dest.x) * ux + (a.z - dest.z) * uz) /
           (ux * ux + uz * uz + 0.001),
         0,
-        1,
+        1.15,
       );
       const hidden =
         w > 0.04 &&
         (a.x - dest.x - w * ux) ** 2 + (a.z - dest.z - w * uz) ** 2 <
-          (a.r + (focus.item ? 0.86 : 0)) ** 2;
+          (a.r + (focus?.item ? 0.86 : 0)) ** 2;
       if (hidden !== a.hidden) {
         a.group.setMatrixAt(a.j, hidden ? hiddenMatrix : a.m);
         a.group.instanceMatrix.needsUpdate = true;
@@ -1160,6 +1319,7 @@ function country(memo) {
         r.o.rotation.y = t;
       }
     }
+    animateCraft();
     vignette.update(yaw);
     renderer.render(scene, camera);
   }
@@ -1167,6 +1327,7 @@ function country(memo) {
     vignette,
     terrain,
     stops,
+    props,
     hero,
     project,
     render,

@@ -85,9 +85,9 @@ function enter(i, restore = false, standalone = false) {
   let loc = prev ? [prev.x, prev.y] : journeys[i][beatNo].start;
   p = { x: loc[0], y: loc[1], hp: prev?.hp || 5 };
   g = { thread: prev?.thread || [] };
-  loadStage(!!prev);
+  loadStage(!!prev, prev?.turn);
 }
-function loadStage(restore = false) {
+function loadStage(restore = false, savedTurn = null) {
   aerialStage?.dispose();
   aerialStage = null;
   const old = g;
@@ -279,6 +279,10 @@ function loadStage(restore = false) {
   checkpoint();
   renderWorld();
   drawUI();
+  if (savedTurn && midTurns[index + ":" + beatNo] && !standaloneScene) {
+    g.lock = true;
+    return mythTurn(savedTurn);
+  }
   let intro = opening();
   if (intro) tell(intro, ready);
   else ready();
@@ -298,13 +302,83 @@ function succeed(after = step.after) {
   aftermath();
   explode(p, "#ffe6a3", 18);
   const proceed = () => {
-    if (beatNo + 1 < chapterCount()) {
-      beatNo++;
-      loadStage();
-    } else chapterEnd();
+    if (!standaloneScene && midTurns[index + ":" + beatNo]) mythTurn();
+    else advanceBeat();
   };
   if (after) tell(after, proceed);
   else proceed();
+}
+function advanceBeat() {
+  if (beatNo + 1 < chapterCount()) {
+    beatNo++;
+    loadStage();
+  } else chapterEnd();
+}
+function mythTurn(progress) {
+  const id = index + ":" + beatNo;
+  const [title, question, options, correct, reasons, source] = midTurns[id];
+  if (!progress) {
+    const order = [0, 1, 2];
+    for (let n = 2; n > 0; n--) {
+      const k = Math.floor(Math.random() * (n + 1));
+      [order[n], order[k]] = [order[k], order[n]];
+    }
+    progress = { order, attempts: [] };
+  }
+  auto = false;
+  setState("choice");
+  g.midAsked = true;
+  const storeProgress = () => {
+    save.stages[index].turn = progress;
+    write();
+  };
+  storeProgress();
+  panel(
+    title,
+    "Ход мифа　◆　Глава " + roman(index),
+    `<div class="turnBanner"><i></i><p>${question}</p></div>
+    ${progress.order.map((n, k) => `<button class="choice" data-i="${n}"><kbd>${k + 1}</kbd>${options[n]}</button>`).join("")}
+    <div id="turnWhy" role="status"></div>
+    <div class="row"><button id="turnHome">В меню</button><small id="turnRef"></small><button class="primary" id="turnNext" hidden>Продолжить　›</button></div>`,
+  );
+  const card = $("overlay").firstElementChild;
+  card.classList.add("turnCard");
+  card.querySelector(".turnBanner i").style.backgroundImage =
+    $("portrait").style.backgroundImage;
+  $("turnHome").onclick = titleScreen;
+  const buttons = [...card.querySelectorAll(".choice")];
+  function refreshAnswer() {
+    const last = progress.attempts.at(-1),
+      solved = last === correct;
+    buttons.forEach((b) => {
+      const n = +b.dataset.i,
+        tried = progress.attempts.includes(n);
+      b.disabled = solved || tried;
+      b.classList.toggle("miss", tried && n !== correct);
+      b.classList.toggle("correct", tried && n === correct);
+    });
+    $("turnWhy").textContent = last === undefined ? "" : reasons[last];
+    $("turnRef").textContent = solved
+      ? source
+      : "Выберите ответ мышью или клавишами 1–3";
+    $("turnNext").hidden = !solved;
+    if (solved)
+      $("turnNext").onclick = () => {
+        if (state !== "choice" || !card.isConnected) return;
+        setState("field");
+        advanceBeat();
+      };
+  }
+  for (const b of buttons)
+    b.onclick = () => {
+      if (b.disabled || !card.isConnected) return;
+      const n = +b.dataset.i;
+      progress.attempts.push(n);
+      fx(n === correct ? "bell" : "low");
+      storeProgress();
+      refreshAnswer();
+    };
+  refreshAnswer();
 }
 function chapterEnd() {
   if (standaloneScene) return storySelection();
@@ -546,7 +620,7 @@ function pause() {
     ch.title,
     "<p>" +
       g.stageTitle +
-      '</p><p><kbd>WASD</kbd> ходьба　<kbd>E</kbd> действие　<kbd>J</kbd> удар<br><kbd>Пробел</kbd> рывок　<kbd>Tab</kbd> карта　<kbd>M</kbd> книга</p><small>Z и X поворачивают камеру, C возвращает исходный ракурс. Колесо меняет масштаб. Щелчок по предмету ведёт к нему. Прогресс сохраняется в начале эпизода.</small><div class="row"><button onclick="titleScreen()">Главное меню</button><button onclick="library()">Книга</button><button onclick="restart()">Повторить эпизод</button><button onclick="easy()" id="easy"></button></div><div class="row"><button class="primary" onclick="resume()">Продолжить</button></div>',
+      '</p><p><kbd>WASD</kbd> ходьба　<kbd>E</kbd> действие　<kbd>J</kbd> удар<br><kbd>Пробел</kbd> рывок　<kbd>Tab</kbd> карта　<kbd>M</kbd> книга</p><small>Z и X поворачивают камеру, C возвращает исходный ракурс. Колесо меняет масштаб. Щелчок действует только вблизи. Прогресс сохраняется в начале эпизода.</small><div class="row"><button onclick="titleScreen()">Главное меню</button><button onclick="library()">Книга</button><button onclick="restart()">Повторить эпизод</button><button onclick="easy()" id="easy"></button></div><div class="row"><button class="primary" onclick="resume()">Продолжить</button></div>',
     true,
   );
   if (g.kind === "flight")
@@ -617,15 +691,22 @@ function decision(title, message, opts, correct, callback) {
       opts
         .map(
           (s, i) =>
-            '<button class="choice" data-i="' + i + '">' + s + "</button>",
+            '<button class="choice" data-i="' +
+            i +
+            '"><kbd>' +
+            (i + 1) +
+            "</kbd> " +
+            s +
+            "</button>",
         )
         .join("") +
-      '<small id="reply">Выберите действие</small>',
+      '<small id="reply">Выберите действие · 1–3</small>',
   );
   document.querySelectorAll(".choice").forEach(
     (b, i) =>
       (b.onclick = () => {
         if (correct === i) {
+          fx("bell");
           setState("field");
           callback();
         } else {
@@ -1493,13 +1574,12 @@ function indicator(a, focus) {
         (a.lift || 0) +
         (a.float ? 0.35 : 0),
     ),
-    inside = v.x > 80 && v.x < 1360 && v.y > 145 && v.y < 646;
-  let x = clamp(v.x, 89, 1351),
-    y = clamp(v.y, 157, 640);
-  // Shift offscreen nameplates aside so that they do not hide faces on approach.
-  if (!inside && v.y <= 145 && v.y > -146 && v.x > 135 && v.x < 1305) {
-    x = clamp(v.x + (v.x < 720 ? 135 : -135), 135, 1305);
-  }
+    inside = v.x > 96 && v.x < 1344 && v.y > 165 && v.y < 630;
+  let x = clamp(v.x, 128, 1312),
+    y = clamp(v.y, 175, 622);
+  // Keep badges strictly clear of the top-left portrait/hearts and top-right HUD buttons.
+  if (x < 355 && y < 225) y = 225;
+  if (x > 1065 && y < 175) y = 175;
   if (!inside) {
     const at = screen(p.x, p.y, 1),
       angle = Math.atan2(v.y - at.y, v.x - at.x);
@@ -1513,7 +1593,7 @@ function indicator(a, focus) {
       a.hp ? "#ff705b" : gold,
     );
     c.restore();
-    y += 34;
+    y = Math.min(y + 34, 626);
   }
   if (a.hp && inside) {
     box(x - 55, y - 32, 110, 12, 6, dark, gold);
@@ -1525,6 +1605,7 @@ function indicator(a, focus) {
   }
   let label = a.label || names[a.id];
   if (a.life) label += " · " + Math.ceil(a.life);
+  if (!inside && a !== g.memory) label += " · " + Math.round(dist(p, a)) + " м";
   if (a === g.memory && !focus) return;
   if (
     focus &&
@@ -1539,7 +1620,7 @@ function indicator(a, focus) {
       (g.kind === "break" ? "J" : g.kind === "herd" ? "→" : "E") +
       "  ·  " +
       label;
-  badge(label, clamp(x, 126, 1314), y, focus);
+  badge(label, clamp(x, 148, 1292), y, focus);
 }
 function circleAt(a, r, color, line = "#ffcab0") {
   let v = screen(a.x, a.y);
@@ -1706,6 +1787,68 @@ function drawUI() {
       c.restore();
     }
   if (!active()) return;
+  // Diegetic ground rings, compass chevron and guiding dashes toward the active target
+  const primary =
+    (g.kind === "lots"
+      ? g.actors.find((a) => a.id === ["dead", "skyBolt", "seaGod"][g.count])
+      : ["rock", "share"].includes(g.kind)
+        ? g.actors.find((a) => a.id === (g.kind === "rock" ? "rock" : "pot"))
+        : g.actors.find((a) => !a.heard)) ||
+    g.foes.slice().sort((a, b) => dist(p, a) - dist(p, b))[0] ||
+    null;
+  const pulseR = 0.85 + 0.14 * Math.sin(t * 4.2);
+  for (const a of g.actors) {
+    if (a.heard) continue;
+    circleAt(
+      a,
+      (a === primary ? 1.15 : 0.85) * pulseR,
+      a === primary ? "#ffd96a30" : "#ffd96a16",
+      a === primary ? "#ffdf78d8" : "#ffdf7870",
+    );
+  }
+  for (const a of g.foes) {
+    circleAt(a, 1.05 * pulseR, "#ff385826", "#ff687cc8");
+  }
+  if (g.memory) {
+    circleAt(g.memory, 0.88 * pulseR, "#7ff0e61c", "#7ff0e6aa");
+  }
+  if (primary && !["maze", "return", "stealth", "follow"].includes(g.kind)) {
+    const dTo = dist(p, primary);
+    if (dTo > 3.1) {
+      const fromPt = screen(p.x, p.y, 0.25);
+      const toPt = screen(primary.x, primary.y, 0.25);
+      const ang = Math.atan2(toPt.y - fromPt.y, toPt.x - fromPt.x);
+      // Soft guiding dashed line when far (hidden in maze/return so navigation stays a puzzle)
+      if (dTo > 6.5 && !["maze", "return"].includes(g.kind)) {
+        const steps = 6;
+        const maxLen = Math.min(dTo - 1.5, 11);
+        for (let k = 1; k <= steps; k++) {
+          const frac = k / steps + ((t * 0.45) % (1 / steps));
+          if (frac > 1) continue;
+          const pt = pos(
+            p.x + ((primary.x - p.x) * (maxLen * frac)) / dTo,
+            p.y + ((primary.y - p.y) * (maxLen * frac)) / dTo,
+          );
+          const sv = screen(pt.x, pt.y, 0.2);
+          c.save();
+          c.globalAlpha = (1 - frac * 0.72) * 0.58;
+          dot(sv.x, sv.y, 5, primary.hp ? "#ff887a" : "#ffe388");
+          c.restore();
+        }
+      }
+      // Compass chevron orbiting cleanly around hero feet
+      c.save();
+      c.translate(fromPt.x + Math.cos(ang) * 58, fromPt.y + Math.sin(ang) * 34);
+      c.rotate(ang);
+      path(
+        [pos(-8, -9), pos(13, 0), pos(-8, 9), pos(-3, 0), pos(-8, -9)],
+        dark,
+        2.5,
+        primary.hp ? "#ff6b6b" : gold,
+      );
+      c.restore();
+    }
+  }
   let near = closest();
   let hover = mouse && nearestPoint(mouse);
   canvas.style.cursor = hover ? "pointer" : "default";
@@ -1808,6 +1951,17 @@ addEventListener("keydown", (e) => {
   unlock();
   if (handleMenu(e)) return;
   if (state === "roads") return roads.key(e);
+  if (state === "choice" && $("turnNext")) {
+    if (e.repeat) return;
+    if (e.code === "Escape") {
+      e.preventDefault();
+      return titleScreen();
+    }
+    if (["Enter", "KeyE", "Space"].includes(e.code) && !$("turnNext").hidden) {
+      e.preventDefault();
+      return $("turnNext").click();
+    }
+  }
   if (state === "selection") {
     if (e.code === "Escape") contents();
     return;

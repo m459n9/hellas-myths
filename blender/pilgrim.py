@@ -354,4 +354,42 @@ for sign in [-1,1]:
 cube((0,0,3.08),(3.27,.3,.26),11)
 tube((0,0,2.91),.23,.15,6,n=16,rot=(pi/2,0,0))
 end()
+# A portable balance. The beam pivots independently, the two pans hang vertically.
+start("marketCounter")
+cube((0,0,.77),(2.28,.68,.115),11)
+for s in [-1,1]:
+ for q in [-1,1]:cube((s*.954,.224*q,.365),(.109,.109,.75),10)
+for z,r,h,m in [(.87,.237,.103,6),(.963,.16,.113,5),(1.51,.046,1.09,6),(2.048,.087,.134,5)]:
+ tube((0,0,z),r,h,m)
+end()
+start("scaleBeam")
+rod((-.87,0,0),(.87,0,0),.039,6)
+for s in [-1,1]:
+ gem((.826*s,0,0),(.068,)*3,5,sub=2)
+ rod((s*.12,0,.089),(s*.56,0,.012),.024,5)
+gem((0,-.059,0),(.093,.05,.093),5,sub=2)
+end()
+start("scalePan")
+for i in range(3):
+ a=i*2*pi/3
+ rod((0,0,0),(.31*sin(a),.31*cos(a),-.72),.012,5)
+tube((0,0,-.77),.18,.105,6,.326,24)
+tube((0,0,-.713),.33,.038,5,n=24)
+end()
+start("bronzeWeight")
+tube((0,0,.066),.072,.132,6,.055,8)
+tube((0,0,.122),.059,.027,5,n=8)
+end()
+start("figBundle")
+for i in range(11):
+ a=i*2.4;d=.064*i**.5
+ gem((d*sin(a),d*cos(a),.203-.71*d),(.087,.087,.114),[17,25,18][i%3],sub=2)
+end()
+start("coalBowl")
+for i in range(9):
+ a=2*pi*i/9
+ x,y=.34*sin(a),.34*cos(a)
+ rod((x,y,.081),(-.54*y,-.54*x,.15),.069,10)
+ gem((x*.39,y*.4,.174),(.078,.073,.056),8)
+end()
 exec('bpy.context.view_layer.update()'+Path(__file__).with_name("relics.py").read_text().split("bpy.context.view_layer.update()")[1].replace("relics.js","monuments.js").replace("Реликвии.blend","Святилища.blend"))
