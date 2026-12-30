@@ -504,17 +504,23 @@ const portraits = (() => {
         insertScenes[journeys[chapter].at(-1).kind].title + "  ›";
     $("heroJump").onclick = () =>
       laterNames[role] ? enter(chapter, false, true) : enter(chapter, true);
+    if (!laterNames[role] && !availableChapter(chapter)) {
+      $("heroJump").textContent = "Читать · " + chapters[chapter].title + "　›";
+      $("heroJump").onclick = () => {
+        contents();
+        library(0, chapter);
+      };
+    }
     if (route !== undefined) {
       $("heroJump").textContent = paths[route].title + "　›";
       $("heroJump").onclick = () => roads.open(route);
     }
     const area = repertoire[idx][6];
     if (area !== undefined) {
-      $("heroJump").textContent = "Встретиться · " + regions[area].name + "　›";
+      $("heroJump").textContent = "На карте · " + regions[area].name + "　›";
       $("heroJump").onclick = () => {
         launchWalk();
         wander.map(area);
-        $("warp").click();
       };
     }
     $("roster").value = idx;

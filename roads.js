@@ -61,6 +61,14 @@ const roads = (() => {
     if (prev === "film" && scene) scene.start = t;
     if (prev === "menu") titleScreen();
   }
+  function unlockedLeg(state, j) {
+    return (
+      state?.passed?.includes(j) ||
+      Array.from({ length: j }, (_, i) => i).every((i) =>
+        state?.passed?.includes(i),
+      )
+    );
+  }
   function pick(i) {
     route = i;
     run = paths[i];
@@ -72,7 +80,7 @@ const roads = (() => {
    .map((a) => pathNames[a[2]])
    .filter((n, i, a) => a.indexOf(n) === i)
    .join("　·　")}</b></div>
- <div>${run.legs.map((s, j) => `<button ${j === (state?.leg || 0) ? 'class="primary"' : ""} onclick="roads.begin(${j})">${roman(j)}　${s[1]}　${state?.passed?.includes(j) ? "✓" : "›"}</button>`).join("")}<p>${run.note}</p><small>${run.source}</small></div></div>
+ <div>${run.legs.map((s, j) => `<button ${j === (state?.leg || 0) ? 'class="primary"' : ""} ${unlockedLeg(state, j) ? 'onclick="roads.begin(' + j + ')"' : 'disabled title="Сначала завершите предыдущую подглаву"'}>${roman(j)}　${s[1]}　${state?.passed?.includes(j) ? "✓" : unlockedLeg(state, j) ? "›" : "◇"}</button>`).join("")}<p>${run.note}</p><small>${run.source}</small></div></div>
  <div class="row"><button onclick="roads.open()">‹　Все дороги</button>${state?.passed?.length === 3 ? '<button onclick="roads.quiz()">Повторить вопрос</button>' : ""}<button onclick="roads.close()">Вернуться</button></div>`;
   }
   function portal() {
@@ -89,6 +97,7 @@ const roads = (() => {
     $("rGo").onclick = action;
   }
   function begin(j) {
+    if (!unlockedLeg(review()[route], j)) return pick(route);
     stop();
     leg = j;
     level = run.legs[j];
@@ -505,13 +514,10 @@ const roads = (() => {
       d.jump = Math.max(0, d.jump - dt);
       h.lift = 2.42 * Math.sin((Math.PI * d.jump) / 0.78);
     }
-    const automatic = id === "chase" || id === "race";
-    if (automatic) {
-      started = true;
-      dx = 1;
-    }
+    const runningRace = id === "chase" || id === "race";
+    if (runningRace && !started) return;
     if (id === "race" || id === "stone" || id === "ford") dz = 0;
-    let speed = automatic ? 8.75 : id === "stone" ? 5.89 : 7.71;
+    let speed = runningRace ? 8.75 : id === "stone" ? 5.89 : 7.71;
     if (id === "stone") {
       if (d.push > 0 || pressed("KeyE", "KeyJ")) dx = 1;
       d.push = Math.max(0, (d.push || 0) - dt);
@@ -531,7 +537,7 @@ const roads = (() => {
     if (
       h.x > d.len - 5.4 &&
       id !== "hunt" &&
-      !automatic &&
+      !runningRace &&
       id !== "bind" &&
       id !== "stone"
     )

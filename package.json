@@ -1,6 +1,6 @@
 {
   "name": "hellas-myths",
-  "version": "3.2.1",
+  "version": "3.3.0",
   "private": true,
   "scripts": {
     "build": "node build.mjs && node book.mjs",

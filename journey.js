@@ -293,7 +293,6 @@ function ready() {
 function succeed(after = step.after) {
   if (g.lock || !active()) return;
   g.lock = true;
-  target = null;
   keys.clear();
   fx("win");
   aftermath();
@@ -841,7 +840,7 @@ function action(a = closest()) {
     g.started = true;
     return;
   }
-  if (a && a === g.memory) return askWitness();
+  if (a && dist(p, a) <= 2.75 && a === g.memory) return askWitness();
   if (["time", "lid", "rhythm"].includes(g.kind)) {
     if (g.age - g.delay < 0.23) return;
     if (Math.abs(meter()) < 0.34) {
@@ -888,7 +887,7 @@ function action(a = closest()) {
     ].includes(g.kind) &&
     dist(p, a) >= 1.96
   ) {
-    target = { actor: a };
+    tip("Подойдите ещё ближе · WASD");
     return;
   }
   if (["herd", "break", "bow"].includes(g.kind)) return;
@@ -1226,32 +1225,6 @@ function navigate() {
   let k = (a, b) => +(keys.has(a) || keys.has(b));
   let x = k("KeyD", "ArrowRight") - k("KeyA", "ArrowLeft"),
     y = k("KeyS", "ArrowDown") - k("KeyW", "ArrowUp");
-  if (x || y) target = null;
-  if (target) {
-    let a = target.actor || target.foe || target;
-    if (target.foe && !g.foes.includes(a)) {
-      target = null;
-      return pos(0, 0);
-    }
-    if (
-      dist(p, a) <
-      (target.foe ? 2 : target.actor ? (g.kind === "bow" ? 1.4 : 1.83) : 0.22)
-    ) {
-      if (target.foe) {
-        attack();
-        return pos(0, 0);
-      }
-      let interactive = target.actor;
-      target = null;
-      if (interactive) {
-        if (g.kind === "break") attack();
-        else if (g.kind === "shield") {
-          g.raised = true;
-          attack();
-        } else if (g.kind !== "bow") action(a);
-      }
-    } else return dir(p, a);
-  }
   return dir(
     pos(0, 0),
     pos(
@@ -1356,7 +1329,6 @@ function updateGame() {
       if (v.x < -0.14) {
         p.x = g.entry.x;
         p.y = g.entry.y;
-        target = null;
         g.friends[0].x = p.x - 2;
         tip("Рано! Ведите Эвридику вправо, к свету.");
       }
@@ -1373,7 +1345,6 @@ function updateGame() {
       ) {
         p.x = g.entry.x;
         p.y = g.entry.y;
-        target = null;
         p.guard = 1.2;
         fx("low");
         tip(
@@ -1411,13 +1382,11 @@ function updateGame() {
       if (g.count >= 4 && d < 2.32) succeed();
       break;
     case "shield":
-      g.raised =
-        keys.has("KeyE") || keys.has("Enter") || !!target?.actor || holding;
+      g.raised = keys.has("KeyE") || keys.has("Enter") || holding;
       if (!g.raised && p.x > -6) {
         p.x = g.entry.x;
         p.y = g.entry.y;
-        target = null;
-        tip("Отражение спасёт вас. Держите E или нажмите на Медузу.");
+        tip("Отражение спасёт вас. Держите E, затем ударьте J.");
       }
       break;
     case "hydra":
@@ -1677,8 +1646,7 @@ function drawUI() {
           "#9ffcff99",
         );
   }
-  if (target && !target.actor && !target.foe)
-    circleAt(target, 0.46, "#ffce4855", gold);
+
   for (let a of g.foes) {
     if (a.wind > 0) {
       let u = screen(a.x, a.y, 0.3),
@@ -1741,7 +1709,7 @@ function drawUI() {
   let near = closest();
   let hover = mouse && nearestPoint(mouse);
   canvas.style.cursor = hover ? "pointer" : "default";
-  inspectTarget(near || hover || target?.actor || target?.foe);
+  inspectTarget(near || hover);
   for (let a of [...g.actors, ...g.foes]) indicator(a, a === near);
   if (g.memory && g.memory === near) indicator(g.memory, true);
   else if (g.memory?.isEcho) {
@@ -1955,17 +1923,14 @@ canvas.onpointerdown = (e) => {
   let item = nearestPoint(m);
   let f = g.foes.includes(item) ? item : null,
     a = f ? null : item;
-  if (a) {
-    target = { actor: a };
-    return;
-  }
-  if (f) {
-    target = { foe: f };
-    held = true;
-    return;
-  }
   if (g.kind === "bow" && dist(p, g.actors[0]) < 1.65) return attack();
-  target = groundPoint(m);
+  if (f || (a && ["break", "shield"].includes(g.kind))) {
+    if (dist(p, item) > 3.25) return tip("Подойдите ближе · WASD или стрелки");
+    held = true;
+    return attack();
+  }
+  if (a) return action(a);
+  tip("Движение · WASD или стрелки　　Действие · E");
 };
 canvas.onpointermove = (e) => {
   mouse = point(e);
@@ -1973,8 +1938,6 @@ canvas.onpointermove = (e) => {
     g.pointerHeight = mouse.y;
     return;
   }
-  if (active() && e.buttons === 1 && target && !target.foe && !target.actor)
-    target = groundPoint(point(e));
 };
 canvas.onpointerleave = () => (mouse = null);
 addEventListener("pointerup", () => {
@@ -1993,7 +1956,6 @@ canvas.addEventListener(
 addEventListener("blur", () => {
   keys.clear();
   held = false;
-  target = null;
   holding = false;
   if (state === "roads") roads.pause();
   if (active() && (g.foes.length || g.kind === "stealth")) pause();

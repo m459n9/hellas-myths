@@ -426,19 +426,23 @@ const side = (() => {
       const mz =
         Number(keys.has("KeyS") || keys.has("ArrowDown")) -
         Number(keys.has("KeyW") || keys.has("ArrowUp"));
-      if (mx || mz) goal = null;
-      if (goal !== null && Math.abs(points[goal].x - hero.x) < 2.48)
+
+      if (goal !== null && Math.abs(points[goal].x - hero.x) < 3.3)
         goal = null;
-      let dx = mx || (goal === null ? 0 : Math.sign(points[goal].x - hero.x));
+      const dx = mx;
       hero.x = clamp(hero.x + dx * dt * 6.53, 4.55, 37.45);
       hero.z = clamp(hero.z + mz * dt * 5, -2.05, 2.25);
       hero.running = !!(dx || mz);
       if (dx) hero.dir = dx;
       near = points.findIndex((p) => Math.abs(p.x - hero.x) < 3.3);
       const label =
-        near < 0
-          ? "Выберите путь или идите сами　·　WASD / стрелки"
-          : story.branches[near][2] + "　·　" + story.branches[near][4];
+        goal !== null
+          ? goal
+            ? "Идите вправо　·　D / →"
+            : "Идите влево　·　A / ←"
+          : near < 0
+            ? "Выберите направление　·　WASD / стрелки"
+            : story.branches[near][2] + "　·　" + story.branches[near][4];
       if ($("forkHint").textContent !== label) {
         $("forkHint").textContent = label;
         $("forkUse").hidden = near < 0;

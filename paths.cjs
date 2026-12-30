@@ -24,6 +24,10 @@ const { pathToFileURL } = require("node:url");
     for (let route = 0; route < 5; route++) {
       await page.evaluate((i) => {
         roads.pick(i);
+        if (
+          document.querySelectorAll(".routeIntro button:disabled").length !== 2
+        )
+          throw Error("Road order");
         roads.begin(0);
       }, route);
       for (let leg = 0; leg < 3; leg++) {
@@ -59,6 +63,10 @@ const { pathToFileURL } = require("node:url");
           };
           check(roads.status.leg === leg && roads.status.mode === "intro");
           tap("Enter");
+          const startX = roads.status.hero.x;
+          for (let n = 0; n < 5; n++) advance();
+          if (["race", "chase"].includes(roads.status.data.id))
+            check(roads.status.hero.x === startX);
           send("ArrowRight");
           for (let i = 0; i < 520 && roads.status.mode === "play"; i++) {
             const { hero: h, data: d, clock, friend } = roads.status;

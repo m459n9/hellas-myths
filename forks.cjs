@@ -50,12 +50,21 @@ const { chromium } = require("playwright"),
         const data = await page.evaluate((j) => {
           const render = renderer.render.bind(renderer);
           renderer.render = () => {};
-          for (let k = 0; k < 140; k++) {
+          const x = side.status.hero.x;
+          for (let k = 0; k < 6; k++) {
+            dt = 0.05;
+            t += dt;
+            roads.frame();
+          }
+          if (side.status.hero.x !== x) throw Error("Unrequested movement");
+          keys.add(j ? "KeyD" : "KeyA");
+          for (let k = 0; k < 140 && side.status.near !== j; k++) {
             dt = 0.05;
             t += dt;
             roads.frame();
             score.mix();
           }
+          keys.clear();
           renderer.render = render;
           roads.frame();
           return [side.status.near, side.status.phase, score.current];

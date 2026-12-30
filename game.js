@@ -51,6 +51,19 @@ try {
 } catch {
   persistent = false;
 }
+// Reading and standalone scenes stay open. Campaign entry follows completed chapters.
+function availableChapter(i) {
+  return (
+    !!save.stages[i] ||
+    save.done.includes(i) ||
+    chapters.slice(0, i).every((_, j) => save.done.includes(j))
+  );
+}
+function chapterButton(i, label, restore = false) {
+  return availableChapter(i)
+    ? `<button class="primary" onclick="enter(${i},${restore})">${label}</button>`
+    : `<small>В кампании сначала пройдите главу ${roman(chapters.findIndex((_, n) => !save.done.includes(n)))}. Читать можно в любом порядке.</small>`;
+}
 function write() {
   try {
     localStorage.setItem("hellas-journey-2", JSON.stringify(save));
@@ -73,8 +86,7 @@ let index,
   auto = false,
   scene,
   actionAt = 0;
-let target = null,
-  held = false,
+let held = false,
   styleScale,
   bookIndex,
   mouse,
@@ -146,7 +158,6 @@ function setState(s) {
   $("overlay").classList.toggle("opening", s === "menu");
   keys.clear();
   held = false;
-  target = null;
   $("hud").hidden = !["field", "trial"].includes(s);
   $("overlay").hidden = ["field", "trial", "film"].includes(s);
   $("film").hidden = s !== "film";
@@ -430,9 +441,9 @@ function library(tab = 0, sel = index, round = 0) {
       (save.lore.includes(sel)
         ? "<p>" + body + "</p><small>" + src + "</small>"
         : "<p>Откройте свиток в этой главе или завершите её, чтобы прочесть предание.</p>") +
-      '<div class="row"><button class="primary" onclick="enter(' +
-      sel +
-      ',true)">Войти в главу</button></div>';
+      '<div class="row">' +
+      chapterButton(sel, "Войти в главу", true) +
+      "</div>";
     list.scrollTop = Math.max(
       0,
       list.querySelector(".active").offsetTop - list.offsetTop - 225,
@@ -506,13 +517,13 @@ function library(tab = 0, sel = index, round = 0) {
       c.title +
       "</h2><small>" +
       c.source +
-      '</small><div class="row"><button class="primary" onclick="enter(' +
-      sel +
-      ')">' +
-      (sel === index && !["menu", "contents"].includes(back)
-        ? "Начать заново"
-        : "Перейти к главе") +
-      "</button>" +
+      '</small><div class="row">' +
+      chapterButton(
+        sel,
+        sel === index && !["menu", "contents"].includes(back)
+          ? "Начать заново"
+          : "Перейти к главе",
+      ) +
       (index === sel && !["menu", "finish", "contents"].includes(back)
         ? '<button onclick="closeBook()">Вернуться в игру</button>'
         : "") +

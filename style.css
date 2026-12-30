@@ -1820,7 +1820,6 @@ summary,
 #walkMap,
 #walkAction,
 #walkLeave,
-#walkAuto,
 #walkNote,
 .mythDialog {
   position: absolute;
@@ -1897,8 +1896,7 @@ summary,
   border-color: #ffdf82;
   font-size: 23px;
 }
-#walkLeave,
-#walkAuto {
+#walkLeave {
   bottom: 27px;
   padding: 11px 22px;
   font: 20px Text;
@@ -1906,12 +1904,10 @@ summary,
 #walkLeave {
   left: 34px;
 }
-#walkAuto {
-  right: 36px;
-}
+
 #walkNote {
-  top: 39px;
-  max-width: 500px;
+  bottom: 181px;
+  max-width: 645px;
   padding: 14px 18px;
   font: 20px Text;
 }
@@ -2262,4 +2258,306 @@ summary,
 }
 .modes button:is(:hover, :focus-visible) img.levelPreview {
   opacity: 1;
+}
+
+/* The puzzles are set on the same fixed stage as the 3D view. */
+#roads.trialRoom {
+  background: #130e22a8;
+  backdrop-filter: blur(6px);
+}
+.trialCard {
+  display: grid;
+  position: relative;
+  grid-template-columns: 505px 595px;
+  gap: 34px;
+  align-items: center;
+  padding: 48px 56px;
+  border: 2px solid #e2ad65;
+  border-radius: 35px;
+  background: radial-gradient(
+    ellipse at 77% 26%,
+    #235053,
+    #1d2139 47%,
+    #21162f 82%
+  );
+  box-shadow:
+    inset 0 0 0 8px #19152b,
+    inset 0 0 0 9px #b0805377,
+    0 30px 60px #0f1024b0;
+}
+.trialCopy {
+  text-align: left;
+}
+.trialCopy small {
+  color: #efce95;
+  font: 18px Text;
+}
+.trialCopy h2 {
+  color: #ffdb8a;
+  font: 44px/1.06 Title;
+  margin: 15px 0 22px;
+}
+.trialCopy p {
+  font: 23px/1.34 Text;
+  margin: 16px 0;
+}
+.trialCopy p + p {
+  color: #b9eade;
+}
+.trialMessage {
+  min-height: 96px;
+  font: 20px/1.33 Text;
+  color: #ffdc92;
+  padding: 6px 0;
+}
+.trialTools,
+.pad,
+.pour {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+}
+.trialTools {
+  justify-content: flex-start;
+  margin: 0 0 23px;
+}
+.trialCard button {
+  padding: 10px 15px;
+  font: 20px Text;
+  border: 1px solid #daa466;
+}
+.trialCard button:disabled {
+  opacity: 0.47;
+  cursor: default;
+}
+#trialLeave {
+  position: absolute;
+  right: 24px;
+  top: 21px;
+  border: none;
+  background: transparent;
+  font: 34px/1 Text;
+}
+#trialBoard {
+  height: 530px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+#trialBoard > svg {
+  width: 423px;
+  max-height: 410px;
+}
+#trialCount {
+  display: block;
+  font: 23px Text;
+  color: #ffe4a6;
+  margin-top: 12px;
+}
+.pad button {
+  font-size: 23px;
+  min-width: 68px;
+  min-height: 51px;
+  background: #254457;
+}
+.seaGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-template-rows: repeat(6, 1fr);
+  width: 504px;
+  height: 432px;
+  box-shadow:
+    0 0 0 3px #dfa65e,
+    0 16px 26px #11172c88;
+  border-radius: 15px;
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse at 88% 20%,
+    #38a2a2,
+    #186583 66%,
+    #154060
+  );
+}
+.seaGrid > div,
+.seaGrid span,
+.dove span {
+  display: grid;
+  place-items: center;
+  font: 36px Text;
+  width: 100%;
+  height: 100%;
+}
+.seaGrid > div {
+  border: 1px solid #f0daaf27;
+}
+.seaGrid b,
+.beacon {
+  color: #ffdb75;
+  text-shadow: 0 0 16px #ffc764;
+}
+.seaGrid svg {
+  width: 90%;
+  height: 90%;
+}
+.seaGrid.dust {
+  background: linear-gradient(132deg, #4e3341, #824e43);
+}
+.seaGrid.grotto {
+  background: linear-gradient(160deg, #165357, #132537);
+}
+.seaGrid .litRay {
+  background: #fa453c9e;
+}
+.seaGrid .nextRay {
+  border: 3px dashed #ffba88;
+}
+.beacon {
+  position: relative;
+}
+.beacon > svg {
+  position: absolute;
+  width: 100%;
+  inset: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 0 5px #ffbd25);
+}
+.beacon .seaGrid {
+  background: #17283e;
+}
+.beacon button {
+  width: 92%;
+  height: 92%;
+  font-size: 35px;
+  color: #fff2c5;
+  border-color: #ac7659;
+  padding: 0;
+}
+.beacon button.burn {
+  background: #884943;
+}
+.crag svg {
+  filter: sepia(1) saturate(8) hue-rotate(312deg) brightness(1.7);
+}
+.weave,
+.lots,
+.dove,
+.pour {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.weave button,
+.lots button,
+.dove button {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+  background: #122138;
+}
+.weave button {
+  width: 144px;
+  height: 144px;
+}
+.weave small {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 20px;
+  background: #211833;
+}
+.pour {
+  grid-template-columns: repeat(2, 205px);
+  gap: 10px;
+}
+.balance {
+  color: #ffdda4;
+  min-height: 66px;
+  font-size: 24px;
+}
+.lots {
+  gap: 15px;
+}
+.lots button {
+  border-radius: 50%;
+  width: 107px;
+  height: 95px;
+  font-size: 27px;
+}
+.lots small {
+  display: block;
+  font: 16px Text;
+}
+#trialBoard .bronze {
+  background: linear-gradient(145deg, #ffe38c, #bd6e38);
+  color: #281727;
+}
+#trialBoard .jade {
+  background: #216a68;
+}
+.dove {
+  grid-template-columns: repeat(7, 57px);
+  grid-auto-rows: 57px;
+  gap: 4px;
+}
+.dove span {
+  font-size: 22px;
+  line-height: 1.06;
+  color: #ffdd97;
+}
+.dove button {
+  font-size: 28px;
+  border-radius: 7px;
+}
+#trialBoard button:hover,
+#trialBoard button:focus-visible {
+  outline: 3px solid #fff2c5;
+  outline-offset: -4px;
+}
+#trialBoard svg {
+  stroke: none;
+  stroke-width: 1;
+}
+.beacon > svg {
+  height: auto;
+}
+.hoist {
+  left: 275px;
+  right: 275px;
+}
+#lineGauge {
+  height: 18px;
+  margin: 20px 10px;
+  position: relative;
+  border-radius: 18px;
+  background: #0d0c1d;
+  box-shadow: 0 0 0 1px #7f6774;
+}
+#lineGauge span,
+#lineGauge b {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: 12px;
+  background: #f2ad4e;
+  width: 26.2%;
+}
+#lineGauge b {
+  background: #fff5d9;
+  box-shadow: 0 1px 5px #2d1612;
+  width: 12px;
+  height: 34px;
+  top: -8px;
+  margin-left: -6px;
+}
+
+.routeIntro button:disabled {
+  opacity: 0.58;
+  cursor: default;
 }

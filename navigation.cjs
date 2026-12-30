@@ -88,6 +88,16 @@ const { chromium } = require("playwright"),
     await page.click('[onclick="titleScreen()"]');
     await click("readBook");
     await click("allChapters");
+    // Chapter XX still offers its standalone orchard without awarding campaign progress.
+    assert.deepEqual(
+      await page.evaluate(() => {
+        library(0, 19);
+        return [
+          ...document.querySelectorAll('#overlay [onclick^="enter(19"]'),
+        ].map((b) => b.getAttribute("onclick"));
+      }),
+      ["enter(19,false,true)"],
+    );
     await press("Escape");
     await click("visit");
     await page.waitForFunction('wander.status.mode==="walk"');

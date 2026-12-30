@@ -252,4 +252,106 @@ for j in range(13):
  rod((x,y,.26),(x*1.53+.12,y*1.53,h),.16,5 if j%3==0 else 12 if j%2 else 8,.01)
  gem((x+.11,y,h+.139),(.028,.028,.064),5)
 end()
+# Furnishings for the nine districts. Local heights measured from the paving.
+def basket(x,y,z,r,fruit):
+ tube((x,y,z+.31*r),r*.69,.62*r,11,r,14)
+ for j in range(4): ring(x,y,z+r*(.17*j+.08),r*(.75+.082*j),r*.048,12,False)
+ for j in range(10):
+  a=2*pi*j/10
+  rod((x+.69*r*cos(a),y+.69*r*sin(a),z),(x+r*cos(a),y+r*sin(a),z+.62*r),.023,10)
+ for j in range(14):
+  a=2.4*j; d=.19*j**.5
+  gem((x+d*r*cos(a),y+d*r*sin(a),z+r*(.94-d*.51)),(r*.25,)*3,fruit if j%4 else 18)
+def amphora(x,y,z,r,m):
+ for a,b,u,v,k in [(0,.12,.28,.28,4),(.12,.67,.18,.42,m),(.67,.86,.42,.4,m),(.86,1.05,.4,.19,4),(1.05,1.25,.19,.18,m),(1.25,1.31,.25,.25,4)]:
+  tube((x,y,z+r*(a+b)*.5),r*u,r*(b-a),k,r*v,16)
+ for sign in [-1,1]: ring(x+sign*.29*r,y,z+1.06*r,.15*r,.038*r,m,True,1.25)
+ ring(x,y,z+.716*r,.417*r,.024*r,5,False)
+ for j in range(9):
+  a=j*2*pi/9
+  gem((x+.374*r*sin(a),y+.374*r*cos(a),z+.56*r),(.045*r,.045*r,.082*r),4)
+for name,color in [('figStall',15),('grapeStall',9)]:
+ start(name)
+ for s in [-1,1]:
+  for j in [-1,1]:
+   cube((s*1.41,j*.72,1.32+j*.18),(.12,.12,2.64+j*.36),10)
+   gem((s*1.41,j*.72,2.74+j*.36),(.13,)*3,5)
+  cube((0,s*.72,.88),(3,.13,.21),11)
+ cube((0,0,.98),(3.1,1.58,.14),12)
+ for i in range(11):
+  x=(i-5)*.31;m=0 if i%2 else color
+  cube((x,0,2.72),(.314,2.25,.082),m,(.44,0,0))
+  cube((x,-1.01,2.13),(.313,.08,.28),m)
+  gem((x,-1.01,1.99),(.158,.052,.149),m)
+ for i in range(3):basket((i-1)*.965,-.15,1.05,.44,[8,17,25][(i+(color==9))%3])
+ end()
+start('offerings')
+for x,y,z,r,m in [(-.52,0,0,1,12),(.39,.13,0,1.24,8),(.16,-.59,0,.62,12)]:amphora(x,y,z,r,m)
+end()
+start('harborGoods')
+for j in range(3):
+ x=.42 if j==2 else -.42
+ y=.17 if j==1 else -.23
+ z=.71 if j==1 else 0
+ for i in range(4):cube((x,y,z+.11+i*.168),(.8,.74,.161),10+i%2)
+ for s in [-1,1]:cube((x+s*.31,y,z+.36),(.083,.79,.73),12)
+for i in range(5):ring(.43,-.22,.76+i*.076,.274,.04,5,False)
+amphora(.32,.58,0,.87,12)
+end()
+start('spearStand')
+for s in [-1,1]:
+ cube((s*.96,0,.79),(.14,.16,1.6),11)
+ cube((s*.96,0,.1),(.31,.81,.21),10)
+for z in [.27,1.42]:cube((0,0,z),(2.13,.22,.19),10)
+for i in range(5):
+ x=(i-2)*.364;h=2.46+.15*(i%2)
+ rod((x,-.17,.08),(x,-.17,h),.046,11)
+ tube((x,-.17,h),.086,.23,5)
+ gem((x,-.17,h+.24),(.138,.057,.29),22)
+end()
+start('stoneSeat')
+for s in [-1,1]:
+ cube((s*.89,0,.28),(.34,.68,.61),1)
+ cube((s*.89,0,.12),(.49,.78,.23),0)
+cube((0,0,.66),(2.68,.89,.21),0)
+cube((0,0,.534),(2.49,.79,.113),6)
+end()
+start('roseBed')
+tube((0,0,.23),.64,.48,1,.78,12)
+tube((0,0,.49),.81,.12,0,n=12)
+for i in range(18):
+ a=i*2.4;d=.16*i**.5
+ x,y=d*cos(a),d*sin(a);z=1.37-d
+ gem((x,y,z-.22),(.34,.32,.44),[14,15,17][i%3])
+ gem((x,y,z+.13),(.185,)*3,[20,19,9][i%3])
+end()
+start('sheaves')
+for i in range(34):
+ a=i*2.4;d=.097*i**.5;x=d*cos(a);y=d*sin(a);h=1.64-.51*d+.12*sin(i)
+ rod((x,y,0),(x*.48,y*.48,.77),.043,12)
+ rod((x*.48,y*.48,.77),(x,y,h),.043,5)
+ gem((x,y,h),(.09,.08,.18),[12,5,21][i%3])
+for j in range(3):ring(0,0,.72+.075*j,.32,.036,7,False)
+end()
+start("fieldMouse")
+gem((0,0,.237),(.25,.418,.21),2,sub=2)
+gem((0,-.31,.267),(.198,.25,.173),1,sub=2)
+for sign in [-1,1]:
+ gem((sign*.146,-.21,.4),(.115,.051,.115),19,sub=2)
+ gem((sign*.133,-.47,.32),(.046,)*3,4)
+gem((0,-.56,.241),(.047,)*3,7)
+for j in range(9):
+ def cord(i):return (.21*sin(i*.47),.29+.083*i,.164-.014*i)
+ rod(cord(j),cord(j+1),.027,19)
+end()
+start("wellRope")
+tube((0,0,0),.03,1,12,n=7)
+end()
+start("wellFrame")
+for sign in [-1,1]:
+ cube((sign*1.31,0,2.04),(.17,.24,2.12),10)
+ cube((sign*1.31,0,2.65),(.25,.29,.153),6)
+cube((0,0,3.08),(3.27,.3,.26),11)
+tube((0,0,2.91),.23,.15,6,n=16,rot=(pi/2,0,0))
+end()
 exec('bpy.context.view_layer.update()'+Path(__file__).with_name("relics.py").read_text().split("bpy.context.view_layer.update()")[1].replace("relics.js","monuments.js").replace("Реликвии.blend","Святилища.blend"))

@@ -78,11 +78,23 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
           roads.wander();
           const mini = document.querySelector("#walkMap canvas").getContext("2d");
           if (renderer.info.render.frame <= before || !renderer.info.render.triangles ||
-              !mini.getImageData(160,160,1,1).data[3] || !$("walkAuto").textContent) return "missing first frame";
-          $("walkAuto").click();
+              !mini.getImageData(160,160,1,1).data[3] || !$("walkTask").textContent) return "missing first frame";
+          wander.key("KeyW");
           for(let n=0;n<8;n++){dt=0.05;t+=dt;roads.frame()}
-          if(wander.status.h.z>=8)return "movement failed";
+          keys.delete("KeyW"); if(wander.status.h.z>=8)return "movement failed";
           if(wander.status.stops.length!==36 || Object.keys(enactments).length!==9)return "map error";
+          const step=(key,n)=>{
+            wander.key(key);
+            for(let i=0;i<n;i++){dt=.05;t+=dt;roads.frame()}
+            keys.delete(key);
+          };
+          step("KeyW",10);step("KeyD",37);
+          if(wander.status.nearest?.id!==2)return "boat unreachable";
+          wander.key("KeyE");wander.key("ArrowUp");wander.key("Escape");
+          if(save.explore.found[2])return "trial skipped";
+          wander.key("KeyE");
+          for(const d of "10230101")wander.key(["ArrowUp","ArrowRight","ArrowDown","ArrowLeft"][+d]);
+          if(wander.status.mode!=="dialog"||!save.explore.solved[2]||!save.explore.scenes[2])return "trial failed";
           return result;
         }catch(e){return String(e)}})()
         """

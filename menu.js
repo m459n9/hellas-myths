@@ -43,7 +43,7 @@ function chooseJourney() {
   $("overlay").innerHTML =
     `<div class="modeSelection"><div class="cap">Новая игра</div><h2>Откуда начать?</h2>
  <div class="modes"><button id="campaignMode" onclick="beginMode('campaign')"><img src="${file("mode-gaia.webp")}" alt="Гея"><img class="levelPreview" src="${file("preview-story.jpg")}" alt=""><span>С ГЕЕЙ　 ·　 5 АКТОВ</span><strong>Рождение мира</strong>Вид сверху. Пройди путь от рождения Земли до возвращения Одиссея. Меняй героев, сражайся и решай загадки.</button>
- <button id="freeWalk" onclick="beginMode('walk')"><img src="${file("mode-messenger.webp")}" alt="Гермес"><img class="levelPreview" src="${file("preview-walk.jpg")}" alt=""><span>С ГЕРМЕСОМ　 ·　 9 ОБЛАСТЕЙ</span><strong>Свободная прогулка</strong>Вид со спины. Исследуй Элладу без сражений. Начни у храма в Дельфах и сам выбирай дорогу.</button></div>
+ <button id="freeWalk" onclick="beginMode('walk')"><img src="${file("mode-messenger.webp")}" alt="Гермес"><img class="levelPreview" src="${file("preview-walk.jpg")}" alt=""><span>С ГЕРМЕСОМ　 ·　 9 ОБЛАСТЕЙ</span><strong>Свободная прогулка</strong>Вид со спины. Исследуй остров, ищи улики и реши девять загадок. Путь начинается в Дельфах.</button></div>
  <div class="previewTip">Наведи на портрет, чтобы увидеть кадр из игры</div><button onclick="titleScreen()">‹　Назад</button></div>`;
 }
 function beginMode(which, reset = false) {

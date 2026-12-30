@@ -89,7 +89,6 @@ function speakMemory() {
     a = g.memory;
   if (!save.lore.includes(index)) save.lore.push(index);
   write();
-  target = null;
   if (a.isEcho) {
     castGesture(p, a);
     castGesture(a, p);
