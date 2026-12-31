@@ -82,6 +82,8 @@ function playWild(a, rig, dim) {
   }[type];
   base.scale.setScalar((dim / 3.1) * fit);
   base.rotation.y = rig.yaw;
+  if (type === "Lion" && g.lab?.phase === "flee")
+    base.rotation.y = Math.atan2(-5 - a.x, -6.5 - a.y);
   mat.emissive.setRGB(0.62 * hit + 0.14 * bow, 0.028 * hit, 0.024 * hit);
   const breath = sin(clock * 3);
   const rest = body.userData.bind;
@@ -126,6 +128,15 @@ function playWild(a, rig, dim) {
       tip.rotation.y = 0.157 + 0.21 * sin(q - 1.21);
     }
   }
+  if (type === "Lerna" && a.neck) {
+    // The roots are joined to the same Blender mesh. Only animate the neck above it.
+    body.geometry = geo.lernaEmpty ??= new T.BufferGeometry();
+    J.neck0.scale.y +=
+      ((a.cut ? 0.12 : 1) - J.neck0.scale.y) * (1 - Math.exp(-delta * 16));
+    J.head0.visible = !a.cut;
+    if (a.sealed) mat.color.setHex(0x603333);
+    else if (a.immortal) mat.emissive.setRGB(0.125 + 0.12 * bow, 0.046, 0.003);
+  }
   if (J.neck0) {
     body.rotation.y = 0.147 * sin(clock * 2.15);
     body.scale.x = 1 + 0.024 * sin(clock * 2.31);
@@ -155,6 +166,13 @@ function playWild(a, rig, dim) {
       neck.rotation.z = neck.userData.bind.rz + 0.13 * sin(phase * 0.67);
       neck.rotation.x =
         0.076 * sin(phase) - bow * 0.43 + (peaceful ? 0.69 : 0) + 0.44 * hit;
+    }
+    if (a.neck && !a.cut && a.aim && (a.wind > 0 || a.bite > 0)) {
+      const strike = Math.sin((pi * (a.bite || 0)) / 0.37);
+      base.rotation.y = Math.atan2(a.aim.x - a.x, a.aim.y - a.y);
+      neck.rotation.x += strike * 1.18;
+      neck.scale.y = 1 + strike * 0.3;
+      head.rotation.x -= strike * 0.83;
     }
     if (jaw)
       jaw.rotation.x = peaceful

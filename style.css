@@ -1107,8 +1107,8 @@ summary,
 }
 .storiesRow {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 24px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 17px;
 }
 .storyTile {
   border-radius: 24px;
@@ -1128,12 +1128,12 @@ summary,
 }
 .storyTile img {
   width: 100%;
-  height: 193px;
+  height: 167px;
   object-fit: cover;
   mask-image: linear-gradient(#000 75%, transparent);
 }
 .storyTile :is(span, p, strong, b) {
-  margin: 0 24px;
+  margin: 0 18px;
   white-space: normal;
 }
 .storyTile span {
@@ -1144,12 +1144,12 @@ summary,
   margin-top: 6px;
 }
 .storyTile strong {
-  font: 34px Title;
+  font: 30px Title;
   color: #ffedbb;
   margin-top: 10px;
 }
 .storyTile p {
-  font: 21px/1.35 Text;
+  font: 20px/1.33 Text;
   flex: 1;
   margin-top: 10px;
   margin-bottom: 22px;

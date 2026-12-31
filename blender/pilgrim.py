@@ -443,4 +443,76 @@ for z in [.08,.559]:
  tube((0,0,z),.419,.096,5,n=20)
 tube((0,0,.624),.13,.12,6,n=12)
 end()
+# Nemea. Two fissures in a single ridge, with one movable block.
+start("nemeaRidge")
+for i in range(-8,9):
+ x=i*1.9
+ h=4.9+.9*cos(i*1.8)
+ gem((x,2,h*.29),(2.8,2.25,h*.81),[2,3,24,3][i%4],(0,.21*sin(i),0))
+ gem((x,1.5,h*.85),(2.3,1.85,.85),[1,2,2][i%3])
+ if abs(abs(x)-5)>1.86:
+  gem((x,0,1.2),(1.86,1.55,2.66),2,(0,.41*cos(x),0))
+for x in [-5,5]:
+ gem((x,-.54,.3),(2.28,1.09,3.14),4,sub=2)
+ for s in [-1,1]:
+  for i in range(3):
+   gem((x+s*(2.16-i*.12),-1.17,.47+1.11*i),(.78,.84,1.18),[3,2,1][i],(0,-s*.32,0))
+  for i in range(5):
+   gem((x+2.12*s+random.uniform(-.4,.4),-2.07,.1),(.39,.4,.22),[1,2,3][i%3])
+  for i in range(4):
+   rod((x+2.22*s,-1.88,.12),(x+2.22*s+random.uniform(-.55,.55),-1.92,random.uniform(.4,1.1)),.14,17,.01)
+ gem((x,-1.14,3.51),(2.49,.93,.85),2,(0,.06,0))
+ gem((x,-1.13,4.05),(1.86,.72,.54),1)
+end()
+start("labBlock")
+gem((0,0,1.01),(2.04,1.31,1.92),3,sub=2)
+gem((.09,0,1.72),(1.87,1.33,1.46),2,(0,-.19,.1))
+gem((.33,-.14,2.46),(1.42,1.04,.65),1)
+for x in [-1,1]:
+ gem((x*1.43,-.42,.37),(.6,.7,.79),2)
+end()
+# Ends of the eight mortal necks coincide with the animated joints in labours.js
+start("lernaBack")
+gem((0,0,.63),(3.18,2.93,1.31),14,sub=2)
+for i in range(24):
+ u=i*pi/12
+ gem((2.22*cos(u),1.92*sin(u),1.33),(.61,.51,.39),15,(0,0,u))
+ rod((2.31*cos(u),2*sin(u),1.46),(2.72*cos(u),2.42*sin(u),1.96),.18,17,.03)
+for sign in [-1,1]:
+ for j,(X,Y) in enumerate([(8,2),(7,5),(5,7),(2,8.1)]):
+  last=(0,0,.94)
+  for i in range(1,13):
+   q=i/12; a=(sign*(X*q+.77*sin(q*pi)),-Y*q+.8*sin(q*pi*(1+j*.2)),.48+.68*(1-q)+.32*sin(q*pi*2+j)*sin(q*pi))
+   radius=.87-.46*q
+   rod(last,a,radius+.06,15,.94,10)
+   gem(a,(radius,radius,radius),15)
+   if i>2:
+    x,y,z=a
+    gem((x,y,z+radius*.86),(.19,.21,.13),16)
+    rod((x,y,z+radius*.82),(x-.22*sign,y+.18,z+radius+.35),.135,17,.02)
+   last=a
+end()
+start("lernaCrab")
+gem((0,0,.44),(.85,.58,.49),9,sub=2)
+gem((0,0,.6),(.79,.57,.41),8)
+for s in [-1,1]:
+ for j in range(4):
+  y=j*.29-.33
+  rod((s*.53,y,.3),(s*1.13,1.44*y,.53),.127,8)
+  rod((s*1.13,1.44*y,.53),(s*1.31,y*1.77,0),.14,12,.1)
+ rod((.46*s,-.22,.36),(.88*s,-.75,.74),.18,9)
+ gem((s*.85,-.72,.71),(.32,.39,.33),8)
+ for q in [-1,1]:
+  rod((s*.85+q*.18,-.82,.72),(s*.85+q*.08,-1.34,.86),.153,8,.06)
+ gem((s*.31,-.49,.79),(.124,)*3,5)
+ gem((s*.31,-.59,.79),(.067,)*3,4)
+end()
+start("lernaQuiver")
+for i in range(5):
+ x=.14*i-.28
+ rod((x,-.18,.04),(x*1.51,.17,1.6),.03,10)
+ rod((x*1.51,.17,1.6),(x*1.66,.24,1.98),.12,18,.01)
+tube((0,0,.52),.37,1.06,7)
+for z in [.08,.9,1.04]:tube((0,0,z),.398,.07,5)
+end()
 exec('bpy.context.view_layer.update()'+Path(__file__).with_name("relics.py").read_text().split("bpy.context.view_layer.update()")[1].replace("relics.js","monuments.js").replace("Реликвии.blend","Святилища.blend"))

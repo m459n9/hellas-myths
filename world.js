@@ -46,6 +46,7 @@ const worlds = {
   royal: ["brick", 0xffd5ac, 0xffebc2, "Фивы"],
   war: ["terrace", 0xfb9c7e, 0xffc791, "Под стенами Трои"],
   dusk: ["cityGate", 0x786da7, 0x7f96e4, "Ночная Троя"],
+  den: ["limestone", 0x9283ae, 0xffad68, "Логово Немейского льва"],
   cave: ["limestone", 0x9b81a3, 0xffb573, "Пещера Полифема"],
   ocean: ["aegean", 0xd6efff, 0xffedbd, "Эгейское море"],
   storm: ["aegean", 0x999bd6, 0x6cabd8, "Море сирен"],
@@ -54,6 +55,7 @@ const worlds = {
 // The chapter locations are finer grained than the terrain sets. Returning to a
 // vineyard or a stretch of coast must not transport the player back to Crete.
 function placeTitle() {
+  if (g?.biome === "den") return worlds.den[3];
   if (insertScenes[g?.kind]) return insertScenes[g.kind].place;
   const location = [
     ["Зияние Хаоса", "Первая суша", "Первые горы", "Понт"],
@@ -795,6 +797,7 @@ function prop(id, x, y, s = 1, a = 0, z = 0, group = land) {
 }
 function terrain(biome) {
   let [texture, tint, light] = worlds[biome];
+  if (g.kind === "beast" && biome === "glade") texture = "meadow";
   if (index === 6 && biome === "pass") {
     texture = "meadow";
     tint = 0xe3dbb2;
@@ -819,16 +822,19 @@ function terrain(biome) {
   g.biome = biome;
   g.walls = [];
   g.obstacles = [];
-  g.flat = ![
-    "glade",
-    "deep",
-    "gold",
-    "wheat",
-    "dry",
-    "swamp",
-    "birth",
-    "night",
-  ].includes(biome);
+  g.flat =
+    g.kind === "beast" ||
+    g.kind === "hydra" ||
+    ![
+      "glade",
+      "deep",
+      "gold",
+      "wheat",
+      "dry",
+      "swamp",
+      "birth",
+      "night",
+    ].includes(biome);
   g.sea = texture === "aegean";
   world.background = new T.Color(tint).multiplyScalar(0.27);
   sun.color.set(light);
@@ -841,6 +847,12 @@ function terrain(biome) {
     const x = a.getX(i),
       y = a.getZ(i);
     a.setY(i, elevation(x, y));
+    // A wider flat marsh keeps the edge of the painting out of the boss shot.
+    if (biome === "swamp" && g.kind === "hydra") {
+      a.setX(i, x * 1.48);
+      a.setZ(i, y * 1.67);
+      continue;
+    }
     if (Math.abs(x) > 27.49) a.setX(i, x * 3.2);
     if (Math.abs(y) > 19.99) a.setZ(i, y * 3.2);
   }
@@ -939,6 +951,16 @@ function terrain(biome) {
             rand() * 6,
           );
       }
+    }
+  }
+  if (biome === "swamp" && g.kind === "hydra") {
+    for (let i = -10; i <= 10; i++) {
+      const x = 2.15 * i,
+        y = -16.4 + 1.7 * Math.cos(i * 1.64);
+      put("rock", x, y, 1.5 + rand() * 1.35, rand() * 6);
+      if (i % 2 === 0)
+        put("deadwood", x + 0.9, y - 1, 1.5 + rand(), rand() * 3);
+      put("grass", x + 0.39, y + 1.7, 1.54);
     }
   }
   if (biome === "maze") knossos.build(put);
@@ -1043,6 +1065,7 @@ function wall(x, y, w, h, z = 1.14) {
 }
 function clearance(x, y) {
   return (
+    (!g.lab || labours.pass(x, y)) &&
     (g.biome !== "maze" || knossos.pass(x, y)) &&
     Math.abs(x) < 20 &&
     Math.abs(y) < 11.45 &&
@@ -1186,19 +1209,36 @@ function renderWorld() {
   for (let a of avatars.keys()) if (!list.has(a)) unshow(a);
   const speaking = state === "film" && !scene?.full && !scene?.movie;
   view = save.flat ? flatCamera : stageCamera;
-  const angle = g.sea
-    ? 0.726
-    : g.biome === "maze"
-      ? 0.83
-      : speaking
-        ? 0.51
-        : 0.59;
+  const overview =
+    g.kind === "hydra" && speaking && scene?.line?.id === "n" && !g.completed;
+  const angle = overview
+    ? 0.57
+    : g.lab && !speaking
+      ? 0.68
+      : g.sea
+        ? 0.726
+        : g.biome === "maze"
+          ? 0.83
+          : speaking
+            ? 0.51
+            : 0.59;
   if (active() && !save.flat)
     orbit += dt * 1.55 * (Number(keys.has("KeyZ")) - Number(keys.has("KeyX")));
   if (save.flat) orbit = 0;
   const zoomTo =
-    (g.sea ? 0.79 : g.biome === "maze" ? 0.92 : speaking ? 1.48 : 1.12) *
-    save.view;
+    (overview
+      ? 0.85
+      : g.lab && !speaking
+        ? g.kind === "hydra"
+          ? 0.8
+          : 1
+        : g.sea
+          ? 0.79
+          : g.biome === "maze"
+            ? 0.92
+            : speaking
+              ? 1.48
+              : 1.12) * save.view;
   zoom += (zoomTo - zoom) * (1 - Math.exp(-dt * 6));
   view.zoom = zoom;
   view.updateProjectionMatrix();

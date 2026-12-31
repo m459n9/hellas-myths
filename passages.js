@@ -340,7 +340,7 @@ function storySelection() {
     })
     .join(
       "",
-    )}<button class="storyTile" id="knossosPlay" onclick="enter(12,false,'knossos')"><img alt="" src="${file("knossos.jpg")}"><span>Глава XIII　·　Бой</span><strong>Нить Ариадны</strong><p>Войдите с Тесеем в Лабиринт, одолейте Минотавра и выведите афинян к кораблю.</p><b>Играть　›</b></button></div><p>Ваше место в основной истории сохранится.</p><button onclick="contents()">‹　Книга</button></div>`;
+    )}<button class="storyTile" id="knossosPlay" onclick="enter(12,false,'knossos')"><img alt="" src="${file("knossos.jpg")}"><span>Глава XIII　·　Бой</span><strong>Нить Ариадны</strong><p>Войдите с Тесеем в Лабиринт, одолейте Минотавра и выведите афинян к кораблю.</p><b>Играть　›</b></button><button class="storyTile" id="laboursPlay" onclick="enter(10,false,'labours')"><img alt="" src="${file("lerna.jpg")}"><span>Глава XI　·　Бой</span><strong>Лев и гидра</strong><p>Загоните льва в пещеру. Вместе с Иолаем остановите девятиголовую гидру.</p><b>Играть　›</b></button></div><p>Ваше место в основной истории сохранится.</p><button onclick="contents()">‹　Книга</button></div>`;
 }
 
 function reunion() {

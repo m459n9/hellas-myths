@@ -290,15 +290,19 @@ function ambience() {
 }
 function objectiveCard() {
   $("role").textContent = titleOf();
-  const msg = g.foes.length
-    ? "Противник · " + (g.foes[0].label || names[g.foes[0].id])
-    : locationName();
+  const msg =
+    g.kind === "hydra"
+      ? "Лерна · Девятиголовая гидра"
+      : g.foes.length
+        ? "Противник · " + (g.foes[0].label || names[g.foes[0].id])
+        : locationName();
   $("place").textContent = msg;
   $("side").textContent = g.stageTitle;
   $("side").title = insertScenes[g.kind]?.why || reasons[index];
 }
 function contextView() {
   if (!active()) return;
+  if (g.lab) return labours.help();
   if (g.biome === "maze") return knossos.help();
   back = "field";
   setState("info");

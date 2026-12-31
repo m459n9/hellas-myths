@@ -239,6 +239,76 @@ const { resolve } = require("node:path");
           }
           let a = g.actors.find((x) => !x.heard),
             b = g.foes.slice().sort((a, b) => dist(a, p) - dist(b, p))[0];
+          if (g.lab) {
+            const l = g.lab;
+            const approach = (o, d, code) => {
+              if (dist(p, o) > d) moveTo(o);
+              else {
+                stop();
+                if (code) tap(code);
+              }
+            };
+            switch (l.phase) {
+              case "hunt":
+                approach(l.lion, 2.6, "KeyJ");
+                break;
+              case "block":
+                if (dist(p, l.stone) > 2.4 && !l.pushing) moveTo(l.stone);
+                else {
+                  stop();
+                  if (!keys.has("KeyE")) send("KeyE");
+                  send(standaloneScene ? "KeyA" : "KeyD");
+                }
+                break;
+              case "enter":
+                if (keys.has("KeyE")) send("KeyE", true);
+                approach(l.exit, 2.2, "KeyE");
+                break;
+              case "den":
+                if (l.lion.stun > 0) {
+                  if (dist(p, l.lion) > 2.2) moveTo(l.lion);
+                  else {
+                    stop();
+                    if (!keys.has("KeyE")) send("KeyE");
+                  }
+                } else if (l.lion.wind > 0 && l.lion.wind < 0.32 && !p.cd) {
+                  stop();
+                  send(p.x > 0 ? "KeyA" : "KeyD");
+                  tap("Space");
+                } else stop();
+                break;
+              case "heads": {
+                if (l.wound && !l.called) tap("KeyE");
+                const target =
+                  l.crab && !l.crab.dead ? l.crab : l.roots.find((a) => !a.cut);
+                if (target) approach(target, 2.01, "KeyJ");
+                else stop();
+                const strike = g.foes.find(
+                  (a) => a.wind > 0 && a.wind < 0.26 && dist(a.aim, p) < 1.73,
+                );
+                if (strike && !p.cd) {
+                  stop();
+                  send(p.y > 1 ? "KeyW" : "KeyS");
+                  tap("Space");
+                }
+                break;
+              }
+              case "heart":
+                approach(l.crown, 2.94, "KeyJ");
+                break;
+              case "bury":
+                approach(l.stone, 2, "KeyE");
+                break;
+              case "arrows":
+                approach(l.quiver, 2, "KeyE");
+                break;
+              default:
+                stop();
+            }
+            tick();
+            if (frame % 48 === 0 && active()) paint();
+            continue;
+          }
           if (kind === "flight") {
             const nextY = airRoute(g.age + 0.145);
             stop();
@@ -318,7 +388,7 @@ const { resolve } = require("node:path");
             else if (Math.abs(a.y - p.y) > 0.75 && p.x < a.x - 2.9)
               moveTo({ x: a.x - 4, y: a.y });
             else moveTo({ x: a.x - 0.65, y: a.y });
-          } else if (b && !(kind === "hydra" && a)) {
+          } else if (b) {
             const ranged = ["birds", "lightning", "typhon"].includes(kind);
             if (!ranged && dist(p, b) > 2.5) moveTo(b);
             else stop();
@@ -409,8 +479,19 @@ const { resolve } = require("node:path");
           JSON.stringify(save) === mainSave,
         "Standalone Knossos and save isolation",
       );
+      $("laboursPlay").click();
+      for (let i = 0; i < 2; i++) {
+        read();
+        paint();
+        await play();
+      }
+      read();
+      assertAt(
+        state === "selection" && JSON.stringify(save) === mainSave,
+        "Standalone Heracles and save isolation",
+      );
       return {
-        standalone: scenes,
+        standalone: scenes + 2,
         scriptLines,
         midCount,
         stages,

@@ -6,7 +6,6 @@ function castingFor(a) {
     return { 6: "deucalion", 13: "oedipus", 14: "paris" }[index] || "hero";
   if (a === g?.memory) return a.id;
   if (a.id === "mist" && g.kind === "conjure") return "nyx";
-  if (a.id === "prince" && g.kind === "hydra") return "iolas";
   if (a.id === "prince" && index === 19) return "telemachus";
   if (a.id === "wife" && index === 15) return "andromache";
   if (a.id === "wife" && g.kind === "stones") return "pyrrha";
@@ -306,6 +305,10 @@ function poseFigure(a, r, h) {
   }
   if (g?.kind === "bull" && state === "film" && a === g.foes[0])
     yaw = Math.atan2(p.x - a.x, p.y - a.y);
+  if (hero && g?.lab?.embrace) {
+    const target = g.lab.embrace;
+    yaw = Math.atan2(target.x - a.x, target.y - a.y);
+  }
   const yawDelta = Math.atan2(sin(yaw - r.yaw), cos(yaw - r.yaw));
   r.yaw += yawDelta * (1 - Math.exp(-delta * 13));
   r.prevX = a.x;
@@ -642,6 +645,35 @@ function poseFigure(a, r, h) {
         -s * (1.48 - j * 0.629 + 0.31 * sin(t * 3 + j)),
         0,
       );
+  }
+  if (role === "iolas" && g?.lab) {
+    const raising =
+      scene?.line?.id === "iolas" || (g.lab.called && g.lab.wound);
+    const reach = g.lab.burn > 0 && g.lab.wound;
+    J.armR.rotation.x -= reach
+      ? 1.36
+      : raising
+        ? 0.89 + 0.11 * sin(t * 4)
+        : 0.32;
+    J.armR.rotation.z += reach ? 0.24 : 0.12;
+    J.elbowR.rotation.x += reach ? 0.36 : -0.22;
+    if (reach) J.torso.rotation.x += 0.45;
+  }
+  if (hero && g?.lab) {
+    const brace = g.lab.embrace;
+    if (J.toolR) J.toolR.visible = !brace;
+    if (brace) {
+      J.torso.rotation.x = 0.46 + 0.08 * sin(t * 12);
+      for (const [sign, side] of [
+        [-1, "L"],
+        [1, "R"],
+      ]) {
+        J["arm" + side].rotation.x = -1.47;
+        J["arm" + side].rotation.z = sign * 0.48;
+        J["elbow" + side].rotation.x = g.lab.grip ? -0.95 : -0.3;
+        J["elbow" + side].rotation.z = -sign * 0.55;
+      }
+    }
   }
   if (g?.kind === "bull" && hero && active()) {
     const hook = a.leftHook ? -1 : 1;

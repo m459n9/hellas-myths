@@ -82,7 +82,7 @@ function enter(i, restore = false, standalone = false) {
   holding = false;
   let prev = restore && save.stages[i];
   beatNo =
-    standalone === "knossos"
+    standalone === "knossos" || standalone === "labours"
       ? 0
       : standalone
         ? journeys[i].length - 1
@@ -185,7 +185,6 @@ function loadStage(restore = false, savedTurn = null) {
   }
   if (g.kind === "follow") g.friends.push(pointAt(p.x - 2, p.y, "ghost"));
   if (g.kind === "plow") g.friends.push(pointAt(p.x - 1, p.y, "cow"));
-  if (g.kind === "hydra") g.friends.push(pointAt(p.x - 2, p.y, "prince", 2.1));
   if (g.kind === "teeth")
     for (let i = 0; i < 7; i++)
       g.decor.push(pointAt(4 + (i % 3) * 3, (i % 4) * 3 - 5, "bone"));
@@ -255,6 +254,7 @@ function loadStage(restore = false, savedTurn = null) {
   dressStage();
   setupLegend();
   knossos.prepare(old);
+  labours.prepare();
   if (standaloneScene && g.biome === "maze") {
     g.savedThread = g.thread.slice();
     g.savedKnot = JSON.stringify(g.knot);
@@ -286,7 +286,7 @@ function loadStage(restore = false, savedTurn = null) {
   setState("field");
   $("tip").className = "";
   goal(g.stageTitle);
-  cameraCenter(x, y, true);
+  cameraCenter(p.x, p.y, true);
   checkpoint();
   renderWorld();
   drawUI();
@@ -321,6 +321,8 @@ function succeed(after = step.after) {
   else proceed();
 }
 function advanceBeat() {
+  if (standaloneScene === "labours" && g.kind === "hydra")
+    return storySelection();
   if (standaloneScene === "knossos" && g.kind === "sail")
     return storySelection();
   if (beatNo + 1 < chapterCount()) {
@@ -700,7 +702,7 @@ function mapView() {
     q.lineWidth = 0.32;
     q.stroke();
   }
-  for (let a of [...g.actors, ...g.foes, p]) {
+  for (let a of g.lab ? labours.markers() : [...g.actors, ...g.foes, p]) {
     q.save();
     q.translate(a.x, a.y);
     q.rotate(pi / 4);
@@ -947,6 +949,7 @@ function meter() {
 }
 function action(a = closest()) {
   if (!active() || g.lock) return;
+  if (g.lab) return labours.use();
   if (g.biome === "maze" && g.kind !== "bull") return knossos.use();
   if (g.kind === "flight") {
     g.started = true;
@@ -1088,10 +1091,6 @@ function action(a = closest()) {
       g.rings.push(a);
       if (g.actors.length) return;
       break;
-    case "hydra":
-      remove(a);
-      if (g.actors.length || g.foes.length) return;
-      break;
     case "teeth":
       if (g.count) return;
       remove(a);
@@ -1179,13 +1178,7 @@ function strike(a, n = 1) {
   g.foes.splice(g.foes.indexOf(a), 1);
   if (g.kind !== "dog") defeat(a);
   explode(a);
-  if (g.kind === "hydra") {
-    g.actors.push({
-      ...pointAt(a.x, a.y, "flame", 1.52),
-      label: "Прижечь",
-      life: 6,
-    });
-  } else if (!g.foes.length) {
+  if (!g.foes.length) {
     if (g.kind === "dog") {
       g.friends.push(a);
       settle(a, "Кербер идёт за вами");
@@ -1202,6 +1195,7 @@ function attack() {
   p.swing = 0.24;
   if (g.kind === "bull") p.leftHook = !p.leftHook;
   fx("swipe");
+  if (g.lab) return labours.hit();
   let closestFoe = [...g.foes].sort((a, b) => dist(p, a) - dist(p, b))[0];
   switch (g.kind) {
     case "break":
@@ -1347,7 +1341,7 @@ function navigate() {
   );
 }
 function dash() {
-  if (g.kind === "flight") return;
+  if (g.kind === "flight" || g.lab?.grip || g.lab?.pushing) return;
   if (p.cd > 0 || !active() || g.lock) return;
   let v = navigate();
   if (!active()) return;
@@ -1372,7 +1366,8 @@ function updateGame() {
     }
     return;
   }
-  let v = p.roll ? p.boost : navigate();
+  let v =
+    g.lab?.grip || g.lab?.pushing ? pos(0, 0) : p.roll ? p.boost : navigate();
   if (!active() || before !== g) return;
   p.running = !!(v.x || v.y);
   if (p.running) {
@@ -1396,6 +1391,7 @@ function updateGame() {
   if (p.roll) explode(p, "#9cffff", 1);
   if (held || keys.has("KeyJ") || keys.has("KeyF")) attack();
   if (before !== g || !active()) return;
+  if (g.lab) return labours.tick();
   if (g.foes.length || g.shots.length) fight(dt);
   if (before !== g || !active()) return;
   if (g.biome === "maze") return knossos.walk();
@@ -1498,23 +1494,6 @@ function updateGame() {
         p.y = g.entry.y;
         tip("Отражение спасёт вас. Держите E, затем ударьте J.");
       }
-      break;
-    case "hydra":
-      for (let a of [...g.actors])
-        if ((a.life -= dt) <= 0) {
-          remove(a);
-          for (let i of [-1, 1])
-            if (g.foes.length < 5)
-              g.foes.push({
-                ...pointAt(a.x + i, a.y, "snake", 2.5),
-                hp: 2,
-                max: 2,
-                cool: 1,
-              });
-          tip(
-            "Без огня вырастают новые головы! Подойдите к пламени и нажмите E.",
-          );
-        }
       break;
     case "herd":
       for (let a of [...g.actors]) {
@@ -1760,14 +1739,14 @@ function drawUI() {
 
   if (g.biome === "maze") knossos.draw();
   for (let a of g.foes) {
-    if (g.kind !== "bull" && a.wind > 0) {
+    if (!g.lab && g.kind !== "bull" && a.wind > 0) {
       let u = screen(a.x, a.y, 0.3),
         v = screen(a.aim.x, a.aim.y, 0.2);
       path([u, v], "#dc193979", 36);
       circleAt(a.aim, 2.6, "#ff002c55");
       circleAt(a.aim, 2.6 * (1 - a.wind), "#ff627d88");
     }
-    if (a.stun > 0) {
+    if (!g.lab && a.stun > 0) {
       let v = screen(a.x, a.y, a.h + 0.97);
       text("✦ ✦ ✦", v.x, v.y - 32, 28, gold);
     }
@@ -1818,6 +1797,7 @@ function drawUI() {
       c.restore();
     }
   if (!active()) return;
+  if (g.lab) return labours.draw();
   // Diegetic ground rings, compass chevron and guiding dashes toward the active target
   const primary =
     (g.kind === "lots"

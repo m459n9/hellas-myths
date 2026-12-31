@@ -129,6 +129,19 @@ function setShot() {
 }
 function trackShot() {
   let focus = scene?.focus;
+  if (
+    g.kind === "hydra" &&
+    state === "film" &&
+    scene?.line?.id === "n" &&
+    !g.completed
+  )
+    return cameraCenter(0, -2.35);
+  if (g.lab && state !== "film") {
+    const a = g.lab.lion;
+    if (g.kind === "hydra") return cameraCenter(p.x * 0.71, p.y * 0.55 - 3.2);
+    if (g.foes.length)
+      return cameraCenter(p.x * 0.7 + a.x * 0.3, p.y * 0.65 + a.y * 0.35);
+  }
   if (state !== "film" || !focus) return cameraCenter(p.x, p.y);
   const far = dist(focus, p) > 9;
   const x = far ? focus.x : (p.x + focus.x) * 0.5,
@@ -265,7 +278,7 @@ const intents = {
     "У воды можно настигнуть лань живой.",
   ],
   hydra: [
-    "Пока рана открыта, к ней надо поднести огонь. Подойдите и нажмите E.",
+    "Пока рана открыта, позовите Иолая клавишей E. Он прижжёт её факелом.",
   ],
   wax: [
     "Закройте уши гребцу воском, чтобы он не услышал сирен.",

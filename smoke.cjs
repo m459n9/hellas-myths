@@ -56,6 +56,53 @@ const { chromium } = require("playwright"),
       }
       if (state !== "field") throw Error("State " + state);
       switch (kind) {
+        case "beast": {
+          const l = g.lab;
+          p.x = l.lion.x;
+          p.y = 1;
+          attack();
+          run(42);
+          p.x = 0;
+          p.y = -3;
+          keys.add("KeyE");
+          keys.add("KeyD");
+          run(40);
+          keys.clear();
+          interact(l.exit);
+          run(33);
+          p.x += 4;
+          run(42);
+          p.x = l.lion.x + 1;
+          p.y = l.lion.y;
+          keys.add("KeyE");
+          run(33);
+          keys.clear();
+          break;
+        }
+        case "hydra": {
+          const l = g.lab;
+          for (const a of l.roots) {
+            p.x = a.x;
+            p.y = a.y;
+            attack();
+            action();
+            run(74);
+            if (l.crab && !l.crab.dead) {
+              p.x = l.crab.x;
+              p.y = l.crab.y;
+              attack();
+              run(10);
+            }
+          }
+          p.x = l.crown.x;
+          p.y = l.crown.y;
+          attack();
+          interact(l.stone);
+          run(27);
+          interact(l.quiver);
+          run(29);
+          break;
+        }
         case "flight":
           g.started = true;
           for (let j = 0; j < 505 && active(); j++) {
@@ -205,10 +252,6 @@ const { chromium } = require("playwright"),
           }
           for (let i = 0; i < 520 && active() && stage === g; i++) {
             let a = g.foes[0];
-            if (kind === "hydra" && g.actors.length) {
-              interact(g.actors[0]);
-              continue;
-            }
             if (kind === "dog" && !a) {
               interact(g.actors[0]);
               break;
