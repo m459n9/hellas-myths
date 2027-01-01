@@ -2,7 +2,7 @@
 const wander = (() => {
   const host = $("roads"),
     { hypot, abs, sin, cos, atan2, round, exp, min, max } = Math;
-  let island,
+  let checkpointNote, island,
     land,
     memo,
     h,
@@ -229,9 +229,10 @@ const wander = (() => {
       zoom,
       target: goal?.id ?? null,
     });
-    write();
+    return write();
   }
   function clear() {
+    checkpointNote = null;
     if (island) {
       island.dispose();
       island = null;
@@ -320,6 +321,10 @@ const wander = (() => {
     $("walkAction").onclick = interact;
 
     refresh();
+    if (checkpointNote) {
+      waymark.road(host, checkpointNote.title, checkpointNote.ok);
+      checkpointNote = null;
+    }
     // A hidden WKWebView may defer animation callbacks until the window is raised.
     // Paint static scenery, map and button labels synchronously on every entry.
     frame();
@@ -720,7 +725,8 @@ const wander = (() => {
         fx("win");
       }
     }
-    savePlace();
+    const ok = savePlace();
+    if (ending && !done) checkpointNote = {title: "Развязка · " + r.speaker, ok};
     const more = complete(area) === 3;
     const title = obj ? obj[1] : ending ? "Развязка · " + r.speaker : r.speaker;
     const note = obj

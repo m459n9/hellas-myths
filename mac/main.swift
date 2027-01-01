@@ -203,6 +203,21 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
           t+=1.1;playScene.frame();
           if(renderer.getContext().getError())return "Cronus rendering";
           stopFilm();titleScreen();save.sound=false;
+          contents();$("arenaPlay").click();
+          if(document.querySelectorAll("[data-god]").length!==14)return "arena roster";
+          $("duelGo").click();
+          if(!arena.match||!$("vsPause")||renderer.getContext().getError())return "arena rendering";
+          $("vsPause").click();$("returnRoster").click();$("goBook").click();
+          if(state!=="contents"||arena.match)return "arena exit";
+          save.stages[3]={step:1,x:-11,y:0,hp:5};
+          enter(3,true);stopFilm();setState("field");
+          checkpoint();waymark.frame();
+          if($("waymark")?.dataset.mode!=="saved"||!$("champion")||!$("invoke"))return "checkpoint";
+          $("invoke").click();
+          if(!divinity.on("zeus"))return "bolt";
+          trackShot();renderWorld();drawUI();
+          if(renderer.getContext().getError())return "boss rendering";
+          titleScreen();
           for(const [i,n] of [[5,1],[15,1],[16,0],[7,1],[14,2],[17,1]]){
             const [x,y]=journeys[i][n].start||[0,0];
             save.stages[i]={x,y,hp:4,step:n};

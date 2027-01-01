@@ -1177,6 +1177,8 @@ const labours = (() => {
         Object.assign(p, pos(...step.start));
         goal("Кербер вырывается · 2 / 3. Уклонитесь и держите E");
         break;
+      case "monster":
+      case "duel":
       case "lightning":
       case "typhon": {
         const boss = g.foes[0];

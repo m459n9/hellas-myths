@@ -1,0 +1,502 @@
+#invoke {
+  --bless: #ffdc87;
+  --charged: 1;
+  position: absolute;
+  right: 27px;
+  bottom: 64px;
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  text-align: left;
+  padding: 9px 16px 9px 10px;
+  border: 1.7px solid var(--bless);
+  border-radius: 35px 12px 12px 35px;
+  background: linear-gradient(120deg, #312138ee, #0f1023f7);
+  font: 21px Title;
+  color: var(--bless);
+  box-shadow: 0 4px 15px #100d29aa;
+}
+#invoke span {
+  display: block;
+  border-radius: 50%;
+  width: 52px;
+  height: 52px;
+  padding: 3px;
+  background: conic-gradient(
+    var(--bless) calc(100% * var(--charged)),
+    #756073 0
+  );
+}
+#invoke svg {
+  display: block;
+  padding: 5px;
+  background: #24182d;
+  border-radius: 50%;
+  stroke-width: 2.5;
+}
+#invoke small {
+  display: block;
+  font: 17px Text;
+  color: #ffeccd;
+  text-transform: none;
+  margin-top: 3px;
+}
+#invoke kbd {
+  margin: 0;
+  font: 19px Text;
+}
+#invoke:hover {
+  background: #382240;
+}
+#invoke.spent {
+  filter: saturate(0.33);
+}
+#champion {
+  position: absolute;
+  top: 98px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #180e21ed;
+  border: 1px solid #ecbf71;
+  border-radius: 6px 20px 6px 20px;
+  padding: 7px 18px 8px;
+  width: 504px;
+  box-shadow: 0 4px 12px #200d28aa;
+  color: #ffde9d;
+  text-align: center;
+}
+#champion > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 17px Text;
+}
+#champion strong {
+  font: 20px Title;
+}
+#champion .foeLife {
+  height: 10px;
+  position: relative;
+  background: #442233;
+  margin: 4px 0 3px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+#champion i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ce3859, #ff987d);
+  transition: width 0.14s linear;
+}
+#champion .foeLife:after {
+  content: "";
+  width: 2px;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  background: #ffefc9;
+}
+#champion .forecast {
+  font-size: 18px;
+}
+#champion[data-state="warn"] .forecast {
+  color: #ffa496;
+}
+#champion[data-state="open"] .forecast {
+  color: #86ffc5;
+}
+#champion[data-state="parry"] {
+  border-color: #fff190;
+  box-shadow: 0 0 25px #ffdc8180;
+}
+#hud:has(#champion) #tip {
+  top: 200px;
+}
+#waymark {
+  position: absolute;
+  top: 164px;
+  right: 29px;
+  max-width: 345px;
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  padding: 11px 17px 11px 12px;
+  pointer-events: none;
+  text-align: left;
+  z-index: 14;
+  border-radius: 36px 10px 10px 36px;
+  background: linear-gradient(105deg, #302136fc, #181326f5);
+  color: #ffdc8e;
+  border: 1px solid currentColor;
+  box-shadow:
+    0 3px 9px #140f2080,
+    0 0 22px #ecb75a30;
+  animation: sealIn 0.44s cubic-bezier(0.23, 0.83, 0.14, 1.2) both;
+}
+#waymark svg {
+  width: 65px;
+  height: 65px;
+  flex: none;
+  overflow: visible;
+  filter: drop-shadow(0 0 4px #f8cf655e);
+}
+#waymark circle {
+  fill: #231827;
+  stroke-width: 1;
+  stroke-dasharray: 227;
+  animation: sealLine 0.65s ease-out both;
+}
+#waymark g path {
+  fill: currentColor;
+  stroke: none;
+  animation: leafRise 0.45s ease calc(0.04s * var(--j)) both;
+}
+#waymark .proof {
+  stroke-width: 5;
+  --length: 58;
+  stroke-dasharray: 58;
+  animation: sealLine 0.55s ease 0.28s both;
+}
+#waymark b,
+#waymark span {
+  display: block;
+  white-space: normal;
+}
+#waymark b {
+  font: 20px Title;
+}
+#waymark span {
+  color: #fff3cf;
+  font: 17px/1.2 Text;
+  margin-top: 4px;
+}
+#waymark[data-mode="restore"] {
+  color: #98eed8;
+}
+#waymark[data-mode="error"] {
+  color: #ff9890;
+}
+#roads #waymark {
+  top: 245px;
+}
+#roads.inRoad #waymark {
+  top: 25px;
+}
+@keyframes sealIn {
+  from {
+    transform: translateX(115%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes sealLine {
+  from {
+    stroke-dashoffset: var(--length, 230);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes leafRise {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #waymark,
+  #waymark * {
+    animation: none !important;
+  }
+}
+
+#overlay.arenaView {
+  background: none;
+  backdrop-filter: none;
+}
+#duels,
+#timeOut > div {
+  color: #fff4d7;
+  border: 2px solid #c4975d;
+  box-shadow:
+    0 0 0 6px #271628,
+    0 0 0 7px #c49451,
+    0 12px 80px #0009;
+  border-radius: 26px;
+  background: radial-gradient(
+    ellipse at 50% -40%,
+    #674159 0%,
+    #2a1c39 53%,
+    #171226 100%
+  );
+  text-align: center;
+}
+#duels {
+  width: 1340px;
+  padding: 20px 26px 26px;
+}
+#duels header,
+#scoreRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#duels header button {
+  width: 230px;
+  font-size: 23px;
+}
+#duels h2,
+#timeOut h2 {
+  font: 45px Title;
+  color: #ffdb88;
+  margin: 0 0 7px;
+}
+.vsGrid {
+  margin-top: 15px;
+  display: grid;
+  grid-template-columns: 288px 1fr 288px;
+  gap: 20px;
+}
+.heroPick {
+  padding: 14px;
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 1px #efd6a138;
+  background: radial-gradient(
+    ellipse at 50% 23%,
+    color-mix(in srgb, var(--tone) 24%, transparent),
+    #100c1f 46%
+  );
+}
+.heroPick.current {
+  box-shadow: inset 0 0 0 2px var(--tone);
+}
+.heroPick button {
+  font-size: 21px;
+  width: 100%;
+  padding: 7px;
+}
+.heroPick.current button {
+  color: var(--tone);
+  border-color: currentColor;
+}
+.heroPick img {
+  height: 199px;
+  object-fit: contain;
+  width: 100%;
+  margin-top: 12px;
+  filter: drop-shadow(0 9px 7px #0d081fb0);
+}
+.heroPick h3 {
+  font: 33px Title;
+  color: var(--tone);
+  margin: 0 0 8px;
+}
+.heroPick strong,
+.vsLife span {
+  font: 21px Title;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--tone);
+}
+.rune {
+  display: inline-flex;
+  width: 35px;
+  height: 35px;
+  flex-shrink: 0;
+}
+#duels p {
+  font: 20px/1.27 Text;
+  margin: 10px 0;
+}
+#duels .legend {
+  padding-top: 12px;
+  border-top: 1px solid #ffffff2f;
+  color: #edd8bd;
+  font-size: 18px;
+}
+#duels small {
+  font: 17px/1.15 Text;
+  display: block;
+  color: #ddb380;
+}
+#duels article {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.matchRule {
+  font: 24px Title;
+  color: #ffd78b;
+}
+.pickSide {
+  font: 19px Text;
+  letter-spacing: 1px;
+  color: #f5d090;
+  margin: 4px 0 9px;
+}
+.roster {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  width: 100%;
+  gap: 6px;
+}
+.roster button {
+  padding: 3px 0 6px;
+  font: 16px Text;
+  letter-spacing: -0.35px;
+}
+.roster img {
+  width: 78px;
+  height: 95px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto 4px;
+}
+.venues {
+  display: flex;
+  gap: 10px;
+  margin: 21px 0;
+}
+.venues button {
+  font: 20px Text;
+}
+#duelGo {
+  font-size: 25px;
+  padding: 11px 60px;
+  margin: 0 0 12px;
+}
+#roundUI,
+#timeOut {
+  position: absolute;
+  inset: 0;
+}
+#scoreRow {
+  margin: 19px 28px;
+}
+.vsLife {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 8px 20px 7px 10px;
+  border: 2px solid var(--tone);
+  border-radius: 42px 16px 16px 42px;
+  background: linear-gradient(120deg, #19152cfc, #2d152aed);
+  box-shadow: 0 6px 20px #240e22a3;
+  min-width: 470px;
+}
+.vsLife img {
+  width: 70px;
+  height: 70px;
+  object-fit: contain;
+}
+.vsLife strong {
+  font: 24px Title;
+  color: #ffeac5;
+}
+.vsLife b {
+  color: #86f5ff;
+  letter-spacing: 3px;
+}
+.vsLife:nth-child(2) b {
+  color: #ff9c82;
+}
+.vsLife span {
+  font: 19px Text;
+  justify-content: flex-start;
+}
+.vsLife i {
+  margin-left: auto;
+  font: 39px Title;
+  color: #fff5d1;
+}
+.vsLife em {
+  margin-left: 6px;
+  font: 17px Text;
+  color: #ffe7b7;
+}
+#vsPause,
+#versusKeys {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #160f25e8;
+}
+#vsPause {
+  top: 29px;
+  font-size: 21px;
+}
+#versusKeys {
+  bottom: 16px;
+  border-radius: 12px;
+  color: #fff1ce;
+  font: 20px/1.5 Text;
+  text-align: center;
+  padding: 10px 21px;
+  white-space: nowrap;
+}
+#timeOut {
+  display: grid;
+  place-items: center;
+  background: #150c216e;
+  backdrop-filter: blur(4px);
+}
+#timeOut > div {
+  width: 830px;
+  padding: 38px 44px;
+}
+#timeOut small {
+  font-size: 21px;
+  color: #d6b57e;
+}
+#timeOut h2 {
+  margin: 12px 0;
+}
+#timeOut p {
+  margin: 14px 0 27px;
+  font-size: 22px;
+}
+.heroPick {
+  position: static;
+  height: auto;
+  width: auto;
+}
+.bookContents > .row button {
+  font-size: 20px;
+  padding-inline: 14px;
+}
+#saveNote.savedSlot {
+  color: #9ef1c5;
+}
+#saveNote.savedSlot:before {
+  content: "✓";
+  display: inline-block;
+  border: 2px solid currentColor;
+  margin-right: 12px;
+  border-radius: 50%;
+  width: 29px;
+  height: 29px;
+  line-height: 25px;
+  text-align: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #saveNote.savedSlot:before {
+    animation: sealIn 0.46s ease both;
+  }
+}
+#hud:has(#waymark) #tip {
+  max-width: 670px;
+  white-space: normal;
+  text-align: center;
+}
+#hud:has(#invoke) #objective {
+  max-width: 770px;
+  white-space: normal;
+  text-align: center;
+}

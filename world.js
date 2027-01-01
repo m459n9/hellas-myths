@@ -1380,7 +1380,7 @@ function renderWorld() {
   if (active() && !save.flat && !g.vault?.support)
     orbit += dt * 1.55 * (Number(keys.has("KeyZ")) - Number(keys.has("KeyX")));
   if (save.flat) orbit = 0;
-  const zoomTo = g.vault?.support
+  let zoomTo = g.vault?.support
     ? 1.39
     : (overview
         ? 0.85
@@ -1395,6 +1395,15 @@ function renderWorld() {
               : speaking
                 ? 1.48
                 : 1.12) * save.view;
+  // Fit both fighters in the safe area, even after turning the camera.
+  // Preserve the player's preferred zoom whenever it leaves room for both.
+  if (active() && g.battle && g.foes.length) {
+    const enemy = g.battle.a;
+    const dx = enemy.x - p.x, dz = enemy.y - p.y;
+    const across = Math.abs(dx * Math.cos(orbit) - dz * Math.sin(orbit));
+    const depth = Math.abs(dx * Math.sin(orbit) + dz * Math.cos(orbit));
+    zoomTo = Math.min(zoomTo, 18 / (across + 3.5), 11.4 / (depth + 7));
+  }
   zoom += (zoomTo - zoom) * (1 - Math.exp(-dt * 6));
   view.zoom = zoom;
   view.updateProjectionMatrix();

@@ -110,7 +110,7 @@ const crossing = (() => {
       x: [-6, 1, 10][i],
       y: [1, -3, 3][i] + 3.7 * Math.sin(g.age * (0.78 + 0.13 * i) + 2 * i),
       radius:
-        (save.easy ? 4.6 : save.hard ? 1.6 : 2.35) + Math.min(2, 0.38 * r.miss),
+        (divinity.on("grain") ? 5.8 : save.easy ? 4.6 : save.hard ? 1.6 : 2.35) + Math.min(2, 0.38 * r.miss),
     };
   }
   function tick() {
@@ -141,7 +141,7 @@ const crossing = (() => {
     }
     if (r.type === "deer" && r.led) {
       const d = dist(p, r.deer);
-      if (d > (save.easy ? 12 : save.hard ? 5.6 : 7.2)) {
+      if (d > (divinity.on("hunt") ? 16 : save.easy ? 12 : save.hard ? 5.6 : 7.2)) {
         r.led = false;
         select(r.deer, r.target);
         goal("Лань отстала. Подойдите и позовите её · E");
@@ -152,7 +152,7 @@ const crossing = (() => {
         const v = dir(
           r.deer,
           p,
-          Math.min(d - 2.12, (save.easy ? 6.55 : 5.08) * dt),
+          Math.min(d - 2.12, (divinity.on("hunt") ? 7.4 : save.easy ? 6.55 : 5.08) * dt),
         );
         r.deer.x += v.x;
         r.deer.y += v.y;
@@ -220,7 +220,7 @@ const crossing = (() => {
       }
     } else if (r.type === "deer" && r.led) {
       const d = dist(p, r.deer),
-        max = save.easy ? 12 : save.hard ? 5.6 : 7.2;
+        max = divinity.on("hunt") ? 16 : save.easy ? 12 : save.hard ? 5.6 : 7.2;
       const hue = d > max * 0.72 ? "#ff8f74" : "#f9db88";
       c.setLineDash([7, 9]);
       trace([r.deer, p], hue, 2.5);

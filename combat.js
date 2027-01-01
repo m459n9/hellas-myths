@@ -40,7 +40,9 @@ const combat = (() => {
           "Лестригоны разбили корабли в тесной гавани. Одиссей остался у выхода. Камни летят туда, где окажется судно, если держать курс. Когда появится красный круг, смените направление. Пробел даёт короткий рывок.",
           "Гомер, «Одиссея», X, 80–132",
         ]
-      : advice[g.kind];
+      : g.battle
+        ? [champions.bosses[g.kind][0],champions.bosses[g.kind][3],ch.source]
+        : advice[g.kind];
     if (!a) return false;
     back = "field";
     setState("info");
@@ -195,6 +197,7 @@ const combat = (() => {
     }
   }
   function retryTip() {
+    if (g.battle) return champions.bosses[g.kind][3] + " После уклонения нажмите J заново и удерживайте для серии.";
     if (g.barrage)
       return "Лестригоны целятся с упреждением. Дождитесь кругов и резко смените курс.";
     return (

@@ -102,7 +102,7 @@ function contents() {
  <button id="forksButton" onclick="roads.open();roads.forks()">На перепутье<small>Десять побочных заданий</small></button>
  <button id="stories" onclick="storySelection()">Отдельные сцены<small>Геракл, Лабиринт, полёт, суд и сад</small></button>
  <button id="visit" onclick="launchWalk()">Дороги Эллады<small>Карта и прогулка с Гермесом</small></button></div>
- <div class="row"><button onclick="titleScreen()">‹　Главное меню</button><button id="laurelTrial" onclick="laurels.open(chapters[index]?.era || 0,contents)">Испытания · ${laurels.count()} / 5</button><button id="plan" onclick="itinerary.open()">12 вечеров</button><button class="primary" id="openAlbum" onclick="album.open()">Альбом событий　·　${album.count()}</button></div></div>`;
+ <div class="row"><button onclick="titleScreen()">‹　Главное меню</button><button id="laurelTrial" onclick="laurels.open(chapters[index]?.era || 0,contents)">Испытания · ${laurels.count()} / 5</button><button id="arenaPlay" onclick="arena.open()">Поединки богов</button><button id="plan" onclick="itinerary.open()">12 вечеров</button><button class="primary" id="openAlbum" onclick="album.open()">Альбом событий　·　${album.count()}</button></div></div>`;
 }
 function options() {
   setState("settings");

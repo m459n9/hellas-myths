@@ -308,6 +308,36 @@ const { resolve } = require("node:path");
             tick();
             continue;
           }
+          if (g.battle && b) {
+            const r=g.battle, ranged=["typhon","lightning"].includes(kind);
+            const avoidY=()=>moveTo(pos(p.x,p.y+(p.y>0?-9:9)));
+            if (r.mode==="warn"){
+              if (r.mark.length) {
+                const danger=r.mark.some(m=>(m.band?Math.abs(m.y-p.y):dist(p,m))<m.radius+.55);
+                if(danger){
+                  const choices=[0,1,2,3,4,5,6,7].map(i=>pos(p.x+4.7*Math.cos(i*pi/4),p.y+4.7*Math.sin(i*pi/4)))
+                   .filter(o=>Math.abs(o.x)<19&&Math.abs(o.y)<11)
+                   .sort((a,b)=>Math.abs(a.y)-Math.abs(b.y));
+                  moveTo(choices.find(o=>r.mark.every(m=>(m.band?Math.abs(m.y-o.y):dist(o,m))>=m.radius+.45))||pos(0,0));
+                }else stop();
+              } else if(kind==="duel"){
+                if(!p.cool && dist(p,b)<3.6 && r.left<.18)tap("KeyJ");
+                else if(r.left<.22&&!p.cd){avoidY();tap("Space")}
+                else stop();
+              }else stop();
+              if(r.mark.length&&r.left<.18&&!p.cd&&r.mark.some(m=>(m.band?Math.abs(m.y-p.y):dist(p,m))<m.radius+.2)){
+                avoidY();tap("Space");
+              }
+            }else if (r.mode==="charge")avoidY();
+            else if(!ranged&&dist(p,b)>2.38)moveTo(b);
+            else stop();
+            if(kind==="typhon"&&!p.cd&&g.shots.some(a=>!a.friendly&&dist(a,p)<2.55)){
+               moveTo(pos(p.x>0?-10:10,p.y));tap("Space");
+            }
+            if (r.mode==="open"&&!p.cool&&(ranged||dist(p,b)<3.4))tap("KeyJ");
+            if(active()&&g===stage)tick();
+            continue;
+          }
           if (g.crossing) {
             const r = g.crossing;
             if (r.type === "torch" && r.next < 3) {
@@ -793,7 +823,7 @@ const { resolve } = require("node:path");
     delete report.speech;
     const snapshots = Object.entries(report.pointsSaved);
     delete report.pointsSaved;
-    assert.equal(snapshots.length, 10, snapshots.map((s) => s[0]).join(", "));
+    assert.equal(snapshots.length, 12, snapshots.map((s) => s[0]).join(", "));
     assert.equal(report.hard, !!process.env.HARD);
     if (process.env.CHECKPOINTS) {
       for (const [label, record] of snapshots) {

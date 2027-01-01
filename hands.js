@@ -539,7 +539,8 @@ const hands = (() => {
       };
       slot.x=p.x; slot.y=p.y;
     }
-    write();
+    const ok = write();
+    waymark.queue(g.handwork ? 'Ходы головоломки сохранены' : 'Начало головоломки', ok);
   }
   function act(cmd) {
     if (state !== "hands" || !game) return;

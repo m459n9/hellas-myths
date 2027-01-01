@@ -110,6 +110,7 @@ const journal = (() => {
       setState("journal");
       list();
     });
+    if (note.startsWith("Сохранено")) $("saveNote").classList.add("savedSlot");
     $("saveNote").textContent =
       note ||
       (allow

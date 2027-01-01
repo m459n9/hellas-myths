@@ -90,7 +90,7 @@ const fieldMotion = (() => {
     };
   }
   function update(a, r, travel, dt, size) {
-    const land = a.pilgrim != null, gallery = state === "gallery" && a.showRole;
+    const land = a.pilgrim != null, gallery = (state === "gallery" || state === "arena") && a.showRole;
     if (!(land || gallery || (active() && !a.showRole)) ||
         a.fallen != null || a.bound || a.shieldHit != null || a.float ||
         ["sky", "ghost", "nyx"].includes(r.role) ||

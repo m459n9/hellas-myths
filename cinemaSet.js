@@ -433,6 +433,7 @@ function filmStage(film) {
     day,
     spark,
     lens,
+    root,
     hemi,
     light,
   };

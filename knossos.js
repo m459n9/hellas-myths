@@ -311,7 +311,7 @@ const knossos = (() => {
           g.knot.dials[(i + 1) % 3]++;
           fx("low");
           paint();
-          posSave();
+          posSave(true);
         }),
     );
     paint();
@@ -333,7 +333,7 @@ const knossos = (() => {
         g.thread = [pos(-19.85, 7), pos(p.x, p.y)];
         p.examined = t;
         fx("bell");
-        posSave();
+        posSave(true);
         return;
       }
       if (!g.knot.upper && dist(p, north) < 2.22) return ringPanel();
@@ -438,7 +438,7 @@ const knossos = (() => {
           k.lower = true;
           g.timer = 0;
           fx("win");
-          posSave();
+          posSave(true);
         } else if (g.timer <= 0) {
           if (p.x > -12.76) p.x = -12.8;
           p.roll = 0;
@@ -473,14 +473,14 @@ const knossos = (() => {
         dist(g.actors[0], p) < 5.3
       ) {
         g.thread.push(pos(p.x, p.y));
-        posSave();
+        posSave(true);
         succeed();
         return;
       }
     }
     if (g.kind !== "bull" && g.age >= g.saveAt && !(g.timer > 0)) {
       g.saveAt = g.age + 4;
-      posSave();
+      posSave(true);
     }
   }
   function windup(a) {

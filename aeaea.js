@@ -727,19 +727,14 @@ function aeaea(host, memo, returnHome) {
     hero.a.previewRun = false;
     Object.assign(data, { x: h.x, z: h.z, turn, pitch, zoom });
     saveTime = 0;
-    write();
+    return write();
   }
   function next() {
     data.step++;
     manual = null;
-    pause();
     fx(data.step === 7 ? "win" : "bell");
-    walk();
-    notice(
-      data.step === 7
-        ? "Память сохранена · На мысе появилось весло Эльпенора"
-        : "Контрольная точка · " + names[data.step],
-    );
+    const ok = walk();
+    waymark.road(host, data.step === 7 ? "Ээя · Весло Эльпенора на мысе" : names[data.step], ok);
   }
   function notice(msg) {
     if (!$("walkNote")) return;
@@ -762,7 +757,7 @@ function aeaea(host, memo, returnHome) {
         : tasks[data.step];
   }
   function walk() {
-    pause();
+    const ok = pause();
     mode = "walk";
     choice = null;
     speaker = null;
@@ -774,6 +769,7 @@ function aeaea(host, memo, returnHome) {
     $("walkLeave").onclick = returnHome;
     $("walkAction").onclick = use;
     refresh();
+    return ok;
   }
   function map() {
     pause();

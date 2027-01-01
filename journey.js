@@ -55,7 +55,7 @@ const titleOf = () =>
         chest: "Ларец Девкалиона",
       }[p.id] || names[p.id]);
 const chapterCount = () => journeys[index].length;
-const posSave = () => {
+const posSave = (notify = false, restored = false) => {
   if (standaloneScene) return;
   save.stages[index] = {
     step: beatNo,
@@ -77,12 +77,13 @@ const posSave = () => {
     thread: g.thread.map((v) => pos(v.x, v.y)),
     knot: g.knot ? JSON.parse(JSON.stringify(g.knot)) : undefined,
   };
-  write();
+  const ok = write();
+  if (notify || !ok) waymark.queue(waymark.label(), ok, restored);
 };
-const checkpoint = () => {
+const checkpoint = (restored = false) => {
   if (standaloneScene) return;
   save.index = index;
-  posSave();
+  posSave(true, restored);
 };
 function enter(i, restore = false, standalone = false) {
   standaloneScene = standalone;
@@ -318,6 +319,7 @@ function loadStage(restore = false, savedTurn = null) {
   if (g.memory) g.decor.push(g.memory);
   addWitness();
   crossing.prepare(old.savedLights);
+  divinity.setup();
   eurydice.prepare(old.savedEcho);
   if (g.kind === "plow") fleece.prepare(restore ? old.savedMilestone : null);
   if (
@@ -327,6 +329,7 @@ function loadStage(restore = false, savedTurn = null) {
     !standaloneScene
   )
     labours.resumeMilestone(old.savedMilestone);
+  champions.setup();
   g.entry = pos(p.x, p.y);
   $("number").textContent =
     "Акт " +
@@ -350,7 +353,7 @@ function loadStage(restore = false, savedTurn = null) {
   $("tip").className = "";
   goal(g.stageTitle);
   cameraCenter(p.x, p.y, true);
-  checkpoint();
+  checkpoint(restore);
   renderWorld();
   drawUI();
   if (old.savedRiddle && riddles.begin(old.savedRiddle)) return;
@@ -359,10 +362,7 @@ function loadStage(restore = false, savedTurn = null) {
     return mythTurn(savedTurn);
   }
   if (g.echo?.pass || g.handwork || g.crossing?.next) return ready();
-  if (g.milestone) {
-    tip("Контрольная точка · " + g.milestone.label);
-    return ready();
-  }
+  if (g.milestone) return ready();
   if (g.vault?.support || (g.hind && g.count > 0)) return ready();
   if (restore && g.kind === "maze" && g.knot.tied) return ready();
   let intro = opening();
@@ -767,7 +767,7 @@ function pause() {
     ch.title,
     "<p>" +
       g.stageTitle +
-      '</p><p><kbd>WASD</kbd> ходьба　<kbd>E</kbd> действие　<kbd>J</kbd> удар<br><kbd>Пробел</kbd> рывок　<kbd>Tab</kbd> карта　<kbd>M</kbd> книга</p><small>Z и X поворачивают камеру, C возвращает исходный ракурс. Колесо меняет масштаб. Щелчок действует только вблизи. Игра сохраняется в начале эпизода и на контрольных точках.</small><div class="row"><button onclick="titleScreen()">Главное меню</button><button onclick="library()">Книга</button><button onclick="album.open()">Альбом</button><button onclick="restart()">Повторить эпизод</button><button onclick="easy()" id="easy"></button></div><div class="row"><button class="primary" onclick="resume()">Продолжить</button></div>',
+      '</p><p><kbd>WASD</kbd> ходьба　<kbd>E</kbd> действие　<kbd>J</kbd> удар　<kbd>K</kbd> сила<br><kbd>Пробел</kbd> рывок　<kbd>Tab</kbd> карта　<kbd>M</kbd> книга</p><small>Z и X поворачивают камеру, C возвращает исходный ракурс. Колесо меняет масштаб. Щелчок действует только вблизи. Игра сохраняется в начале эпизода и на контрольных точках.</small><div class="row"><button onclick="titleScreen()">Главное меню</button><button onclick="library()">Книга</button><button onclick="album.open()">Альбом</button><button onclick="restart()">Повторить эпизод</button><button onclick="easy()" id="easy"></button></div><div class="row"><button class="primary" onclick="resume()">Продолжить</button></div>',
     true,
   );
   if (g.kind === "flight")
@@ -815,7 +815,7 @@ function milestone(label, details = {}) {
   if (standaloneScene || !active() || g.lock || p.hp <= 0) return;
   g.milestone = { kind: g.kind, label, ...details };
   checkpoint();
-  tip("Контрольная точка · " + label);
+  if (g.battle) tip("Вторая фаза · " + champions.bosses[g.kind][2]);
 }
 function restart() {
   if (g.milestone && !standaloneScene) {
@@ -1117,7 +1117,7 @@ function closest() {
   let nearby = [...g.actors, ...(g.memory ? [g.memory] : [])].sort(
     (a, b) => dist(p, a) - dist(p, b),
   );
-  return nearby.length && dist(p, nearby[0]) < (nearby[0].id === "discordFruit" ? 2.75 : 2.55) ? nearby[0] : null;
+  return nearby.length && dist(p, nearby[0]) < (divinity.on("gaia") ? 6 : nearby[0].id === "discordFruit" ? 2.75 : 2.55) ? nearby[0] : null;
 }
 function meter() {
   return Math.sin(g.age * (g.kind === "rhythm" ? 3.3 : 2.2));
@@ -1173,7 +1173,7 @@ function track(a) {
   settle(a, g.count === 1 ? "Свежие следы" : "Золотой волосок");
   huntObjective();
   goal(g.stageTitle);
-  posSave();
+  posSave(true);
 }
 function huntObjective() {
   g.stageTitle =
@@ -1256,7 +1256,7 @@ function action(a = closest()) {
   if (a && dist(p, a) <= 2.75 && a === g.memory) return askWitness();
   if (["time", "lid", "rhythm"].includes(g.kind)) {
     if (g.age - g.delay < 0.23) return;
-    if (Math.abs(meter()) < 0.34) {
+    if (Math.abs(meter()) < (divinity.on("mother") || divinity.on("kron") ? .64 : .34)) {
       g.delay = g.age;
       fx("bell");
       if (g.kind === "rhythm") {
@@ -1272,7 +1272,7 @@ function action(a = closest()) {
     return;
   }
   if (g.kind === "stones" || g.kind === "bow") return attack();
-  if (!a || dist(p, a) > 2.75) {
+  if (!a || dist(p, a) > (divinity.on("gaia") ? 6 : 2.75)) {
     const closestTarget = [...g.actors, ...g.foes].sort(
       (a, b) => dist(p, a) - dist(p, b),
     )[0];
@@ -1477,6 +1477,7 @@ function hurt() {
   if (!active() || p.guard || save.easy || g.lock) return;
   g.wounds = (g.wounds || 0) + 1;
   p.hp--;
+  if (g.battle) g.battle.wounded = true;
   p.guard = save.hard ? 0.84 : 1.25;
   p.hit = 0.17;
   shake = Math.max(shake, 0.24);
@@ -1509,25 +1510,24 @@ function hurt() {
 function strike(a, n = 1) {
   if (!g.foes.includes(a) || !active()) return;
   if (g.kind === "bull" && !a.stun) return;
-  if (g.kind === "duel" && !a.stun) {
+  if (g.battle && !(n = champions.damage(n))) return;
+  if (!g.battle && g.kind === "duel" && !a.stun) {
     tip("Дождитесь выпада. Ударьте сбоку, когда противник остановится.");
     return;
   }
-  if (["lightning", "typhon"].includes(g.kind) && a.wind > 0) {
+  if (!g.battle && ["lightning", "typhon"].includes(g.kind) && a.wind > 0) {
     explode(a, "#c3eaff", 5);
     return;
   }
   a.hp -= n;
   if (
-    ["typhon", "lightning"].includes(g.kind) &&
+    g.battle &&
     a.hp > 0 &&
     a.hp <= a.max / 2 &&
     !g.milestone
   )
     milestone(
-      g.kind === "typhon"
-        ? "Вторая фаза боя с Тифоном"
-        : "Вторая фаза боя с Кроном",
+      ({typhon:"Вторая фаза боя с Тифоном",lightning:"Вторая фаза боя с Кроном",monster:"Кет · прибой",duel:"Гектор · щит и копьё"})[g.kind],
       { hp: a.hp },
     );
   a.hit = 0.18;
@@ -1560,6 +1560,17 @@ function attack(pressed = false) {
   if (active() && !g.lock && crossing.strike(pressed)) return;
   if (g.team) return;
   if (g.vault) return;
+  if (pressed && active() && champions.parry()) return;
+  if (g.battle && !save.easy) {
+    // One deliberate press starts a combo. A held key from the previous
+    // opening cannot start the next one or parry on the player's behalf.
+    if (g.battle.mode !== "open") {
+      if (pressed) tip("Дождитесь зелёной подсказки и снова нажмите J.");
+      return;
+    }
+    if (pressed) g.battle.combo = true;
+    if (!g.battle.combo) return;
+  }
   if (g.kind === "dog") {
     if (pressed) tip("Аид запретил оружие. Уклонитесь и удерживайте E.");
     return;
@@ -1641,7 +1652,9 @@ function attack(pressed = false) {
 }
 function fight(dt) {
   if (g.kind === "bull") return knossos.fight(g.foes[0]);
-  for (let a of [...g.foes]) {
+  if (g.battle && g.foes.length) champions.tick();
+  if (!active()) return;
+  for (let a of g.battle ? [] : [...g.foes]) {
     a.cool -= dt;
     a.hit = Math.max(0, (a.hit || 0) - dt);
     let boss = ["duel", "beast", "dog"].includes(g.kind);
@@ -1750,6 +1763,7 @@ function updateGame() {
     return;
   }
   if (eurydice.freeze()) return;
+  divinity.tick();
   let v =
     g.vault?.support || g.grab || g.lab?.grip || g.lab?.pushing
       ? pos(0, 0)
@@ -1771,6 +1785,7 @@ function updateGame() {
       : g.hind && g.count === 2 && dist(p, g.actors[0]) < 7
         ? 2.95
         : 6.65;
+  if (!p.roll && (divinity.on("messenger") || divinity.on("love"))) speed *= 1.78;
   let nx = p.x + v.x * speed * dt,
     ny = p.y + v.y * speed * dt;
   if (g.kind === "siren" && p.x > -12 && p.x < 13 && ny > -9) ny -= dt * 3.6;
@@ -1859,7 +1874,7 @@ function updateGame() {
       }
       if (g.kind === "torch") {
         if (d < 2) return succeed();
-        g.clock += dt;
+        if (!divinity.on("fire")) g.clock += dt;
         if (g.clock > 15) {
           p.x = g.entry.x;
           p.y = g.entry.y;
@@ -1870,8 +1885,8 @@ function updateGame() {
       break;
     case "tree":
     case "sky":
-      if (d < 2.8 && (holding || keys.has("KeyE") || keys.has("Enter"))) {
-        g.progress += dt;
+      if (d < (divinity.on("gaia") ? 6 : 2.8) && (holding || keys.has("KeyE") || keys.has("Enter"))) {
+        g.progress += dt * (divinity.on("athena") || divinity.on("gaia") ? 2.6 : 1);
         if (g.progress >= 1.4) {
           if (g.kind === "tree") {
             worldLife();
@@ -2152,9 +2167,10 @@ function drawUI() {
   }
 
   if (g.biome === "maze") knossos.draw();
+  champions.draw();
   for (let a of g.foes) {
     if (
-      !g.lab &&
+      !g.battle && !g.lab &&
       !g.geryon &&
       g.kind !== "bull" &&
       a.wind > 0 &&
@@ -2166,7 +2182,7 @@ function drawUI() {
       circleAt(a.aim, 2.6, "#ff002c55");
       circleAt(a.aim, 2.6 * (1 - a.wind), "#ff627d88");
     }
-    if (!g.lab && !g.geryon && a.stun > 0) {
+    if (!g.battle && !g.lab && !g.geryon && a.stun > 0) {
       let v = screen(a.x, a.y, a.h + 0.97);
       text("✦ ✦ ✦", v.x, v.y - 36, 26, gold);
       badge(
@@ -2377,6 +2393,7 @@ function drawUI() {
       c.restore();
     }
   }
+  divinity.draw();
   if (active()) crossing.draw();
   eurydice.paint();
   let near = closest();
@@ -2405,7 +2422,8 @@ function drawUI() {
         528,
       );
     } else {
-      box(631, 580, 178, 26, 6, "#f4b751");
+      const width = divinity.on("mother") || divinity.on("kron") ? 335 : 178;
+      box(720-width/2, 580, width, 26, 6, "#f4b751");
       glint(720 + 262 * meter(), 593, 21, white);
       if (g.kind === "rhythm")
         badge("Щиты куретов · " + g.count + " / 4", 720, 532);
@@ -2437,8 +2455,10 @@ function frame(now) {
   last = now;
   t += dt;
   journal.clock();
+  waymark.frame();
   if (prologue.active()) return prologue.tick();
   score.mix();
+  if (state === "arena") return arena.frame();
   if (active()) updateGame();
   if (state === "roads") roads.frame();
   if (["menu", "settings", "contents", "chooser", "quit", "screenings"].includes(state))
@@ -2504,6 +2524,7 @@ addEventListener("keydown", (e) => {
   )
     return;
   unlock();
+  if (state === "arena") return arena.key(e);
   if (state === "gifts") {
     if(e.code==="Escape")resume();
     return;
@@ -2632,6 +2653,7 @@ addEventListener("keydown", (e) => {
     return;
   }
   e.preventDefault();
+  if (e.code === "KeyK") return divinity.use();
   if (e.code === "KeyC") orbit = 0;
   keys.add(e.code);
   if (g.kind === "flight" && setOf("ArrowDown ArrowUp KeyS KeyW", e.code)) {

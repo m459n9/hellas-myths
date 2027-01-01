@@ -80,8 +80,10 @@ function chapterButton(i, label, restore = false) {
 function write() {
   try {
     localStorage.setItem("hellas-journey-2", JSON.stringify(save));
+    return true;
   } catch {
     persistent = false;
+    return false;
   }
 }
 let index,
@@ -166,6 +168,7 @@ function tip(s) {
 }
 function setState(s) {
   state = s;
+  $("overlay").classList.toggle("arenaView",s==="arena");
   $("hud").classList.toggle("airborne", g?.kind === "flight");
   inspectTarget(null);
   $("overlay").classList.toggle("opening", s === "menu");

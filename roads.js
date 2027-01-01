@@ -303,7 +303,7 @@ const roads = (() => {
     const memo = review()[route];
     if (!memo.passed.includes(leg)) memo.passed.push(leg);
     memo.leg = [0, 1, 2].find((i) => !memo.passed.includes(i)) ?? 0;
-    write();
+    const ok = write();
     page(
       "outro",
       level[7],
@@ -311,6 +311,7 @@ const roads = (() => {
       () => (leg === 2 ? quiz() : begin(leg + 1)),
       run.source,
     );
+    waymark.road(host, level[1], ok);
     album.sideScene(0, route * 3 + leg);
   }
   function quiz() {

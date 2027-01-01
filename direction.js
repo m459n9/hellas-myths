@@ -19,6 +19,13 @@ function setShot() {
   scene.focus = actor || p;
 }
 function trackShot() {
+  if (active() && g.battle && g.foes.length) {
+    const enemy = g.battle.a;
+    return cameraCenter(
+      p.x * .54 + enemy.x * .46,
+      p.y * .54 + enemy.y * .46 - .9,
+    );
+  }
   if (g.vault?.support)
     return cameraCenter(g.vault.fruit === 3 ? 0.3 : 1.7, 1.75);
   if (g.hind && g.count === 2 && state === "field") {

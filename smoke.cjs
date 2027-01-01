@@ -370,7 +370,7 @@ const { chromium } = require("playwright"),
             interact(a);
             break;
           }
-          for (let i = 0; i < 520 && active() && stage === g; i++) {
+          for (let i = 0; i < 1350 && active() && stage === g; i++) {
             let a = g.foes[0];
             if (kind === "dog" && !a) {
               interact(g.actors[0]);
