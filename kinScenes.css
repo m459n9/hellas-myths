@@ -1,15 +1,11 @@
 .bookContents .contentsGrid button {
   padding: 13px 28px;
 }
-.contentsGrid #kinScenesButton {
-  grid-column: 1/-1;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: linear-gradient(120deg, #155053, #272039);
+.contentsGrid #filmLibrary {
+  background: linear-gradient(120deg, #6a3629, #382342);
 }
-#kinScenesButton small {
-  margin: 0;
+.contentsGrid #kinScenesButton {
+  background: linear-gradient(120deg, #155053, #272039);
 }
 .ksSheet {
   width: 1382px;

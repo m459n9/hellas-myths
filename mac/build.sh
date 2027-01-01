@@ -47,4 +47,10 @@ ditto -c -k --norsrc --keepParent "$app" dist/Hellas-macOS.zip
 python3 mac/offline.py "$tmp/Hellas-Offline.zip"
 mv "$tmp/Hellas-Offline.zip" dist/
 ditto "$app" dist/Hellas.app
-(cd dist && shasum -a 256 Hellas-*.zip > SHA256SUMS.txt)
+cp Эллада.html dist/Hellas.html
+(
+  cd dist
+  editions=(Hellas-Offline.zip Hellas-macOS.zip Hellas.html)
+  if [[ -f Hellas-Chronicle.mp4 ]]; then editions+=(Hellas-Chronicle.mp4); fi
+  shasum -a 256 "${editions[@]}" > SHA256SUMS.txt
+)

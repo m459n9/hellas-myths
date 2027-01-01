@@ -133,6 +133,7 @@ const { chromium } = require("playwright"),
       stopFilm();
       titleScreen();
       enter(2);
+      prologue.close();
     });
     await p.keyboard.press("ArrowRight");
     await p.waitForTimeout(870);
@@ -155,6 +156,7 @@ const { chromium } = require("playwright"),
     await p.waitForFunction('state==="menu"');
     assert.ok(await p.evaluate(() => {
       enter(2);
+      prologue.close();
       nextLine();
       return scene?.phase === "swallow" && !album.isOpen(dramas.all[2]);
     }));

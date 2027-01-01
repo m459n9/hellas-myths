@@ -20,10 +20,12 @@ const journal = (() => {
     idle += real;
     if (
       standaloneScene ||
+      prologue.flag() || prologue.waiting() ||
       document.hidden ||
       idle > 90 ||
       ![
         "field",
+        "laurels",
         "film",
         "roads",
         "choice",

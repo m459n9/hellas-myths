@@ -201,7 +201,7 @@ const optics = (() => {
       params.px.value.set(1 / w, 1 / h);
     }
     params.mood.value.fromArray(modes[space] || modes.sun);
-    params.focusDepth.value = scene === world ? cinematography.frame.focus : 0;
+    params.focusDepth.value = scene === world ? cinematography.frame.focus : (scene.userData.focus || 0);
     params.lens.value.set(cam.near, cam.far, cam.isPerspectiveCamera ? 1 : 0);
     try {
       renderer.setRenderTarget(source);

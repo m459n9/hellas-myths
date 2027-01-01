@@ -19,8 +19,9 @@ jobs:
         run: |
           npm run build
           mkdir -p dist
+          cp Эллада.html dist/Hellas.html
           revision=$(cat release/revision)
-          for archive in Hellas-macOS.zip Hellas-Offline.zip; do
+          for archive in Hellas-macOS.zip Hellas-Offline.zip Hellas-Chronicle.mp4; do
             curl --retry 3 -fLsS "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$revision/$archive" -o "dist/$archive"
           done
           (cd dist && sha256sum -c ../release/SHA256SUMS.txt)
@@ -36,6 +37,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag \
-            dist/Hellas-macOS.zip dist/Hellas-Offline.zip release/SHA256SUMS.txt \
+            dist/Hellas.html dist/Hellas-macOS.zip dist/Hellas-Offline.zip dist/Hellas-Chronicle.mp4 release/SHA256SUMS.txt \
             --title "Эллада · Нити мифов $GITHUB_REF_NAME" \
-            --notes 'В каждой из двадцати глав появилась иллюстрированная сцена, вопросы к героям и схема «Кто есть кто». В главе III Рея показывает судьбы пятерых детей Крона. Открытые сцены с репликами можно пересмотреть из альбома. В полной книге теперь 143 события. Распакуйте Hellas-Offline.zip и откройте Эллада.html в браузере с WebGL 2. Для macOS 13 и новее доступно приложение Hellas-macOS.zip. Подпись локальная, без нотариального заверения Apple.'
+            --notes 'Скачайте Hellas.html и откройте в Chrome или Яндекс Браузере. Для игры без сети достаточно одного файла. В Hellas-Offline.zip лежат игра, книга и инструкция. Hellas-macOS.zip содержит приложение для macOS 13 и новее с локальной подписью без нотариального заверения Apple.
+
+          В игре 20 глав, 89 этапов, 25 фильмов с историями «За кадром» и пять дополнительных испытаний. Откройте «Книга → Кинозал» для повторного просмотра. Исправлены опоры, вода в помещениях, захват и передача предметов.
+
+          Hellas-Chronicle.mp4 — отдельный фильм на 13 минут 27 секунд. Содержит финал. Для игры скачивать видео не требуется.'

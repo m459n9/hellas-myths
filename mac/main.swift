@@ -117,10 +117,17 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
            enter(i,true);stopFilm();setState("field");
            await sample(g.kind,begin);
         }
-        const c0=performance.now(); enter(2); nextLine();
+        const c0=performance.now(); enter(2); nextLine(); nextLine();
         if(scene?.phase!=="swallow"||scene.num!==0)throw Error("Rhea");
         await sample("Rhea",c0);
         stopFilm();titleScreen();
+        for(const [i,at] of [[0,11.5],[1,6],[2,6.3],[3,15.6],[4,23.4]]){
+          const begin=performance.now();
+          prologue.replay(i);prologue.aim(at);
+          await sample("Act "+(i+1),begin);
+          prologue.close(true);
+        }
+        titleScreen();
         const d0=performance.now();launchWalk();
         await sample("Delphi",d0);
         const a0=performance.now();
@@ -185,10 +192,31 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
           if(index!==12||standaloneScene!=="knossos")return "standalone maze";
           stopFilm();beatNo=1;loadStage();stopFilm();setState("field");action();
           if(!g.knot.tied||g.grilles.length!==3||!geo.labLattice)return "missing labyrinth";
-          stopFilm();titleScreen();enter(2);nextLine();
+          stopFilm();titleScreen();enter(2);nextLine();nextLine();
           if(scene?.phase!=="swallow"||scene.num!==0||!$("plateLayer").innerText.includes("Гестия"))return "missing Cronus";
           t+=1.1;playScene.frame();
           if(renderer.getContext().getError())return "Cronus rendering";
+          stopFilm();titleScreen();save.sound=false;
+          if(overtures.length!==5||reels.length!==25)return "missing films";
+          for(const id of filmOrder){
+            const film=reels[id];
+            prologue.replay(id);
+            prologue.aim(film.shots[2].start+1);
+            if(!scene.act||prologue.status.prev!==2||renderer.getContext().getError())return "film "+film.act;
+            if(id===6){
+              prologue.pause(true);
+              const mark=prologue.status.at;
+              $("witnessOpen").click();
+              for(const b of document.querySelectorAll("[data-voice-index]"))b.click();
+              const answer=[...document.querySelectorAll("[data-inference]")].find(b=>b.textContent===witnesses.stories[id][3]);
+              if(!answer)return "missing Rhea";
+              answer.click();
+              $("wReturn").click();
+              if(!witnesses.solved.has(id)||prologue.status.at!==mark||!prologue.status.paused)return "lost position";
+            }
+            prologue.close(true);
+          }
+          if(state!=="screenings")return "broken cinema";
           return result;
         }catch(e){return String(e)}})()
         """

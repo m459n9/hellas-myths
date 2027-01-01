@@ -1,115 +1,6 @@
 "use strict";
-const acts = [
-  [
-    "cosmos",
-    "gaia",
-    "kron",
-    "zeus",
-    "Кто будет править миром?",
-    "Из Хаоса возникнет мир. Три поколения богов будут делить власть. Начнём с Земли.",
-  ],
-  [
-    "olympus",
-    "fire",
-    "grain",
-    "singer",
-    "Что боги оставили людям?",
-    "Зевс получил небо, Посейдон — море, Аид — царство теней. Теперь Прометей попробует отстоять долю смертных.",
-  ],
-  [
-    "forest",
-    "wing",
-    "lion",
-    "ariadne",
-    "На чью помощь может рассчитывать герой?",
-    "От песен об Орфее перейдём к родам героев. Судьбы Персея и Геракла связаны кровью. На «Арго» сойдутся пути людей из разных сказаний.",
-  ],
-  [
-    "troy",
-    "love",
-    "troyan",
-    "fast",
-    "Как началась война за Трою?",
-    "От Фив перенесёмся к горе Иде. Троянский царевич Парис ещё пасёт стада. Вскоре к нему придут три богини.",
-  ],
-  [
-    "sea",
-    "sailor",
-    "wife",
-    "seaGod",
-    "Можно ли вернуться домой?",
-    "Война окончена. На Итаке ждут вестей об Одиссее. В морях, по которым ему предстоит пройти, властвует Посейдон.",
-  ],
-];
-function drawAct() {
-  const [bgId, first, second, third, question] = acts[ch.era],
-    time = t - scene.start;
-  bg(bgId, 1.09 + 0.026 * Math.sin(time * 0.27), 18 * Math.sin(time * 0.31));
-  let gr = c.createLinearGradient(0, 0, 1440, 220);
-  gr.addColorStop(0, "#100924fa");
-  gr.addColorStop(0.43, "#130b25ef");
-  gr.addColorStop(1, "#14081a2b");
-  c.fillStyle = gr;
-  c.fillRect(0, 0, W, H);
-  const rise = (n) => 1 - Math.pow(1 - clamp((time - n) * 1.45, 0, 1), 3);
-  c.save();
-  const mid = 1050,
-    cy = 288;
-  for (let rad of [225, 240, 246]) {
-    c.beginPath();
-    c.arc(mid, cy, rad, 0, pi * 2);
-    c.strokeStyle = "#efca8077";
-    c.lineWidth = 2;
-    c.stroke();
-  }
-  for (let j = 0; j < 32; j++) {
-    const a = (j * pi) / 16 + time * 0.04;
-    glint(
-      mid + Math.cos(a) * 232,
-      cy + Math.sin(a) * 232,
-      j % 4 === 0 ? 7 : 3,
-      gold,
-    );
-  }
-  portraits.tableau([
-    [third, 1241, 494, 281, -0.58, rise(0.12)],
-    [second, 873, 498, 308, 0.55, rise(0.25)],
-    [first, 1056, 509, 389, 0.21, rise(0)],
-  ]);
-  c.restore();
-  mote();
-  c.save();
-  c.textAlign = "left";
-  c.textBaseline = "middle";
-  c.font = "24px Title";
-  c.fillStyle = gold;
-  c.fillText("АКТ  " + roman(ch.era) + "    /    V", 108, 140);
-  c.font = "67px Title";
-  c.fillStyle = white;
-  c.fillText(eras[ch.era], 105, 228, 650);
-  c.font = "23px Text";
-  c.fillStyle = "#ffe2aa";
-  c.fillText(question, 108, 307, 650);
-  const list = chapters.filter((x) => x.era === ch.era);
-  list.forEach((a, j) => {
-    let x = 122 + j * 124,
-      y = 416;
-    if (j) path([pos(x - 105, y), pos(x - 17, y)], "#d5ac69", 2);
-    dot(x, y, 23, j === 0 ? gold : "#180e26", gold, 2);
-    text(
-      roman(chapters.indexOf(a)),
-      x,
-      y + 1,
-      19,
-      j === 0 ? dark : white,
-      "Title",
-    );
-  });
-  c.restore();
-}
 function opening() {
-  const act = index === 0 || chapters[index - 1].era !== ch.era;
-  return [beatNo === 0 && act ? "@act" : "", step.before]
+  return [beatNo === 0 && !standaloneScene && g.cinema !== -1 ? "@act" : "", step.before]
     .filter(Boolean)
     .join("|");
 }
@@ -183,7 +74,7 @@ function dressStage() {
     12.4: ["islet"],
     "13.0": ["crossroads"],
     13.2: ["old", "hero"],
-    "14.0": ["apple"],
+    "14.0": ["discordFruit"],
     15.1: ["cosmosShield"],
     16.2: ["bolt"],
     "17.0": ["islet"],
@@ -220,7 +111,7 @@ function dressStage() {
       hollow: 2.55,
       fetters: 1.8,
       flower: 2,
-      apple: 2.25,
+      discordFruit: 2.25,
       spring: 1.2,
       targetRing: 0.55,
     };
@@ -262,7 +153,45 @@ function dressStage() {
   }
   if (instance === "2.3")
     g.decor.push({ ...pointAt(13.16, -7.19, "creteBundle"), scale: 1.03 });
+  // Only solid set pieces use a footprint. Clues can still be reached from
+  // every side without standing inside their supports.
+  g.props = [];
+  function solid(x, y, w, d, yaw = 0) {
+    g.props.push({ x, y, w, d, cos: Math.cos(yaw), sin: Math.sin(yaw) });
+  }
+  if (instance === "5.0") {
+    // Use the same portions as in the last close-up in Mecone.
+    const [fat, meat] = g.actors;
+    solid(meat.x, meat.y, 1.02, 1.02);
+    solid(fat.x - 0.47, fat.y, 1.02, 1.02);
+    Object.assign(meat, { id: "meconeCuts", scale: 1.86, lift: 1.22 });
+    Object.assign(fat, { scale: 0.73, lift: 1.11 });
+    g.decor.push(
+      pointAt(meat.x, meat.y, "altar"),
+      pointAt(fat.x - 0.47, fat.y, "altar"),
+      { ...pointAt(fat.x - 1, fat.y, "meconeBones"), lift: 1.18, scale: 1.44 },
+    );
+  }
+  if (instance === "9.0") {
+    solid(10.7, 8.15, 1.40, 0.87, -0.27);
+    g.actors.push({
+      ...pointAt(10.7, 8.15, "bronzeCoffer", 1.95),
+      label: "Ларец Данаи", angle: -0.27, scale: 0.86,
+    });
+  }
+  if (instance === "14.0") {
+    const apple = g.actors[0];
+    solid(apple.x, apple.y, 1.99, .65);
+    Object.assign(apple, { lift: 1.28, scale: 1.16 });
+    g.decor.push({ ...pointAt(apple.x, apple.y, "feastSlab"), scale: 0.64 });
+    for (const side of [-1, 1])
+      g.decor.push({
+        ...pointAt(apple.x + side * 1.09, apple.y, "goldenKylix"),
+        scale: 0.78, lift: 0.93, angle: 0.32 * side,
+      });
+  }
   if (instance === "19.0") {
+    solid(13, -6.8, 1.39, .58);
     g.decor.push(
       pointAt(13, -6.8, "oracleLoom"),
       pointAt(9.1, -5.7, "oilLamp"),
@@ -372,6 +301,7 @@ const objectNotes = {
   19.3: "Один из столбов ложа — живое дерево. Об этом знают только близкие Пенелопе люди.",
 };
 function describe(a) {
+  if (a.id === "bronzeCoffer") return "Персей помнит рассказ матери о буре. Послушайте его или идите к Афине.";
   if (insertScenes[g.kind]) return legendHint(a);
   if (a === g.memory)
     return a.isEcho

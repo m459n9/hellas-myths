@@ -1197,6 +1197,21 @@ function wall(x, y, w, h, z = 1.14) {
     }
   }
 }
+// Signed distance in the prop's local axes. Old saves may start inside a
+// newly solid prop, so always allow steps which reduce penetration.
+function clearOfProps(x, y) {
+  for (const b of g.props || []) {
+    const gap = (mx, my) => {
+      const dx = mx - b.x, dy = my - b.y;
+      const u = Math.abs(dx*b.cos - dy*b.sin) - b.w;
+      const v = Math.abs(dx*b.sin + dy*b.cos) - b.d;
+      return Math.min(Math.max(u,v),0) + Math.hypot(Math.max(u,0),Math.max(v,0));
+    };
+    const next = gap(x, y);
+    if (next < .36 && next <= gap(p.x, p.y)) return false;
+  }
+  return true;
+}
 function clearance(x, y) {
   return (
     (!g.lab || labours.pass(x, y)) &&
@@ -1242,6 +1257,14 @@ function display(a) {
     if (body || wild) {
       obj = (body || wild).base;
       layer.add(obj);
+    } else if (id === "scroll") {
+      obj = new T.Group();
+      layer.add(obj);
+      const base = prop("altar", 0, 0, .61, 0, 0, obj);
+      base.position.y = -.01;
+      const papyrus = prop(id, 0, 0, .94, 0, 0, obj);
+      papyrus.position.set(0, .61, .18);
+      papyrus.rotation.x = -.32;
     } else if (geo[id])
       obj = prop(
         id === "ship" && index === 12 ? "blackSail" : id,
@@ -1290,10 +1313,6 @@ function display(a) {
       obj.scale.setScalar(dim * 0.82);
       obj.scale.y *= 1 + 0.17 * Math.sin(wave);
       if (id === "mist") obj.position.y += 0.24 * Math.sin(wave * 0.62);
-    }
-    if (id === "scroll") {
-      obj.position.y += 0.37 + 0.095 * Math.sin(t * 2.5);
-      obj.rotation.y = orbit + 0.205 * Math.sin(t * 1.55);
     }
     if (id === "ship") {
       obj.position.y += 0.07 * Math.sin(t * 3) - 0.19;

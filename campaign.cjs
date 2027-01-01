@@ -49,6 +49,7 @@ const { resolve } = require("node:path");
         errors = [],
         deaths = 0,
         actCount = 0,
+        moviesSeen = 0,
         meters = 0;
       const speech = [],
         pointsSaved = {};
@@ -126,7 +127,21 @@ const { resolve } = require("node:path");
             movie.dispatchEvent(new Event("ended"));
             continue;
           }
-          if (scene.act) actCount++;
+          if (scene.act) {
+            const film = prologue.status.film;
+            assertAt(prologue.status.id === filmOrder[moviesSeen] && film.chapter === index, "Film out of sequence");
+            moviesSeen++;
+            if(!film.bridge){
+              assertAt(film.act === actCount, "Act out of sequence");
+              actCount++;
+            }
+            for (let j = 1; j < film.shots.length; j++) {
+              tap("ArrowRight");
+              assertAt(scene.line.text === film.shots[j].text, "Lost prologue cue");
+            }
+            tap("ArrowRight");
+            continue;
+          }
           let who = $("who").textContent,
             msg = $("speech").textContent;
           if (
@@ -582,7 +597,7 @@ const { resolve } = require("node:path");
               dist(g.lastDrop, p) > 2.65
             )
               tap("KeyJ");
-            if (dist(a, p) > 1.27) moveTo(a);
+            if (g.props.length ? closest() !== a : dist(a, p) > 1.27) moveTo(a);
             else {
               stop();
               if (kind === "bow") {
@@ -714,6 +729,7 @@ const { resolve } = require("node:path");
         stages,
         lines,
         actCount,
+        moviesSeen,
         deaths,
         meters: Math.round(meters),
         state: finalState,
@@ -806,6 +822,7 @@ const { resolve } = require("node:path");
     assert.equal(report.midCount, 20);
     assert.equal(report.completed, 20);
     assert.equal(report.actCount, 5);
+    assert.equal(report.moviesSeen, 25);
     assert.equal(report.state, "finish");
   } finally {
     await browser.close();

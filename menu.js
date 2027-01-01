@@ -36,7 +36,10 @@ function startBook() {
   if (inHellas()) return roads.wander();
   if (!hasJourney()) return chooseJourney();
   if (!save.stages[save.index] && save.done.includes(save.index)) {
-    if (save.index === 19) return ending();
+    if (save.index === 19) {
+      if (Number.isFinite(save.codaAt)) return tell("@coda", ending);
+      return ending();
+    }
     return enter(save.index + 1, true);
   }
   enter(save.index, true);
@@ -68,6 +71,7 @@ function beginMode(which, reset = false) {
     delete save.explore;
     return launchWalk();
   }
+  delete save.codaAt;
   Object.assign(save, {
     index: 0,
     stages: {},
@@ -87,7 +91,8 @@ function contents() {
   $("overlay").innerHTML =
     `<div class="bookContents"><div class="cap">Книга Эллады</div><h2>Оглавление</h2>
  <div class="contentsGrid">
- <button id="kinScenesButton" onclick="kinScenes.open(index)">Кто есть кто <small>20 схем по главам　·　Узнай героя по поступку　›</small></button>
+ <button id="filmLibrary" onclick="prologue.library()">Кинозал<small>Фильмы всех глав и финал　›</small></button>
+ <button id="kinScenesButton" onclick="kinScenes.open(index)">Кто есть кто <small>Узнай героя по поступку　·　20 схем　›</small></button>
  <button onclick="library(0,index)" id="allChapters">Главы и родословная<small>Тексты, персонажи и источники</small></button>
  <button onclick="roads.open();roads.atlas()" id="allMyths">Атлас преданий<small>Поиск по героям и местам</small></button>
  <button id="galleryButton" onclick="portraits.open()">Герои Эллады<small>Рассмотри фигуры в движении</small></button>
@@ -96,7 +101,7 @@ function contents() {
  <button id="forksButton" onclick="roads.open();roads.forks()">На перепутье<small>Десять побочных заданий</small></button>
  <button id="stories" onclick="storySelection()">Отдельные сцены<small>Геракл, Лабиринт, полёт, суд и сад</small></button>
  <button id="visit" onclick="launchWalk()">Дороги Эллады<small>Карта и прогулка с Гермесом</small></button></div>
- <div class="row"><button onclick="titleScreen()">‹　Главное меню</button><button id="plan" onclick="itinerary.open()">12 вечеров</button><button class="primary" id="openAlbum" onclick="album.open()">Альбом событий　·　${album.count()}</button></div></div>`;
+ <div class="row"><button onclick="titleScreen()">‹　Главное меню</button><button id="laurelTrial" onclick="laurels.open(chapters[index]?.era || 0,contents)">Испытания · ${laurels.count()} / 5</button><button id="plan" onclick="itinerary.open()">12 вечеров</button><button class="primary" id="openAlbum" onclick="album.open()">Альбом событий　·　${album.count()}</button></div></div>`;
 }
 function options() {
   setState("settings");

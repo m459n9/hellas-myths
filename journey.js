@@ -59,6 +59,7 @@ const posSave = () => {
   if (standaloneScene) return;
   save.stages[index] = {
     step: beatNo,
+    cinema: g.cinema,
     milestone: g.milestone,
     vault: vault.snapshot(),
     hunt: g.hind
@@ -103,9 +104,10 @@ function enter(i, restore = false, standalone = false) {
               : prev?.step || 0;
   if (!journeys[i][beatNo]) beatNo = 0;
   let loc = prev ? [prev.x, prev.y] : journeys[i][beatNo].start;
-  p = { x: loc[0], y: loc[1], hp: prev?.hp || 5 };
+  p = { x: loc[0], y: loc[1], hp: prev?.hp || maxHearts() };
   g = {
     savedRiddle: prev?.riddle,
+    cinema: prev?.cinema,
     savedMilestone: prev?.milestone,
     savedVault: prev?.vault,
     savedHunt: prev?.hunt,
@@ -141,6 +143,7 @@ function loadStage(restore = false, savedTurn = null) {
   if (id === "ship") p.h = 3.6;
   g = {
     kind: step.kind,
+    cinema: restore ? old.cinema : undefined,
     bg: ch.bg,
     actors: [],
     foes: [],
@@ -271,8 +274,7 @@ function loadStage(restore = false, savedTurn = null) {
     insertScenes[g.kind] || save.lore.includes(index)
       ? null
       : {
-          ...pointAt(x > 0 ? -5 : 5, y > 0 ? -8 : 8, "scroll", 1.25),
-          float: true,
+          ...pointAt(x > 0 ? -5 : 5, y > 0 ? -8 : 8, "scroll", 1.9),
           label: "Предание",
         };
   dressStage();
@@ -465,12 +467,16 @@ function chapterEnd() {
   if (!save.lore.includes(index)) save.lore.push(index);
   delete save.stages[index];
   write();
-  tell(index === 19 ? "@recall" : "@recall|n " + bridges[index], () =>
-    index === 19 ? ending() : enter(index + 1),
-  );
+  if (index === 19) {
+    save.codaAt = 0;
+    write();
+    return tell("@recall", () => tell("@coda", ending));
+  }
+  tell("@recall", () => enter(index + 1));
 }
 function ending() {
   setState("finish");
+  delete save.codaAt;
   save.ending = true;
   write();
   panel(
@@ -490,6 +496,7 @@ function ending() {
   );
 }
 function stopFilm() {
+  prologue.unmount();
   playScene.clear();
   album.hide();
   speechStop();
@@ -509,6 +516,7 @@ function tell(spec, done = () => setState("field")) {
   nextLine();
 }
 function nextLine(skip = false) {
+  if (prologue.active()) return prologue.close(skip);
   album.hide();
   $("roadExtra")?.remove();
   $("chapterVoices")?.remove();
@@ -528,12 +536,13 @@ function nextLine(skip = false) {
     return;
   }
   let tag = queue.shift(),
-    act = tag === "@act",
     recap = tag === "@recall",
-    full = act || recap || tag.startsWith("*") || g?.kind === "flight";
+    full = recap || tag.startsWith("*") || g?.kind === "flight";
   if (tag === "@film") spoken = [];
   else spoken.push(tag);
   $("previous").hidden = spoken.length < 2;
+  if (tag === "@act") return prologue.chapter();
+  if (tag === "@coda") return prologue.open(24);
   if (tag.startsWith("~")) return playScene.show(tag);
   playScene.clear();
   $("slate").hidden = full || tag === "@film";
@@ -549,7 +558,6 @@ function nextLine(skip = false) {
   const painted = tag.startsWith("@paint ");
   if (painted) tag = tag.slice(7);
   if (recap) tag = "n " + threads[index][1];
-  else if (act) tag = "n " + acts[ch.era][5];
   else if (tag.startsWith("*")) tag = tag.slice(1);
   $("film").className = full ? "" : "compact";
   $("auto").textContent = "Авто";
@@ -576,7 +584,7 @@ function nextLine(skip = false) {
       : { id: tag.split(" ")[0], text: tag.slice(tag.indexOf(" ") + 1) };
   if (painted) return album.display(line);
   if (recap) line = threadLine(index);
-  scene = { which, i, line, start: t, full, act, recap };
+  scene = { which, i, line, start: t, full, recap };
   if (recap) {
     const pathId = paths.findIndex((r) => r.chapter === index + 1);
     if (pathId !== -1) {
@@ -614,6 +622,19 @@ function nextLine(skip = false) {
       });
     };
     menu.append(kin);
+    const trial = document.createElement("button");
+    trial.id = "recapTrial";
+    trial.textContent = (laurels.won(ch.era) ? "✓ " : "") + "Испытание";
+    trial.onclick = (event) => {
+      event.stopPropagation();
+      speechStop();
+      laurels.open(ch.era, () => {
+        trial.textContent = (laurels.won(ch.era) ? "✓ " : "") + "Испытание";
+        setState("film");
+        scene.start = t;
+      });
+    };
+    menu.append(trial);
     $("film").append(menu);
     const toggle = document.createElement("button");
     toggle.id = "quizToggle";
@@ -638,8 +659,7 @@ function nextLine(skip = false) {
     $("next").textContent = index === 19 ? "К финалу ›" : "Дальше ›";
   }
   setShot();
-  if (act) $("next").textContent = "К главе " + roman(index) + " ›";
-  $("who").textContent = act ? "Пролог" : lineName(line);
+  $("who").textContent = lineName(line);
   $("caption").textContent =
     "Глава " +
     roman(index) +
@@ -657,8 +677,6 @@ function nextLine(skip = false) {
           insertScenes[g.kind].source
         : recap
           ? threads[index][2]
-          : act
-            ? "Эллада · Нити мифов"
             : line.quote
               ? "Цитата · " + ch.source
               : line.id === "n"
@@ -688,6 +706,7 @@ movie.onended = () => {
   if (scene?.movie) nextLine();
 };
 $("film").onclick = (e) => {
+  if (prologue.active()) return prologue.click(e);
   if (e.target.closest("#plateInfo, #plateNote, #dramaQuestions")) return;
   if (
     scene?.inset &&
@@ -771,7 +790,11 @@ function pause() {
     saveButton.textContent = "Сохранения";
     saveButton.id = "slots";
     saveButton.onclick = journal.open;
-    document.querySelector(".panel .row:last-child").prepend(saveButton);
+    const gifts = document.createElement("button");
+    gifts.id="giftButton";
+    gifts.textContent="Дары · "+laurels.count()+" / 5";
+    gifts.onclick=laurels.giftRoom;
+    document.querySelector(".panel .row:last-child").prepend(saveButton, gifts);
   }
   easy(false);
 }
@@ -787,18 +810,18 @@ function restart() {
     return enter(index, true);
   }
   if (g.hind) {
-    p.hp = 5;
+    p.hp = maxHearts();
     return loadStage(false);
   }
   if (g.biome === "maze" && !standaloneScene) {
-    save.stages[index].hp = 5;
+    save.stages[index].hp = maxHearts();
     return enter(index, true);
   }
   if (g.biome === "maze" && standaloneScene) {
     g.thread = g.savedThread.slice();
     g.knot = JSON.parse(g.savedKnot);
   }
-  p.hp = 5;
+  p.hp = maxHearts();
   p.x = g.entry.x;
   p.y = g.entry.y;
   loadStage(true);
@@ -1081,7 +1104,7 @@ function closest() {
   let nearby = [...g.actors, ...(g.memory ? [g.memory] : [])].sort(
     (a, b) => dist(p, a) - dist(p, b),
   );
-  return nearby.length && dist(p, nearby[0]) < 2.55 ? nearby[0] : null;
+  return nearby.length && dist(p, nearby[0]) < (nearby[0].id === "discordFruit" ? 2.75 : 2.55) ? nearby[0] : null;
 }
 function meter() {
   return Math.sin(g.age * (g.kind === "rhythm" ? 3.3 : 2.2));
@@ -1247,6 +1270,17 @@ function action(a = closest()) {
   }
   castGesture(p, a);
   if (avatars.get(a)?.body) castGesture(a, p);
+  if (a.id === "bronzeCoffer") {
+    keys.clear();
+    tell(
+      "wing Мать говорила, я проспал всю бурю. А она просила море уснуть вместе со мной.|wing Тогда она меня спасла. Теперь моя очередь.",
+      () => {
+        settle(a, "Рассказ Данаи");
+        setState("field");
+      },
+    );
+    return;
+  }
   if (g.kind === "council" || g.kind === "orchard") return converse(a);
   if (
     [
@@ -1660,13 +1694,11 @@ function navigate() {
 function dash() {
   if (g.vault?.support) return;
   if (g.kind === "flight" || g.grab || g.lab?.grip || g.lab?.pushing) return;
-  if (p.cd > 0 || !active() || g.lock) return;
+  if (!active() || g.lock || (p.cd > 0 && !laurels.extraStep())) return;
   let v = navigate();
   if (!active()) return;
   p.boost = v.x || v.y ? v : p.heading;
-  p.roll = 0.19;
-  p.cd = 1.1;
-  p.guard = Math.max(save.hard ? 0.34 : 0.42, p.guard);
+  laurels.step(p);
   fx("dash");
 }
 function updateGame() {
@@ -1675,7 +1707,7 @@ function updateGame() {
   g.age += dt;
   for (let k of ["roll", "swing", "guard", "cool", "hit", "cd"])
     p[k] = Math.max(0, p[k] - dt);
-  $("charge").style.width = 100 - (p.cd / 1.1) * 100 + "%";
+  $("charge").style.width = (laurels.extraStep() ? 100 : 100 - (p.cd / (p.recovery || 1.1)) * 100) + "%";
   if (g.lock) {
     if (g.effect && (g.progress += dt) > 0.95) {
       if (g.kind === "conjure") terrain("birth");
@@ -1714,8 +1746,8 @@ function updateGame() {
       nx += d.x;
       ny += d.y;
     }
-  if (clearance(nx, p.y)) p.x = nx;
-  if (clearance(p.x, ny)) p.y = ny;
+  if (clearance(nx, p.y) && clearOfProps(nx, p.y)) p.x = nx;
+  if (clearance(p.x, ny) && clearOfProps(p.x, ny)) p.y = ny;
   if (p.roll) explode(p, "#9cffff", 1);
   if (held || keys.has("KeyJ") || keys.has("KeyF")) attack();
   if (before !== g || !active()) return;
@@ -2171,6 +2203,29 @@ function drawUI() {
   if (!g.sea) mote();
   ambience();
   stageFX();
+  laurels.drawGift();
+  if (p.wingTime !== undefined && t - p.wingTime < 0.49) {
+    const q = (t - p.wingTime) / 0.49, v = screen(p.x, p.y, 1.15);
+    c.save();
+    c.globalAlpha = Math.sin(q * pi);
+    c.translate(v.x,v.y);
+    c.shadowColor = "#ff9824";
+    c.shadowBlur = 11;
+    for (let side of [-1,1]) for (let j=0;j<7;j++) {
+      c.save();
+      c.scale(side,1);
+      c.rotate(-.88 + j*.184 - .22*Math.sin(q*pi));
+      c.fillStyle = j%2 ? "#ffd269" : "#fff7c6";
+      c.beginPath();
+      c.moveTo(14,2);
+      const w=(68+q*58)*(1-j*.073);
+      c.quadraticCurveTo(.48*w,-13,w,-8-14*q);
+      c.quadraticCurveTo(w*.6,11,14,2);
+      c.fill();
+      c.restore();
+    }
+    c.restore();
+  }
   for (const a of [...g.decor, ...g.friends])
     if (a.response && t - a.response.at < 2.6) {
       const q = t - a.response.at,
@@ -2350,10 +2405,11 @@ function frame(now) {
   last = now;
   t += dt;
   journal.clock();
+  if (prologue.active()) return prologue.tick();
   score.mix();
   if (active()) updateGame();
   if (state === "roads") roads.frame();
-  if (["menu", "settings", "contents", "chooser", "quit"].includes(state))
+  if (["menu", "settings", "contents", "chooser", "quit", "screenings"].includes(state))
     drawTitle();
   if (state === "gallery" || (state === "film" && !scene?.plate))
     portraits.render();
@@ -2416,7 +2472,16 @@ addEventListener("keydown", (e) => {
   )
     return;
   unlock();
+  if (state === "gifts") {
+    if(e.code==="Escape")resume();
+    return;
+  }
+  if (state === "laurels") {
+    if (e.code === "Escape") laurels.close();
+    return;
+  }
   if (
+    prologue.key(e) ||
     playScene.key(e) ||
     kleos.keyboard(e) ||
     folio.key(e) ||

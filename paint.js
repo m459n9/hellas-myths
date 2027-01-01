@@ -134,7 +134,7 @@ function mote() {
 // Each shot has a fixed cast. Positions and gestures follow the time within that line.
 function cinema() {
   if (scene.recap) return drawRecall();
-  if (scene.act) return drawAct();
+  if (scene.act) return prologue.tick();
   if (g.kind === "orchard" && scene.line.id === "laertes") return reunion();
   if (g.kind === "flight") return flightStory();
   if (g.kind === "council") return trialStory();

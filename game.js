@@ -175,7 +175,7 @@ function setState(s) {
   $("overlay").hidden = ["field", "trial", "film"].includes(s);
   $("film").hidden = s !== "film";
 }
-const maxHearts = () => (save.hard ? 3 : 5);
+const maxHearts = () => (save.hard ? 3 : laurels.count() >= 3 ? 6 : 5);
 function hpbar() {
   $("hearts").innerHTML = Array.from(
     { length: maxHearts() },

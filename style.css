@@ -4290,3 +4290,76 @@ summary,
 #film.drama #plateLayer .plateArt {animation:none}
 #film.drama #script {animation:none}
 #film.drama .tools {z-index:5}
+/* Screenings use the regular world and lettering canvases. */
+#film.filmShow {background:transparent}
+.filmShow>:not(.reelTools){display:none!important}
+.reelHead,.reelBar {position:absolute;display:flex;align-items:center;gap:12px;inset-inline:0;height:54px;padding:0 32px;background:#090714eb;transition:opacity .26s}
+.reelHead{top:0}
+.reelBar{bottom:0}
+.reelHead strong{margin-right:auto;font:23px Title;color:#ffdc96}
+.reelTools button{padding:6px 19px;font:18px Text;border-radius:9px;border:1px solid #997456;background:#1c152e;box-shadow:none}
+.reelTools button[aria-pressed=false]{background:transparent;color:#c4bccc;border-color:#433950}
+.reelTools button[aria-pressed=true]{background:#3a263d;color:#ffdf97}
+.reelTools button:hover,.reelTools button:focus-visible{background:#643149;color:white}
+#reelPause{min-width:154px}
+#reelTime{min-width:0;height:26px;cursor:pointer;flex:1;accent-color:#ffce75}
+#reelClock{min-width:123px;text-align:center;font:19px Text;color:#fff1d3}
+.idleShow .reelHead,.idleShow .reelBar{opacity:0}
+.idleShow .reelHead:hover,.idleShow .reelBar:hover{opacity:1}
+#reelNote{position:absolute;top:94px;left:66px;width:530px;max-height:520px;overflow:auto;padding:32px 36px;border:2px solid #ca985c;background:linear-gradient(123deg,#261736f9,#0a081dec);box-shadow:0 14px 42px #06041a92;border-radius:21px;cursor:auto;text-align:left}
+#reelNote h3{margin:10px 0;font:38px Title;color:#ffe2a6}
+#reelNote p{font:22px/1.32 Text; margin:12px 0}
+#reelNote small{display:block;font:18px/1.3 Text;color:#c6bfd9}
+#reelNote .leadIn{border-top:1px solid #6d5265;color:#ffd694;padding-top:14px;font-size:20px;margin-bottom:2px}
+.screenings{text-align:center;padding:40px 0;background:radial-gradient(ellipse,#1f152d 22%,transparent 74%)}
+.screenings h2{font:63px Title;margin:8px 0 32px;color:#ffe4a8}
+.screenings p{font:22px Text;color:#efe6db;margin:25px 0}
+.program{display:flex;gap:18px;justify-content:center}
+.program button{position:relative;flex:0 0 245px;height:352px;border-radius:15px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;color:#ffdda1;padding:20px 17px 24px;background-size:cover;background-position:50% 50%;border:2px solid #a47953;overflow:hidden;text-align:left}
+.program button:hover,.program button:focus-visible{transform:translateY(-8px);border-color:#ffdb89;box-shadow:0 12px 50px #f79f4738}
+.program small{position:absolute;left:12px;top:11px;font:18px Title;color:#ffe6af;background:#130d25dc;border-radius:8px;padding:6px 14px}
+.program b{font:31px/1.08 Title;white-space:normal;text-wrap:balance}
+.program span{margin-top:12px;color:#fff4e2;font:17px Text}
+
+
+.screenings{padding:16px 0}
+.screenings h2{margin:4px 0 12px}
+.filmPages{display:flex;gap:10px;justify-content:center;margin-bottom:22px}
+.filmPages button{font:19px Title;padding:8px 25px;background:#120c20cc}
+.filmPages button[aria-pressed=true]{background:#efd198;color:#301727}
+.program button{height:315px}
+.program b{font-size:28px}
+.program span{font-size:16px;text-wrap:balance}
+.screenings p{margin:17px 0 16px}
+#chapterVoices button{font-size:17px;padding-inline:9px}
+#recapTrial,#laurelTrial{color:var(--gold)}
+#laurelTrial{font-size:22px}
+#reelNote{width:615px;max-height:595px}
+#reelNote summary{color:#ffdc8e;cursor:pointer;font:20px Title}
+#reelNote details p{font-size:19px;color:#f6d8b2}
+
+/* Marginal stories use a still from the film, on a separate page. */
+.reelHead strong{font-size:21px;white-space:nowrap}
+.reelHead button{padding-inline:14px;white-space:nowrap}
+#witnessOpen{color:#ffd995;border-color:#cd965a}
+.witnessOpen>.reelHead,.witnessOpen>.reelBar,.witnessOpen>#reelNote{display:none}
+.witnessPanel{position:absolute;inset:0;z-index:4;background:radial-gradient(ellipse at 22% 0%,#45253d,#1b1229 56%,#100e20);cursor:auto;color:#fff1dc;font:24px/1.34 Text;text-align:left}
+.witnessPanel header{height:95px;border-bottom:1px solid #94654e;margin:0 55px;display:flex;gap:40px;align-items:center;font:22px Title;color:#ffd994}
+.witnessPanel header span{margin-left:auto}
+.wLeaf{position:absolute;left:55px;top:115px;width:708px}
+.wStill{position:relative;height:400px;border:2px solid #c49159;border-radius:15px 15px 0 0;overflow:hidden}
+.wQuote{background:#110f209c;border:1px solid #835744;border-top:0;border-radius:0 0 15px 15px;padding:17px 26px 18px;min-height:155px;font:23px/1.27 Text}
+.wQuote b{display:block;font:25px Title;color:#ffda92;margin-bottom:7px}
+.wNotes{position:absolute;right:55px;top:129px;width:568px}
+.wNotes .cap{font:18px Text;letter-spacing:3px;color:#e8b884;text-align:left;margin:0}
+.wNotes h2{font:37px/1.13 Title;margin:14px 0 23px;color:#fff2db;text-align:left}
+.wTabs{display:flex;gap:12px;padding-bottom:21px;border-bottom:1px solid #754d50}
+.wTabs button{flex:1;font:21px/1.16 Title;min-height:56px}
+.wTabs button[aria-pressed=true],#wReturn{background:#ffda9b;color:#21182e}
+.wOptions{margin-top:20px;display:grid;gap:12px}
+.wOptions button,#wReturn{font:22px/1.18 Text;text-align:left;min-height:54px;padding:10px 19px}
+.wOptions button:disabled{opacity:.5;text-decoration:line-through}
+.wResult p{font:23px/1.28 Text;margin:15px 0}
+.wResult .wHint{font-size:21px;color:#d0bdd1}
+.wResult .wTruth{color:#ffdb96}
+.witnessPanel footer{position:absolute;left:55px;bottom:20px;width:708px;font:17px/1.2 Text;color:#c4b3ba}
