@@ -33,6 +33,7 @@ const {
     "\n" +
     read("epochs.js") +
     "\n" +
+    read("scrolls.js") + "\n" +
     read("atlas.js") +
     "\n" +
     read("forks.js") +

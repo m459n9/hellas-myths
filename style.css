@@ -4363,3 +4363,37 @@ summary,
 .wResult .wHint{font-size:21px;color:#d0bdd1}
 .wResult .wTruth{color:#ffdb96}
 .witnessPanel footer{position:absolute;left:55px;bottom:20px;width:708px;font:17px/1.2 Text;color:#c4b3ba}
+
+.codexDesk{--paper:#f6db9d;--ink:#170f23}
+.codexDesk header,.caseShelf,.taleWork,.taleScene,.taleEnding,.taleFoot{width:1300px;display:flex;align-items:center;justify-content:space-between}
+.codexDesk header{height:89px}
+.codexDesk header h2{color:var(--paper);font:43px Title;margin:0}
+.codexDesk header strong{min-width:180px;text-align:right;color:#e7c392;font:23px Title}
+.codexDesk button{font:22px Text}
+.caseIntro{font:23px Text;color:#f4e5da;margin:7px 0 29px}
+.caseShelf{display:grid;grid-template-columns:repeat(4,1fr);gap:17px}
+.caseShelf button{min-height:179px;background-size:cover;background-position:center;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left;padding:19px;gap:8px;border-radius:17px}
+.caseShelf small,.taleEnding small,.taleWork small{font:18px Text;color:#efc583;display:block}
+.caseShelf b{font:27px/1.06 Title;min-height:57px}
+.taleScene{box-sizing:border-box;padding:13px 29px;display:block;text-align:left;height:117px;background-size:cover;background-position:50% 44%;font:22px/1.23 Text;border:1px solid #ad7954;border-radius:14px}
+.taleScene strong{display:block;font:22px Title;color:var(--paper);margin-bottom:5px}
+.taleScene span{display:block;width:960px}
+.taleWork,.taleEnding{gap:20px;height:462px;align-items:stretch;margin:14px 0}
+.strips{display:grid;grid-template-rows:repeat(3,1fr);gap:9px;width:966px}
+.strip{display:grid;grid-template-columns:58px 1fr 171px;background:#1c142df2;border-radius:12px;border:2px solid #755563;align-items:center}
+.strip[data-active=true]{border-color:var(--paper);box-shadow:inset 3px 0 #f8d899;background:#392139}
+.strip>div{display:grid;gap:2px;justify-items:center;color:#f3d294}
+.strip button[data-shift]{font:23px Text;line-height:1;width:40px;padding:5px;background:#563450}
+.strip button[data-shift]:disabled{visibility:hidden}
+.strip button[data-part]{text-align:left;background:none;border:0;padding:7px 11px;font:20px/1.21 Text}
+.strip button[data-part] strong{margin-top:5px;display:block;color:#f7d399;font:20px/1.13 Title}
+.strip button[data-fill]{margin-right:12px;padding:10px 5px;border:1px dashed #b6956e;background:#130d21;min-height:68px;font:20px/1.05 Title;color:#ffe6b4}
+.taleWork aside{flex:1;display:grid;grid-template-rows:52px repeat(3,1fr);gap:12px}
+.taleWork h3{font:29px Title;margin:auto;color:#f8d18e}
+.taleWork aside button{font:26px/1.12 Title;background:linear-gradient(112deg,#231830,#362538);padding:9px 12px}
+.taleWork aside button:hover,.taleWork aside button[aria-pressed=true]{background:#593248;border-color:#f6d193}
+.taleWork aside small{margin-bottom:8px}
+.taleFoot{height:72px;font:20px Text;color:#edd6c2}
+.taleEnding article{flex:1;text-align:left;padding:32px 27px;border:1px solid #aa7953;background:linear-gradient(160deg,#50283a,#1d142a 55%);border-radius:15px}
+.taleEnding article h3{font:32px/1.14 Title;color:#ffe7b1;margin:14px 0}
+.taleEnding article p{font:23px/1.34 Text;margin:0}

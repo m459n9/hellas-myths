@@ -50,7 +50,7 @@ const { chromium } = require("playwright"),
       const all = atlasEntries();
       check(
         records.length === 40 &&
-          all.length === 143 &&
+          all.length === 179 &&
           records.every((r, i) => all[i] === r),
         "legacy keys",
       );
@@ -60,12 +60,12 @@ const { chromium } = require("playwright"),
       );
       check(
         all
-          .slice(-20)
+          .slice(123, 143)
           .every((r) => r[9].includes("https://beta.perseus.tufts.edu/")),
         "source links",
       );
       document.querySelector('[data-set="quiz"]').click();
-      check($("aList").children.length === 143, "unanswered");
+      check($("aList").children.length === 179, "unanswered");
       document.querySelector('[data-set="all"]').click();
       for (const [i, record] of all.entries()) {
         check(
@@ -112,7 +112,7 @@ const { chromium } = require("playwright"),
         correct: Object.keys(save.atlas).length,
       };
     });
-    assert.equal(stats.stories, 143);
+    assert.equal(stats.stories, 179);
     await page.click("#aRound");
     if (process.env.SHOTS)
       await page.screenshot({ path: "/tmp/atlas-round39.jpg", quality: 93 });
@@ -157,7 +157,7 @@ const { chromium } = require("playwright"),
       );
       document.querySelector('[data-answer="0"]').click();
       $("aRound").click();
-      ok(!$("aSearch").hidden && $("aList").children.length === 143, "back");
+      ok(!$("aSearch").hidden && $("aList").children.length === 179, "back");
       document.querySelector('[data-set="quiz"]').click();
       ok(!$("aList").children.length, "all answered");
       document.querySelector('[data-set="all"]').click();
@@ -185,10 +185,10 @@ const { chromium } = require("playwright"),
       await page.evaluate(
         () => Object.values(save.atlas).filter((x) => x === 1).length,
       ),
-      143,
+      179,
     );
     await page.goto(pathToFileURL("Книга Эллады.html").href);
-    assert.equal(await page.locator("details.atlas").count(), 143);
+    assert.equal(await page.locator("details.atlas").count(), 179);
     assert.equal(
       await page
         .locator('details.atlas a[href*="beta.perseus.tufts.edu"]')

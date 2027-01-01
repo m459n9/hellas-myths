@@ -216,9 +216,15 @@ const prologue = (() => {
     const line = new SpeechSynthesisUtterance(scene.line.text);
     line.lang = "ru-RU";
     line.rate = 1.02;
-    const voices = speechSynthesis
-      .getVoices()
-      .filter((v) => v.lang.startsWith("ru"));
+    const voices = russianVoices();
+    if (!navigator.onLine && !voices.length) {
+      $("reelTalk").textContent = "Нет голоса ru-RU";
+      $("reelTalk").setAttribute("aria-pressed","false");
+      $("reelSubs").setAttribute("aria-pressed","true");
+      r.voice = false;
+      r.subs = true;
+      return;
+    }
     if (voices.length)
       line.voice =
         voices[

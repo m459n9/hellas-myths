@@ -83,7 +83,7 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
         if benchmark { measure(view); return }
         if view.url?.lastPathComponent == "book.html" {
             view.evaluateJavaScript("document.querySelectorAll('details.atlas').length") { result, err in
-                print("Reader", result ?? "error"); exit((result as? Int) == 143 ? 0 : 3)
+                print("Reader", result ?? "error"); exit((result as? Int) == 179 ? 0 : 3)
             }
         } else { check(view) }
     }
@@ -147,7 +147,7 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
         (()=>{try{
           if (state!=="menu")return "loading";
           if(!studio.roles.atlasTitan||!studio.roles.hippolyta||journeys[10].length!==12||genealogy.count()!==200||Object.keys(riddles.catalog).length!==20||!album.count().endsWith("143"))return "missing album or challenges";
-          if(atlasEntries().length!==143||!wildGraphs.ForgeBull||!wildGraphs.Erythia)return "missing new chapter assets";
+          if(atlasEntries().length!==179||!wildGraphs.ForgeBull||!wildGraphs.Erythia)return "missing new chapter assets";
           save.fine=true; renderer.setPixelRatio(1.5);
           if(!window.webkit.messageHandlers.saveEdition)return "missing export";
           localStorage.setItem("hellas-plates-1",JSON.stringify(["origins0"]));

@@ -661,10 +661,11 @@ function atlasEntries() {
       ),
     ),
     ...atlasAdditions,
+    ...scrollRecords(),
   ];
 }
 
-function atlasView(host, chapter = 0) {
+function atlasView(host, chapter = 0, findTitle = null) {
   const entries = atlasEntries();
   const marks = (save.atlas ??= {});
   const norm = (s) => s.toLowerCase().replaceAll("ё", "е");
@@ -676,7 +677,7 @@ function atlasView(host, chapter = 0) {
     norm([chapters[a - 1].title, title, story, q, x, result].join(" ")),
   );
   host.className = "atlasPanel";
-  host.innerHTML = `<header><button onclick="roads.open()">‹　Путешествия</button><h2>Атлас преданий</h2><button id="aRound">5 вопросов　›</button><button onclick="roads.close()">Вернуться　×</button></header>
+  host.innerHTML = `<header><button onclick="roads.open()">‹　Путешествия</button><h2>Атлас преданий</h2><button id="aScrolls">12 свитков</button><button id="aRound">5 вопросов　›</button><button onclick="roads.close()">Вернуться　×</button></header>
   <div class="atlasGrid"><aside>
   <input type="search" id="aSearch" placeholder="Найти героя, место, событие" aria-label="Поиск по преданиям">
   <div id="aTabs"><button data-set="all">Все</button><button data-set="quiz">Новые</button><button data-set="miss">Ошибки</button></div>
@@ -885,5 +886,8 @@ function atlasView(host, chapter = 0) {
       filter = btn.dataset.set;
       render();
     };
-  render(entries.findIndex((a) => a[0] === chapter));
+  $("aScrolls").onclick = () => openScrolls(host, title => {
+    atlasView(host, chapter, typeof title === "string" ? title : entries[current]?.[2]);
+  });
+  render(entries.findIndex((a) => findTitle ? a[2] === findTitle : a[0] === chapter));
 }

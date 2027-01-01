@@ -94,7 +94,7 @@ function contents() {
  <button id="filmLibrary" onclick="prologue.library()">Кинозал<small>Фильмы всех глав и финал　›</small></button>
  <button id="kinScenesButton" onclick="kinScenes.open(index)">Кто есть кто <small>Узнай героя по поступку　·　20 схем　›</small></button>
  <button onclick="library(0,index)" id="allChapters">Главы и родословная<small>Тексты, персонажи и источники</small></button>
- <button onclick="roads.open();roads.atlas()" id="allMyths">Атлас преданий<small>Поиск по героям и местам</small></button>
+ <button onclick="roads.open();roads.atlas()" id="allMyths">Атлас преданий<small>12 свитков и поиск по героям</small></button>
  <button id="galleryButton" onclick="portraits.open()">Герои Эллады<small>Рассмотри фигуры в движении</small></button>
  <button id="duets" onclick="roads.open();roads.voices()">Два голоса<small>Чтение на двенадцать вечеров</small></button>
  <button id="pathsButton" onclick="roads.open()">Большие путешествия<small>Пять дорог по три подглавы</small></button>

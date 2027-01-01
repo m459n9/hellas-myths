@@ -10,14 +10,22 @@ const { resolve } = require("node:path");
   try {
     const page = await browser.newPage({
       viewport: { width: 1440, height: 810 },
+      offline: true,
+      serviceWorkers: "block",
     });
     const errors = [];
+    const network = new Set();
+    page.on("request", req => {
+      if (/^https?:/i.test(req.url())) network.add(req.url().split("?")[0]);
+    });
+    page.on("websocket", ws => network.add(ws.url().split("?")[0]));
     page.on("pageerror", (e) => errors.push(e.stack.slice(0, 700)));
     page.on("console", (m) => {
       if (m.type() === "log") console.log(m.text().slice(0, 240));
     });
-    await page.goto(pathToFileURL(resolve("Эллада.html")).href);
+    await page.goto(pathToFileURL(resolve(process.env.HELLAS_GAME || "Эллада.html")).href);
     await page.waitForFunction('state==="menu"');
+    assert.equal(await page.evaluate(() => navigator.onLine), false);
     if (process.env.HARD)
       await page.evaluate(() => {
         save.hard = true;
@@ -815,7 +823,8 @@ const { resolve } = require("node:path");
         console.log("Reload and retry · " + label);
       }
     }
-    console.log(report, errors);
+    assert.deepEqual([...network], [], "campaign requested remote data");
+    console.log(report, errors, "offline · no remote requests");
     assert.deepEqual(errors, []);
     assert.deepEqual(report.errors, []);
     assert.equal(report.stages, 89);

@@ -193,15 +193,24 @@ function goal(text) {
   $("side").textContent = text;
 }
 const speechStop = () => window.speechSynthesis?.cancel();
+// Prefer an installed Russian voice. When offline, never select a voice
+// advertised by the platform as a remote service.
+function russianVoices() {
+  return speechSynthesis.getVoices()
+    .filter(v => /^ru(-|_|$)/i.test(v.lang) && (navigator.onLine || v.localService))
+    .sort((a,b) => Number(b.localService)-Number(a.localService));
+}
 function voice() {
   speechStop();
   if (save.talk && window.speechSynthesis) {
     let u = new SpeechSynthesisUtterance(scene.line.text);
     u.lang = "ru-RU";
     u.rate = 0.96;
-    const vs = speechSynthesis
-      .getVoices()
-      .filter((v) => v.lang.startsWith("ru"));
+    const vs = russianVoices();
+    if (!navigator.onLine && !vs.length) {
+      $("talk").textContent = "Нет голоса ru-RU";
+      return;
+    }
     if (vs.length)
       u.voice =
         vs[

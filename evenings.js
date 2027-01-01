@@ -69,6 +69,11 @@ const hearth = (() => {
       $("narrate").textContent = "Озвучка недоступна";
       return;
     }
+    const localVoice = russianVoices()[0];
+    if (!localVoice && !navigator.onLine) {
+      $("narrate").textContent = "Нет голоса ru-RU";
+      return;
+    }
     const parts = deck[page][1].match(/[^.!?…]+[.!?…]*/g) || [];
     function next() {
       if (token !== readId || !stage) return;
@@ -79,6 +84,7 @@ const hearth = (() => {
       }
       const line = new SpeechSynthesisUtterance(parts.shift().trim());
       line.lang = "ru-RU";
+      if (localVoice) line.voice = localVoice;
       line.rate = 0.94;
       line.onend = next;
       line.onerror = () => {

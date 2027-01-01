@@ -905,6 +905,19 @@ const roads = (() => {
     e.preventDefault();
     if (e.repeat) return;
     const k = e.code;
+    if (mode === "atlas" && host.classList.contains("codexDesk")) {
+      if (k === "Escape") $("caseBack").click();
+      else if (/^Digit[123]$/.test(k))
+        host.querySelectorAll("[data-word]")[Number(k.at(-1))-1]?.click();
+      else if (k === "ArrowUp" || k === "ArrowDown")
+        host.querySelector('.strip[data-active=true] [data-shift="'+(k==="ArrowUp"?-1:1)+'"]')?.click();
+      else if (k === "KeyQ") $("caseHint")?.click();
+      else if (["Enter","Space","KeyE"].includes(k)) {
+        if (document.activeElement?.matches("#roads button")) document.activeElement.click();
+        else ($("caseCheck") || $("caseNext"))?.click();
+      }
+      return;
+    }
     if (k === "KeyV") return $("sound").click();
     if (mode === "walk") return wander.key(k);
     if (mode === "voices") return hearth.key(k);
