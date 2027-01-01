@@ -31,7 +31,7 @@ const assert = require("node:assert/strict");
     await shot("contents");
     await click("openAlbum");
     await check(
-      '!document.querySelector(".albumGrid img")&&album.count()==="0 из 123"',
+      '!document.querySelector(".albumGrid img")&&album.count()==="0 из 143"',
     );
     await shot("empty");
     await press("Escape");
@@ -45,7 +45,7 @@ const assert = require("node:assert/strict");
       succeed();
     });
     await check(
-      'scene.plate&&album.count()==="1 из 123"&&$("plateLayer").querySelector("img").alt==="В логове льва"',
+      'scene.plate&&album.count()==="1 из 143"&&$("plateLayer").querySelector("img").alt==="В логове льва"',
     );
     await shot("lion");
     await press("h");
@@ -57,7 +57,7 @@ const assert = require("node:assert/strict");
     await check("beatNo===1&&JSON.stringify(save)===window.before");
     await page.reload();
     await page.waitForFunction('state==="menu"');
-    await check('album.count()==="1 из 123"');
+    await check('album.count()==="1 из 143"');
     await page.evaluate(() => {
       save.done = Array.from({ length: 10 }, (_, i) => i);
       save.index = 10;
@@ -67,7 +67,7 @@ const assert = require("node:assert/strict");
     });
     await page.reload();
     await page.waitForFunction('state==="menu"');
-    await check('album.count()==="41 из 123"');
+    await check('album.count()==="52 из 143"');
     await click("start");
     await click("skip");
     const balance = async (n) =>
@@ -116,7 +116,7 @@ const assert = require("node:assert/strict");
     await shot("balance");
     await balance(4);
     await check(
-      'scene.plate&&$("who").textContent==="На плечах Геракла"&&album.count()==="42 из 123"',
+      'scene.plate&&$("who").textContent==="На плечах Геракла"&&album.count()==="53 из 143"',
     );
     await shot("vault");
     await click("plateInfo");
@@ -129,7 +129,7 @@ const assert = require("node:assert/strict");
     await press("ArrowRight");
     await check('scene.line.text.includes("Атлант вернулся")');
     await press("ArrowLeft");
-    await check('scene.plate&&album.count()==="42 из 123"');
+    await check('scene.plate&&album.count()==="53 из 143"');
     await click("skip");
     await check('state==="choice"');
     await press("1");
@@ -155,7 +155,7 @@ const assert = require("node:assert/strict");
     await page.selectOption("#albumFilter", "10");
     await shot("progress");
     await click("albumOnly");
-    await check('document.querySelectorAll(".albumGrid button").length===7');
+    await check('document.querySelectorAll(".albumGrid button").length===8');
     await page.click('[data-entry="vault"]');
     await click("albumRead");
     await check('$("albumLines").innerText.includes("подложу подушку")');
@@ -184,7 +184,7 @@ const assert = require("node:assert/strict");
     await page.waitForFunction('state==="menu"');
     await click("readBook");
     await click("openAlbum");
-    await check('album.count()==="123 из 123"');
+    await check('album.count()==="143 из 143"');
     await shot("album");
     await page.selectOption("#albumFilter", "10");
     await shot("heracles");
@@ -195,7 +195,7 @@ const assert = require("node:assert/strict");
         fail = [],
         images = new Set(),
         start = JSON.stringify(save);
-      for (let n = 0; n < 123; n++) {
+      for (let n = 0; n < 143; n++) {
         const img = document.querySelector("#albumViewer img");
         await img.decode();
         const title = img.alt;
@@ -216,13 +216,13 @@ const assert = require("node:assert/strict");
           document.querySelector("#albumViewer").getBoundingClientRect().bottom
         )
           fail.push([title, "viewer overflow"]);
-        if (n < 122) $("artNext").click();
+        if (n < 142) $("artNext").click();
       }
       if (start !== JSON.stringify(save)) fail.push("album changed campaign");
       return [all.length, new Set(all).size, images.size, fail];
     });
     console.log("Album", report);
-    assert.deepEqual(report, [123, 123, 123, []]);
+    assert.deepEqual(report, [143, 143, 143, []]);
     assert.deepEqual(errors, []);
     await shot("last");
     if (process.env.SHOTS) {

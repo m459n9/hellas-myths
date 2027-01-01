@@ -44,7 +44,7 @@ xattr -cr "$app"
 codesign --force --sign - "$app"
 codesign -v --strict "$app"
 ditto -c -k --norsrc --keepParent "$app" dist/Hellas-macOS.zip
-python3 -m zipfile -c "$tmp/Hellas-Offline.zip" Эллада.html 'Книга Эллады.html' README.md
+python3 mac/offline.py "$tmp/Hellas-Offline.zip"
 mv "$tmp/Hellas-Offline.zip" dist/
 ditto "$app" dist/Hellas.app
 (cd dist && shasum -a 256 Hellas-*.zip > SHA256SUMS.txt)

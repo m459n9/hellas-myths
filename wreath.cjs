@@ -43,7 +43,7 @@ const { chromium } = require("playwright"),
       await page.evaluate(
         () =>
           save.stages[10].step === 10 &&
-          album.count() === "41 из 123" &&
+          album.count() === "52 из 143" &&
           migrateLabours(save).stages[10].step === 10,
       ),
     );
@@ -129,7 +129,7 @@ const { chromium } = require("playwright"),
         JSON.parse(localStorage.getItem("hellas-wreath-1"))[3].runs,
         album.count(),
       ]),
-      [10, 10, 1, "42 из 123"],
+      [10, 10, 1, "53 из 143"],
     );
     await page.click("#settings");
     await page.click("#slots");

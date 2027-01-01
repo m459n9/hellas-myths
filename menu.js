@@ -87,6 +87,7 @@ function contents() {
   $("overlay").innerHTML =
     `<div class="bookContents"><div class="cap">Книга Эллады</div><h2>Оглавление</h2>
  <div class="contentsGrid">
+ <button id="kinScenesButton" onclick="kinScenes.open(index)">Кто есть кто <small>20 схем по главам　·　Узнай героя по поступку　›</small></button>
  <button onclick="library(0,index)" id="allChapters">Главы и родословная<small>Тексты, персонажи и источники</small></button>
  <button onclick="roads.open();roads.atlas()" id="allMyths">Атлас преданий<small>Поиск по героям и местам</small></button>
  <button id="galleryButton" onclick="portraits.open()">Герои Эллады<small>Рассмотри фигуры в движении</small></button>

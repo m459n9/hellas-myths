@@ -642,7 +642,7 @@ const { resolve } = require("node:path");
       }
       assertAt(Object.keys(save.solutions).length === 20, "Missing riddles");
       assertAt(
-        album.count() === "89 из 123",
+        album.count() === "109 из 143",
         "Every campaign episode earned its plate",
       );
       const finalState = state;
@@ -803,7 +803,7 @@ const { resolve } = require("node:path");
     assert.deepEqual(errors, []);
     assert.deepEqual(report.errors, []);
     assert.equal(report.stages, 89);
-    assert.equal(report.midCount, 16);
+    assert.equal(report.midCount, 20);
     assert.equal(report.completed, 20);
     assert.equal(report.actCount, 5);
     assert.equal(report.state, "finish");

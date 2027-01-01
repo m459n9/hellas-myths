@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 const read = (f) => readFileSync(f, "utf8");
 const {
+  dramas,
   regions,
   annals,
   extras,
@@ -28,6 +29,8 @@ const {
     "\n" +
     read("voyage.js") +
     "\n" +
+    read("dramas.js") +
+    "\n" +
     read("epochs.js") +
     "\n" +
     read("atlas.js") +
@@ -37,7 +40,7 @@ const {
     read("voices.js") +
     "\n" +
     read("regions.js") +
-    ";({regions,forks,duets,records:atlasEntries(),paths,annals,extras,chapters,eras,gods,bridges,names,fullStory,branches,dialogueOf,readerReview,lineName})",
+    ";({dramas,regions,forks,duets,records:atlasEntries(),paths,annals,extras,chapters,eras,gods,bridges,names,fullStory,branches,dialogueOf,readerReview,lineName})",
 );
 const assets = {};
 const file = (id) => {
@@ -71,6 +74,11 @@ let art = [
 ];
 let image = (id, alt, cls = "") =>
   '<img class="' + cls + '" data-src="' + file(id) + '" alt="' + alt + '">';
+function inBook(i) {
+  const a = dramas.all[i];
+  const art = image("memory-" + a.id.slice(0, -1), a.title);
+  return `<figure class="inBook"><div class="sheet q${i % 4}">${art}</div><figcaption><h3>${a.title}</h3>${a.body}<p>${a.echo.reason}</p><small>${a.source}</small></figcaption>${a.questions.map(([q, name, text]) => `<details><summary>${q}</summary><b>${name}</b>　${text}</details>`).join("")}</figure>`;
+}
 const links = chapters
   .map(
     (ch, i) =>
@@ -97,6 +105,7 @@ em{display:inline-block;font:15px Arial;color:#b47337;min-width:33px}
 summary,b,nav a{font:700 1.02em/1.25 A,Georgia}
 nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}
 nav a{text-decoration:none;padding:7px 0;border-bottom:1px solid #decfab}summary{cursor:pointer;color:#813d2b;font-size:1.19em}
+.inBook{margin:26px 0;break-inside:avoid}.sheet{width:100%;position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:6px}.sheet img{position:absolute;max-width:none;width:205%;height:205%;left:-1.25%;top:-1.25%}.q1 img,.q3 img{left:-103.75%}.q2 img,.q3 img{top:-103.75%}
 .cover{position:relative}.scape{display:block;width:100%;aspect-ratio:2.25;object-fit:cover;border-radius:5px}
 .actor{position:absolute;width:30%;height:80%;object-fit:contain;right:10%;bottom:4%;filter:drop-shadow(0 6px 5px #2311245e)}
 .references,.related,small,.leads{font:16px/1.7 system-ui;color:#6b5853}.related{display:flex;flex-wrap:wrap;gap:10px}.related a{border:1px solid #c4a67d;padding:5px 9px;text-decoration:none;border-radius:6px}
@@ -130,6 +139,7 @@ ${[...ch.pre, ...ch.post]
   .join("")}
 ${fullStory(i, true)}<aside><h3>${extras[i][0]}</h3>${extras[i][2]}<br><small>${extras[i][3]}</small></aside>
 <p class="leads">${ch.note}</p>
+${inBook(i)}
 ${readerReview(i)}
 <div class="related">${regions.map((r, j) => (r.chapters.includes(i + 1) ? `<a href="#region${j}">Дороги Эллады · ${r.name}　↗<br><small>${r.connections[i + 1]}</small></a>` : "")).join("")}</div>
 <details class="pair"><summary>Два голоса · ${duets[i][0]}</summary><small>Монологи написаны для игры</small><p><b>${duets[i][2]}</b>　${duets[i][3]}</p><p><b>${duets[i][5]}</b>　${duets[i][6]}</p><aside>${duets[i][7]}</aside></details>

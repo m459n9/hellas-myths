@@ -4256,3 +4256,37 @@ summary,
   font: 19px Text;
   color: #8edec8;
 }
+
+/* Illustrated interludes. The backdrop stays visible while asking a speaker. */
+#dramaQuestions {
+  position:absolute; top:480px; left:84px; display:flex;gap:12px;
+  z-index:3; pointer-events:auto
+}
+#dramaQuestions button,.drama #previous {
+  color:#fff3cf;background:#1b142ce8;border:1px solid #eccc88;
+  font:20px Text; padding:10px 17px;box-shadow:0 3px 18px #10072266;
+}
+#dramaQuestions button:hover,#dramaQuestions [aria-pressed=true] {
+  color:#31200d;background:#f8d491;
+}
+#film.drama #previous:not([hidden]) {
+  display:block;left:auto;right:85px;bottom:12px;font-size:17px;padding:6px 15px;
+}
+#film.drama #who {font-size:42px}
+#film.drama #speech {width:1040px;animation:none}
+#chapterVoices button{padding-inline:12px}
+#film.drama #source {font:17px Text;max-width:1020px;text-align:left}
+#film.drama.artOnly #dramaQuestions,.artOnly .birthRecord {display:none}
+.birthRecord {
+  position:absolute;left:40px;top:34px;border-left:4px solid var(--mark);
+  color:#fff4dc;background:linear-gradient(104deg,#100f26ed,#19142980);
+  padding:12px 30px 16px 18px;display:grid;line-height:1.12;border-radius:2px 18px 18px 2px;
+}
+.birthRecord span {font:16px Text;letter-spacing:1.2px}
+.birthRecord b {font:35px Title;color:var(--mark)}
+.birthRecord em {font:18px Text}
+#film.stageDrama #plateLayer:after {background:linear-gradient(transparent 44%,#0d08195e 56%,#130a1ee8 75%,#110b20 100%)}
+#film.stageDrama.artOnly #plateLayer:after {opacity:0}
+#film.drama #plateLayer .plateArt {animation:none}
+#film.drama #script {animation:none}
+#film.drama .tools {z-index:5}

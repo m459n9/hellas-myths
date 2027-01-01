@@ -490,6 +490,7 @@ function ending() {
   );
 }
 function stopFilm() {
+  playScene.clear();
   album.hide();
   speechStop();
   movie.pause();
@@ -519,6 +520,7 @@ function nextLine(skip = false) {
   pausedMovie = false;
   if (skip && !scene?.movie) queue = [];
   if (!queue.length) {
+    playScene.clear();
     scene = null;
     const fn = then;
     then = null;
@@ -528,10 +530,12 @@ function nextLine(skip = false) {
   let tag = queue.shift(),
     act = tag === "@act",
     recap = tag === "@recall",
-    full = act || recap || tag.startsWith("*") || g.kind === "flight";
+    full = act || recap || tag.startsWith("*") || g?.kind === "flight";
   if (tag === "@film") spoken = [];
   else spoken.push(tag);
   $("previous").hidden = spoken.length < 2;
+  if (tag.startsWith("~")) return playScene.show(tag);
+  playScene.clear();
   $("slate").hidden = full || tag === "@film";
   $("slate").innerHTML =
     "<strong>Акт " +
@@ -598,6 +602,18 @@ function nextLine(skip = false) {
       if (e.target.id === "toFork") roads.forks(fork);
       else roads.voices(index);
     };
+    const kin = document.createElement("button");
+    kin.id = "sceneKin";
+    kin.textContent = "Кто есть кто";
+    kin.onclick = (event) => {
+      event.stopPropagation();
+      speechStop();
+      kinScenes.open(index, () => {
+        setState("film");
+        scene.start = t;
+      });
+    };
+    menu.append(kin);
     $("film").append(menu);
     const toggle = document.createElement("button");
     toggle.id = "quizToggle";
@@ -672,7 +688,13 @@ movie.onended = () => {
   if (scene?.movie) nextLine();
 };
 $("film").onclick = (e) => {
-  if (e.target.closest("#plateInfo, #plateNote")) return;
+  if (e.target.closest("#plateInfo, #plateNote, #dramaQuestions")) return;
+  if (
+    scene?.inset &&
+    scene.branch != null &&
+    !e.target.closest("button:not(#next)")
+  )
+    return playScene.ask(null);
   if ($("remember").contains(e.target)) return;
   if (
     scene?.plate &&
@@ -2346,7 +2368,16 @@ function frame(now) {
             : movie.currentTime < 12.9
               ? "Ночью флот вернулся."
               : "Отряд Одиссея открыл ворота.";
+    } else if (scene?.inset) {
+      playScene.frame();
+      if (
+        $("film").classList.contains("artOnly") ||
+        $("plateNote") ||
+        scene.branch != null
+      )
+        return;
     } else if (scene?.plate) {
+      enactments3d.plate();
       if ($("film").classList.contains("artOnly") || $("plateNote")) return;
     } else if (scene?.full) cinema();
     else if (active() && g.kind === "flight") drawFlight();
@@ -2386,6 +2417,7 @@ addEventListener("keydown", (e) => {
     return;
   unlock();
   if (
+    playScene.key(e) ||
     kleos.keyboard(e) ||
     folio.key(e) ||
     itinerary.key(e) ||
@@ -2477,7 +2509,7 @@ addEventListener("keydown", (e) => {
   if (state === "film") {
     // A dodge or rapid E press at the moment of success must not dismiss the reply.
     if (
-      g.completed &&
+      g?.completed &&
       t - g.completed < 0.33 &&
       ["Space", "KeyE"].includes(e.code)
     ) {

@@ -593,6 +593,13 @@ const album = (() => {
           beat,
         };
       });
+  for (const a of dramas.all) {
+    echoes[a.id] = a.echo;
+    const ix = all.findIndex(
+      (o) => o.chapter === a.chapter && o.beat === a.beat,
+    );
+    all.splice(ix + (a.side === "after" ? 1 : 0), 0, a);
+  }
   all.push(...extras);
   const groupName = (i) =>
     i < chapters.length
@@ -657,11 +664,12 @@ const album = (() => {
     // Older checkpoints prove only the original eight victories.
     if (["boar", "cretanbull", "mares", "hippolyta"].includes(a.id)) continue;
     const s = save.stages?.[a.chapter];
+    const required = a.unlockBeat ?? a.beat;
     if (
       a.earned ||
       save.done.includes(a.chapter) ||
-      s?.step > a.beat ||
-      (s?.step === a.beat && s?.turn)
+      s?.step > required ||
+      (s?.step === required && s?.turn)
     )
       known.add(a.id);
   }
@@ -722,7 +730,9 @@ const album = (() => {
   }
   const chapterTag = (a) => groupName(a.chapter);
   function current() {
-    return all.find((a) => a.chapter === index && a.beat === beatNo);
+    return all.find(
+      (a) => !a.inset && a.chapter === index && a.beat === beatNo,
+    );
   }
   let warm;
   function prepare() {
@@ -741,7 +751,21 @@ const album = (() => {
       known.add(a.id);
       persist();
     }
+    // If the player skipped a conversation, keep its interlude available
+    // immediately after completing the host task, just as on a later reload.
+    const inset = dramas.all[a.chapter];
+    if (
+      !standaloneScene &&
+      (inset?.unlockBeat ?? inset?.beat) === a.beat &&
+      !known.has(inset.id)
+    ) {
+      known.add(inset.id);
+      persist();
+    }
     if (!after) return "@plate";
+    // Return the children before Zeus counts his family in the illustration.
+    if (a.id === "thunder1" && after.includes("~2.12"))
+      return after.replace("~2.12", "~2.12|@plate");
     const separate = [
       "vault",
       "boar",
@@ -758,7 +782,11 @@ const album = (() => {
       "origins3",
       "argo2",
     ];
-    if (separate.includes(a.id) || after.startsWith("@"))
+    if (
+      separate.includes(a.id) ||
+      after.startsWith("@") ||
+      after.startsWith("~")
+    )
       return "@plate|" + after;
     return "@paint " + after;
   }
@@ -768,10 +796,12 @@ const album = (() => {
       $("plateNote").remove();
       return;
     }
-    const a = current(),
+    const a = scene.inset || current(),
       note = document.createElement("aside");
     note.id = "plateNote";
-    const line = scene.original || dialogueOf(index, beatNo)[0];
+    const line = scene.inset
+      ? null
+      : scene.original || dialogueOf(index, beatNo)[0];
     note.innerHTML =
       "<button aria-label='Закрыть'>×</button><h3>" +
       a.title +
@@ -787,7 +817,8 @@ const album = (() => {
     cause.textContent = echoes[a.id].reason;
     note.append(cause);
     const source = document.createElement("small");
-    source.textContent = insertScenes[step.kind]?.source || ch.source;
+    source.textContent =
+      a.source || insertScenes[step.kind]?.source || ch.source;
     note.append(source);
     note.querySelector("button").onclick = explain;
     $("film").append(note);
@@ -937,8 +968,9 @@ const album = (() => {
     const a = focus,
       b = journeys[a.chapter]?.[a.beat];
     const rows =
-      a.dialog?.map(([heading, text]) => ({ heading, text })) ||
-      dialogueOf(a.chapter, a.beat);
+      (a.replay ? a.replay.map((n) => a.dialog[n]) : a.dialog)?.map(
+        ([heading, text]) => ({ heading, text }),
+      ) || dialogueOf(a.chapter, a.beat);
     if (a.id === "vault")
       rows.splice(rows.length - 2, 0, { heading: "Атлант", text: vault.offer });
     panel.innerHTML =
@@ -984,6 +1016,17 @@ const album = (() => {
    <aside id="albumLines" hidden></aside></div>`;
     const image = art(a, true);
     $("albumViewer").prepend(image);
+    if (a.inset) {
+      const play = document.createElement("button");
+      play.textContent = "▶　Смотреть сцену";
+      play.id = "replayDrama";
+      play.onclick = () =>
+        playScene.replay(a, () => {
+          setState("album");
+          view(a, clean);
+        });
+      $("albumRead").after(play);
+    }
     $("albumReturn").onclick = close;
     $("albumClear").onclick = image.onclick = () => {
       $("albumLines").hidden = true;
@@ -1052,6 +1095,13 @@ const album = (() => {
     return true;
   }
   return {
+    unlockDrama(a) {
+      if (!unlocked(a)) {
+        known.add(a.id);
+        persist();
+      }
+      return stored;
+    },
     count,
     asset,
     groupName,

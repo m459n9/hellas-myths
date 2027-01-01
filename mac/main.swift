@@ -117,6 +117,10 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
            enter(i,true);stopFilm();setState("field");
            await sample(g.kind,begin);
         }
+        const c0=performance.now(); enter(2); nextLine();
+        if(scene?.phase!=="swallow"||scene.num!==0)throw Error("Rhea");
+        await sample("Rhea",c0);
+        stopFilm();titleScreen();
         const d0=performance.now();launchWalk();
         await sample("Delphi",d0);
         const a0=performance.now();
@@ -135,7 +139,7 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
         let js = """
         (()=>{try{
           if (state!=="menu")return "loading";
-          if(!studio.roles.atlasTitan||!studio.roles.hippolyta||journeys[10].length!==12||genealogy.count()!==200||Object.keys(riddles.catalog).length!==20||!album.count().endsWith("123"))return "missing album or challenges";
+          if(!studio.roles.atlasTitan||!studio.roles.hippolyta||journeys[10].length!==12||genealogy.count()!==200||Object.keys(riddles.catalog).length!==20||!album.count().endsWith("143"))return "missing album or challenges";
           if(atlasEntries().length!==143||!wildGraphs.ForgeBull||!wildGraphs.Erythia)return "missing new chapter assets";
           save.fine=true; renderer.setPixelRatio(1.5);
           if(!window.webkit.messageHandlers.saveEdition)return "missing export";
@@ -176,11 +180,15 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
           wander.map(0,true);
           document.querySelector('[data-goal="'+tripod.id+'"]').click();
           if(wander.status.goal!==tripod)return "missing workshop pin";
-          if(Object.keys(midTurns).length!==16)return "missing campaign questions";
+          if(Object.keys(midTurns).length!==20)return "missing campaign questions";
           roads.close();storySelection();$("knossosPlay").click();
           if(index!==12||standaloneScene!=="knossos")return "standalone maze";
           stopFilm();beatNo=1;loadStage();stopFilm();setState("field");action();
           if(!g.knot.tied||g.grilles.length!==3||!geo.labLattice)return "missing labyrinth";
+          stopFilm();titleScreen();enter(2);nextLine();
+          if(scene?.phase!=="swallow"||scene.num!==0||!$("plateLayer").innerText.includes("Гестия"))return "missing Cronus";
+          t+=1.1;playScene.frame();
+          if(renderer.getContext().getError())return "Cronus rendering";
           return result;
         }catch(e){return String(e)}})()
         """

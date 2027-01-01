@@ -1445,6 +1445,7 @@ function renderWorld() {
   animateLandscape();
   scenery.draw();
   geryon.pose();
+  enactments3d.draw();
   optics.draw(
     world,
     view,

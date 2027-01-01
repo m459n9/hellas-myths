@@ -168,9 +168,9 @@ set(
     "zeus",
     [-14, 7],
     "visit",
-    "Дайте Крону зелье Метиды · E",
+    "Подойдите к Крону, чтобы встретить родных · E",
     "kron:6:-5:Крон",
-    "n Зевс вырос. Океанида Метида сварила зелье, чтобы Крон изрыгнул его братьев и сестёр.",
+    "n Зевс вырос и попросил о помощи океаниду Метиду. Она дала Крону зелье. Вот он поднёс чашу к губам…",
     "*b1|b2",
   ),
 );
@@ -1063,6 +1063,10 @@ function dialogueOf(index, episode = null) {
   function include(script) {
     for (const tag of script.split("|")) {
       if (!tag || tag === "@film") continue;
+      if (tag.startsWith("~")) {
+        lines.push(dramas.resolve(tag).line);
+        continue;
+      }
       const raw = tag.replace(/^\*/, "");
       const ref = /^([ab])(\d+)$/.exec(raw);
       if (ref) lines.push(ch[ref[1] === "a" ? "pre" : "post"][+ref[2]]);
