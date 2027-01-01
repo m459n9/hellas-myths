@@ -59,6 +59,7 @@ const roads = (() => {
     host.hidden = true;
     setState(prev);
     if (prev === "film" && scene) scene.start = t;
+    if (prev === "itinerary") itinerary.resume();
     if (prev === "menu") titleScreen();
   }
   function unlockedLeg(state, j) {
@@ -310,6 +311,7 @@ const roads = (() => {
       () => (leg === 2 ? quiz() : begin(leg + 1)),
       run.source,
     );
+    album.sideScene(0, route * 3 + leg);
   }
   function quiz() {
     stop();

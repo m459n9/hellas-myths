@@ -280,6 +280,7 @@ polyidus elder windswept - sage musician long staff - b3a295 285468 f6bd62 0a2b4
 nauplius elder mane pilos fork seafarer short torch - 766154 1c5c78 d79a39 902c25 f6af53
 phigalian boy braid - - tunic short - - 342125 a7c05d eed899 547647 8f4933
 initiate maiden bun star - nightDress long torch - 25304a 3e4782 dba753 192346 7ae5eb
+atlasTitan titan windswept - sage bare short - - 677388 e3dccd 213253 375681 65dccf
 """
 # Equipment is parented to the hand. F-curves store a one-second run in the .blend.
 exec(Path(__file__).with_name('attributes.py').read_text())
@@ -363,7 +364,7 @@ for ix,role in enumerate(roles.strip().splitlines()):
   create('arm'+side,'torso',(s*(.372 if fem else .423),0,.769),['upper'])
   create('elbow'+side,'arm'+side,(0,0,-.447),['fore','grip' if (tool if s>0 else shield)!='-' else 'hand','bracer' if outfit in ['armor','scale','aegis','hunter'] else '-'])
   create('tool'+side,'elbow'+side,(0,-.021,-.50),[tool if s>0 else shield])
- if face=='titan':
+ if face=='titan' and key!='atlasTitan':
   for s,side in [(-1,'L'),(1,'R')]:
    for j in range(2):
     create('fist'+side+str(j),'torso',(s*(.41+j*.077),.066,.5-.16*j),['fore'])

@@ -59,6 +59,7 @@ const posSave = () => {
   if (standaloneScene) return;
   save.stages[index] = {
     step: beatNo,
+    vault: vault.snapshot(),
     x: p.x,
     y: p.y,
     hp: p.hp,
@@ -82,15 +83,19 @@ function enter(i, restore = false, standalone = false) {
   holding = false;
   let prev = restore && save.stages[i];
   beatNo =
-    standalone === "knossos" || standalone === "labours"
-      ? 0
-      : standalone
-        ? journeys[i].length - 1
-        : prev?.step || 0;
+    standalone === "vault"
+      ? 6
+      : standalone === "knossos" || standalone === "labours"
+        ? 0
+        : standalone
+          ? journeys[i].length - 1
+          : prev?.step || 0;
   if (!journeys[i][beatNo]) beatNo = 0;
   let loc = prev ? [prev.x, prev.y] : journeys[i][beatNo].start;
   p = { x: loc[0], y: loc[1], hp: prev?.hp || 5 };
   g = {
+    savedRiddle: prev?.riddle,
+    savedVault: prev?.vault,
     thread: prev?.thread?.slice() || [],
     knot: prev?.knot ? JSON.parse(JSON.stringify(prev.knot)) : undefined,
   };
@@ -101,6 +106,8 @@ function loadStage(restore = false, savedTurn = null) {
   aerialStage = null;
   const old = g;
   step = journeys[index][beatNo];
+  $("keys").hidden = false;
+  album.prepare();
   let [x, y] = !restore && step.start ? step.start : [p.x, p.y];
   let id = step.role;
   p = {
@@ -255,6 +262,7 @@ function loadStage(restore = false, savedTurn = null) {
   setupLegend();
   knossos.prepare(old);
   labours.prepare();
+  vault.prepare(old.savedVault);
   if (standaloneScene && g.biome === "maze") {
     g.savedThread = g.thread.slice();
     g.savedKnot = JSON.stringify(g.knot);
@@ -290,10 +298,12 @@ function loadStage(restore = false, savedTurn = null) {
   checkpoint();
   renderWorld();
   drawUI();
+  if (old.savedRiddle && riddles.begin(old.savedRiddle)) return;
   if (savedTurn && midTurns[index + ":" + beatNo] && !standaloneScene) {
     g.lock = true;
     return mythTurn(savedTurn);
   }
+  if (g.vault?.support) return ready();
   if (restore && g.kind === "maze" && g.knot.tied) return ready();
   let intro = opening();
   if (intro) tell(intro, ready);
@@ -307,7 +317,7 @@ function ready() {
   if (g.kind === "birth") fx("win");
 }
 function succeed(after = step.after) {
-  if (g.lock || !active()) return;
+  if (g.lock || !active() || riddles.begin()) return;
   g.lock = true;
   keys.clear();
   fx("win");
@@ -317,10 +327,12 @@ function succeed(after = step.after) {
     if (!standaloneScene && midTurns[index + ":" + beatNo]) mythTurn();
     else advanceBeat();
   };
+  if (!g.vault?.illustrated) after = album.award(after);
   if (after) tell(after, proceed);
   else proceed();
 }
 function advanceBeat() {
+  if (standaloneScene === "vault") return storySelection();
   if (standaloneScene === "labours" && g.kind === "hydra")
     return storySelection();
   if (standaloneScene === "knossos" && g.kind === "sail")
@@ -345,6 +357,7 @@ function mythTurn(progress) {
   setState("choice");
   g.midAsked = true;
   const storeProgress = () => {
+    delete save.stages[index].riddle;
     save.stages[index].turn = progress;
     write();
   };
@@ -423,10 +436,11 @@ function ending() {
       save.done.length +
       " / 20　 Преданий · " +
       save.lore.length +
-      ' / 20</p><div class="row"><button onclick="library()">Книга мифов</button><button onclick="library(6,0)">Повторить мифы</button><button class="primary" onclick="enter(0)">К истокам</button></div>',
+      ' / 20</p><div class="row"><button onclick="album.open()">Альбом</button><button onclick="library()">Книга мифов</button><button onclick="library(6,0)">Повторить мифы</button><button class="primary" onclick="enter(0)">К истокам</button></div>',
   );
 }
 function stopFilm() {
+  album.hide();
   speechStop();
   movie.pause();
   movie.hidden = true;
@@ -444,6 +458,7 @@ function tell(spec, done = () => setState("field")) {
   nextLine();
 }
 function nextLine(skip = false) {
+  album.hide();
   $("roadExtra")?.remove();
   $("chapterVoices")?.remove();
   $("quizToggle")?.remove();
@@ -477,6 +492,8 @@ function nextLine(skip = false) {
     locationName() +
     "　·　" +
     titleOf();
+  const painted = tag.startsWith("@paint ");
+  if (painted) tag = tag.slice(7);
   if (recap) tag = "n " + threads[index][1];
   else if (act) tag = "n " + acts[ch.era][5];
   else if (tag.startsWith("*")) tag = tag.slice(1);
@@ -484,6 +501,7 @@ function nextLine(skip = false) {
   $("auto").textContent = "Авто";
   $("auto").classList.toggle("active", auto);
   $("next").textContent = queue.length ? "Далее ›" : "Продолжить ›";
+  if (tag === "@plate") return album.display();
   if (tag === "@film") {
     scene = { movie: true, start: t };
     $("film").className = "cinematic";
@@ -502,6 +520,7 @@ function nextLine(skip = false) {
     line = ref
       ? ch[which][i]
       : { id: tag.split(" ")[0], text: tag.slice(tag.indexOf(" ") + 1) };
+  if (painted) return album.display(line);
   if (recap) line = threadLine(index);
   scene = { which, i, line, start: t, full, act, recap };
   if (recap) {
@@ -603,7 +622,13 @@ movie.onended = () => {
   if (scene?.movie) nextLine();
 };
 $("film").onclick = (e) => {
+  if (e.target.closest("#plateInfo, #plateNote")) return;
   if ($("remember").contains(e.target)) return;
+  if (
+    scene?.plate &&
+    (e.target === $("plateToggle") || $("film").classList.contains("artOnly"))
+  )
+    return album.toggle();
   if (e.target === $("previous")) return previousLine();
   if (e.target === $("talk") && !scene.movie) {
     save.talk = !save.talk;
@@ -630,6 +655,7 @@ function pause() {
   if (state === "pause" || state === "map" || state === "info") return resume();
   if (!active()) return;
   if (g.biome === "maze" && g.kind !== "bull" && !(g.timer > 0)) posSave();
+  if (g.vault?.support) posSave();
   back = "field";
   setState("pause");
   panel(
@@ -637,7 +663,7 @@ function pause() {
     ch.title,
     "<p>" +
       g.stageTitle +
-      '</p><p><kbd>WASD</kbd> ходьба　<kbd>E</kbd> действие　<kbd>J</kbd> удар<br><kbd>Пробел</kbd> рывок　<kbd>Tab</kbd> карта　<kbd>M</kbd> книга</p><small>Z и X поворачивают камеру, C возвращает исходный ракурс. Колесо меняет масштаб. Щелчок действует только вблизи. Прогресс сохраняется в начале эпизода.</small><div class="row"><button onclick="titleScreen()">Главное меню</button><button onclick="library()">Книга</button><button onclick="restart()">Повторить эпизод</button><button onclick="easy()" id="easy"></button></div><div class="row"><button class="primary" onclick="resume()">Продолжить</button></div>',
+      '</p><p><kbd>WASD</kbd> ходьба　<kbd>E</kbd> действие　<kbd>J</kbd> удар<br><kbd>Пробел</kbd> рывок　<kbd>Tab</kbd> карта　<kbd>M</kbd> книга</p><small>Z и X поворачивают камеру, C возвращает исходный ракурс. Колесо меняет масштаб. Щелчок действует только вблизи. Прогресс сохраняется в начале эпизода.</small><div class="row"><button onclick="titleScreen()">Главное меню</button><button onclick="library()">Книга</button><button onclick="album.open()">Альбом</button><button onclick="restart()">Повторить эпизод</button><button onclick="easy()" id="easy"></button></div><div class="row"><button class="primary" onclick="resume()">Продолжить</button></div>',
     true,
   );
   if (g.kind === "flight")
@@ -652,6 +678,13 @@ function pause() {
       "В Лабиринте запоминаются путь нити и положение колец. Если Тесей погибнет, бой начнётся заново.";
     document.querySelector('[onclick="restart()"]').textContent =
       "К последней точке";
+  }
+  if (!standaloneScene) {
+    const saveButton = document.createElement("button");
+    saveButton.textContent = "Сохранения";
+    saveButton.id = "slots";
+    saveButton.onclick = journal.open;
+    document.querySelector(".panel .row:last-child").prepend(saveButton);
   }
   easy(false);
 }
@@ -746,6 +779,11 @@ function decision(title, message, opts, correct, callback) {
           b.style.opacity = 0.45;
           fx("low");
           $("reply").textContent = {
+            vault: [
+              "Стоит ему уйти, и держать свод придётся вам. Как заставить Атланта подставить плечи?",
+              "",
+              "Атлант только что обрёл свободу. На какую маленькую уступку он согласится?",
+            ],
             council: [
               "При таком решении месть продолжится. Афина предлагает иной способ прекратить её.",
               "",
@@ -949,6 +987,7 @@ function meter() {
 }
 function action(a = closest()) {
   if (!active() || g.lock) return;
+  if (g.vault) return vault.use();
   if (g.lab) return labours.use();
   if (g.biome === "maze" && g.kind !== "bull") return knossos.use();
   if (g.kind === "flight") {
@@ -1188,6 +1227,7 @@ function strike(a, n = 1) {
   }
 }
 function attack() {
+  if (g.vault) return;
   if (insertScenes[g.kind]) return;
   if (!active() || p.cool > 0 || g.lock) return;
   if (g.kind === "rhythm") return action(null);
@@ -1341,6 +1381,7 @@ function navigate() {
   );
 }
 function dash() {
+  if (g.vault?.support) return;
   if (g.kind === "flight" || g.lab?.grip || g.lab?.pushing) return;
   if (p.cd > 0 || !active() || g.lock) return;
   let v = navigate();
@@ -1367,7 +1408,11 @@ function updateGame() {
     return;
   }
   let v =
-    g.lab?.grip || g.lab?.pushing ? pos(0, 0) : p.roll ? p.boost : navigate();
+    g.vault?.support || g.lab?.grip || g.lab?.pushing
+      ? pos(0, 0)
+      : p.roll
+        ? p.boost
+        : navigate();
   if (!active() || before !== g) return;
   p.running = !!(v.x || v.y);
   if (p.running) {
@@ -1391,6 +1436,7 @@ function updateGame() {
   if (p.roll) explode(p, "#9cffff", 1);
   if (held || keys.has("KeyJ") || keys.has("KeyF")) attack();
   if (before !== g || !active()) return;
+  if (g.vault) return vault.tick();
   if (g.lab) return labours.tick();
   if (g.foes.length || g.shots.length) fight(dt);
   if (before !== g || !active()) return;
@@ -1796,6 +1842,7 @@ function drawUI() {
       badge("✓ " + a.response.note, v.x, v.y - Math.min(23, q * 26), true);
       c.restore();
     }
+  if (g.vault) return vault.draw();
   if (!active()) return;
   if (g.lab) return labours.draw();
   // Diegetic ground rings, compass chevron and guiding dashes toward the active target
@@ -1918,12 +1965,14 @@ function frame(now) {
   dt = Math.min(0.05, (now - last) / 1000 || 0.016);
   last = now;
   t += dt;
+  journal.clock();
   score.mix();
   if (active()) updateGame();
   if (state === "roads") roads.frame();
   if (["menu", "settings", "contents", "chooser", "quit"].includes(state))
     drawTitle();
-  if (state === "gallery" || state === "film") portraits.render();
+  if (state === "gallery" || (state === "film" && !scene?.plate))
+    portraits.render();
   if (active() || state === "film") {
     if (scene?.movie) {
       c.clearRect(0, 0, W, H);
@@ -1935,6 +1984,8 @@ function frame(now) {
             : movie.currentTime < 12.9
               ? "Ночью флот вернулся."
               : "Отряд Одиссея открыл ворота.";
+    } else if (scene?.plate) {
+      if ($("film").classList.contains("artOnly") || $("plateNote")) return;
     } else if (scene?.full) cinema();
     else if (active() && g.kind === "flight") drawFlight();
     else {
@@ -1964,7 +2015,14 @@ addEventListener("pointerdown", unlock, { capture: true });
 addEventListener("keydown", (e) => {
   if (e.metaKey || e.altKey || e.ctrlKey || state === "load") return;
   unlock();
-  if (handleMenu(e)) return;
+  if (
+    itinerary.key(e) ||
+    journal.keyDown(e) ||
+    riddles.key(e) ||
+    album.key(e) ||
+    handleMenu(e)
+  )
+    return;
   if (state === "info" && !e.repeat && knossos.key(e.code)) {
     e.preventDefault();
     return;
@@ -2131,7 +2189,8 @@ addEventListener("blur", () => {
   held = false;
   holding = false;
   if (state === "roads") roads.pause();
-  if (active() && (g.foes.length || g.kind === "stealth")) pause();
+  if (active() && (g.vault?.support || g.foes.length || g.kind === "stealth"))
+    pause();
 });
 $("hit").onpointerdown = () => {
   held = true;

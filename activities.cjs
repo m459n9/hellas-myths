@@ -221,6 +221,8 @@ const { chromium } = require("playwright"),
       stopFilm();
       setState("field");
       succeed("");
+      if (!scene?.plate) throw Error("Missing illustration");
+      nextLine(true);
       const bad = (midTurns["0:1"][3] + 1) % 3;
       document.querySelector('.choice[data-i="' + bad + '"]').click();
       return save.stages[0].turn.order;

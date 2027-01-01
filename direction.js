@@ -128,6 +128,8 @@ function setShot() {
   scene.focus = actor || p;
 }
 function trackShot() {
+  if (g.vault?.support)
+    return cameraCenter(g.vault.fruit === 3 ? 0.3 : 1.7, 1.75);
   let focus = scene?.focus;
   if (
     g.kind === "hydra" &&
@@ -552,23 +554,6 @@ function scenicMotion() {
       glint(v.x + r * Math.cos(a), v.y + r * Math.sin(a), 12, gold);
     }
     c.restore();
-  }
-  if (g.kind === "time" && index === 10) {
-    let v = screen(p.x, p.y, 2.9);
-    const y = v.y - 242 + meter() * 31,
-      x = v.x;
-    halo(x, y, 348, "#96c0ff88");
-    dot(x, y, 220, "#211a49", "#eac670", 5);
-    for (let j = 0; j < 136; j++) {
-      let angle = j * 2.39996 + t * 0.057,
-        d = Math.sqrt(j / 137) * 208;
-      glint(
-        x + d * Math.cos(angle),
-        y + d * Math.sin(angle),
-        2 + (j % 6),
-        "#ffe7b3",
-      );
-    }
   }
   if (g.kind === "time" && index === 17) {
     let v = screen(p.x, p.y, 1.27);

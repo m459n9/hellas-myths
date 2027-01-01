@@ -183,6 +183,7 @@ function buildFigure(a) {
       ]),
     };
   }
+  if (g?.vault && (a === p || a === g.vault.titan)) spec = vault.fruit(spec);
   const joints = {},
     base = new T.Group(),
     mat = sculptMaterial();
@@ -699,6 +700,7 @@ function poseFigure(a, r, h) {
     }
     if (stun) J.head.rotation.z += Math.sin((t - a.impact) * 13) * 0.26;
   }
+  if (g?.vault) vault.pose(a, J);
   if (J.sparL && a.stagePlayer && active()) {
     for (const [s, side] of [
       [-1, "L"],

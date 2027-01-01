@@ -302,6 +302,8 @@ const { chromium } = require("playwright"),
           $("goStory").click();
         }
         checked.push(save.explore.done[i]);
+        if (!localStorage.getItem("hellas-plates-1"))
+          throw Error("No regional plate");
       }
       // Walk to every workshop and sight with the completed world in place.
       for (const pr of land.props.slice().sort((a, b) => a.i - b.i)) {

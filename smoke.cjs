@@ -10,6 +10,7 @@ const { chromium } = require("playwright"),
   p.on("pageerror", (a) => e.push(a.message));
   await p.goto("file://" + process.cwd() + "/Эллада.html");
   await p.waitForFunction("state==='menu'", null, { timeout: 8000 });
+  await p.addScriptTag({ content: require("./puzzle-driver.cjs").toString() });
   const r = await p.evaluate(() => {
     let errors = [],
       routes = [],
@@ -160,6 +161,22 @@ const { chromium } = require("playwright"),
           run(81);
           action();
           break;
+        case "vault": {
+          const v = g.vault;
+          interact(v.titan);
+          for (let k = 0; k < 1400 && active(); k++) {
+            keys.clear();
+            if (Math.abs(v.target - v.tilt) > 0.045)
+              keys.add(v.target > v.tilt ? "KeyD" : "KeyA");
+            run();
+          }
+          keys.clear();
+          nextLine(true);
+          clickChoice(1);
+          nextLine(true);
+          run(60);
+          break;
+        }
         case "rhythm":
         case "time":
         case "lid":
@@ -275,6 +292,7 @@ const { chromium } = require("playwright"),
           if (state === "film" && scene.full) cinema();
           let stage = g;
           win();
+          if (state === "riddle") solvePanel();
           if (state === "field" && g === stage)
             throw Error(
               "stuck " +
@@ -288,8 +306,14 @@ const { chromium } = require("playwright"),
             );
           while (
             g === stage &&
-            (state === "film" || (state === "choice" && $("turnNext")))
+            (state === "riddle" ||
+              state === "film" ||
+              (state === "choice" && $("turnNext")))
           ) {
+            if (state === "riddle") {
+              solvePanel();
+              continue;
+            }
             if (state === "choice") {
               const q = midTurns[index + ":" + beatNo];
               document.querySelector('.choice[data-i="' + q[3] + '"]').click();

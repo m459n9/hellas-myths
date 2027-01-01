@@ -302,6 +302,7 @@ function objectiveCard() {
 }
 function contextView() {
   if (!active()) return;
+  if (g.vault) return vault.help();
   if (g.lab) return labours.help();
   if (g.biome === "maze") return knossos.help();
   back = "field";

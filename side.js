@@ -105,6 +105,8 @@ const side = (() => {
       top() +
       `<div class="roadStory"><div><small>${speaker}　·　Глава ${roman(story.ch - 1)}</small><h2>${title}</h2><p>${body}</p><strong>${note}</strong></div><button class="primary" id="sideGo">${action}　›</button></div>`;
     $("sideGo").onclick = fn;
+    if (phase === "answer" || phase === "outcome")
+      album.sideScene(1, id(choice));
   }
   function walk() {
     hero.a.monologue = false;
@@ -427,8 +429,7 @@ const side = (() => {
         Number(keys.has("KeyS") || keys.has("ArrowDown")) -
         Number(keys.has("KeyW") || keys.has("ArrowUp"));
 
-      if (goal !== null && Math.abs(points[goal].x - hero.x) < 3.3)
-        goal = null;
+      if (goal !== null && Math.abs(points[goal].x - hero.x) < 3.3) goal = null;
       const dx = mx;
       hero.x = clamp(hero.x + dx * dt * 6.53, 4.55, 37.45);
       hero.z = clamp(hero.z + mz * dt * 5, -2.05, 2.25);

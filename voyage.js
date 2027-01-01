@@ -484,9 +484,9 @@ set(
   B(
     "night",
     "lion",
-    [-12, -7],
-    "time",
-    "Примите небосвод у Атланта в золотой полосе · E",
+    [-7, 3],
+    "vault",
+    "Подойдите к Атланту и примите свод · E",
     "",
     "n По пути за золотыми яблоками Гесперид Геракл застрелил орла, терзавшего Прометея. Освобождённый титан дал ему совет.|fire Мой брат Атлант держит небо. Прими у него ношу. Пока ты держишь свод, он добудет яблоки.",
     "n Атлант вернулся с яблоками, но брать небо обратно не хотел.|lion Подержи ещё мгновение. Я только подложу подушку на плечи…|n Атлант подставил плечи. Геракл взял яблоки и ушёл.",
@@ -1011,7 +1011,7 @@ function lineName(line) {
   return i < 0 ? names[line.id] : ["Фиванский пастух", "Коринфский вестник"][i];
 }
 // The chapter reader follows the same sequence of lines as the playable episodes.
-function dialogueOf(index) {
+function dialogueOf(index, episode = null) {
   const ch = chapters[index];
   const lines = [];
   function include(script) {
@@ -1026,7 +1026,8 @@ function dialogueOf(index) {
       }
     }
   }
-  for (const step of journeys[index]) {
+  for (const [position, step] of journeys[index].entries()) {
+    if (episode !== null && position !== episode) continue;
     include(step.before);
     for (let group of insertScenes[step.kind]?.conversations || [])
       include(group);
@@ -1035,6 +1036,6 @@ function dialogueOf(index) {
     if (step.kind === "sphinx") include(riddleAnswer);
     include(step.after);
   }
-  lines.push(threadLine(index));
+  if (episode === null) lines.push(threadLine(index));
   return lines;
 }

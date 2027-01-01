@@ -823,6 +823,7 @@ function terrain(biome) {
   g.walls = [];
   g.obstacles = [];
   g.flat =
+    g.kind === "vault" ||
     g.kind === "beast" ||
     g.kind === "hydra" ||
     ![
@@ -1211,34 +1212,37 @@ function renderWorld() {
   view = save.flat ? flatCamera : stageCamera;
   const overview =
     g.kind === "hydra" && speaking && scene?.line?.id === "n" && !g.completed;
-  const angle = overview
-    ? 0.57
-    : g.lab && !speaking
-      ? 0.68
-      : g.sea
-        ? 0.726
-        : g.biome === "maze"
-          ? 0.83
-          : speaking
-            ? 0.51
-            : 0.59;
-  if (active() && !save.flat)
+  const angle = g.vault?.support
+    ? 0.38
+    : overview
+      ? 0.57
+      : g.lab && !speaking
+        ? 0.68
+        : g.sea
+          ? 0.726
+          : g.biome === "maze"
+            ? 0.83
+            : speaking
+              ? 0.51
+              : 0.59;
+  if (active() && !save.flat && !g.vault?.support)
     orbit += dt * 1.55 * (Number(keys.has("KeyZ")) - Number(keys.has("KeyX")));
   if (save.flat) orbit = 0;
-  const zoomTo =
-    (overview
-      ? 0.85
-      : g.lab && !speaking
-        ? g.kind === "hydra"
-          ? 0.8
-          : 1
-        : g.sea
-          ? 0.79
-          : g.biome === "maze"
-            ? 0.92
-            : speaking
-              ? 1.48
-              : 1.12) * save.view;
+  const zoomTo = g.vault?.support
+    ? 1.39
+    : (overview
+        ? 0.85
+        : g.lab && !speaking
+          ? g.kind === "hydra"
+            ? 0.8
+            : 1
+          : g.sea
+            ? 0.79
+            : g.biome === "maze"
+              ? 0.92
+              : speaking
+                ? 1.48
+                : 1.12) * save.view;
   zoom += (zoomTo - zoom) * (1 - Math.exp(-dt * 6));
   view.zoom = zoom;
   view.updateProjectionMatrix();

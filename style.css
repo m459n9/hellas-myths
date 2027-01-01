@@ -2919,3 +2919,903 @@ summary,
   border: 1px dashed #ffc867;
   border-radius: 50%;
 }
+
+/* Painted story beats and the collection share an uncropped 16:9 stage. */
+.plateArt {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #130d22;
+}
+.plateArt img {
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  pointer-events: none;
+}
+.plateArt img.quadrant {
+  width: 205%;
+  height: 205%;
+}
+#plateLayer,
+#plateToggle {
+  display: none;
+}
+.illustrated #plateLayer,
+.illustrated #plateToggle {
+  display: block;
+}
+#plateLayer,
+#albumViewer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+#plateLayer .plateArt,
+#albumViewer .plateArt {
+  animation: plateIn 0.65s ease-out;
+}
+@keyframes plateIn {
+  from {
+    opacity: 0.4;
+    transform: scale(1.035);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+#plateLayer::after,
+#albumViewer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    #100b2350,
+    transparent 20%,
+    transparent 51%,
+    #0c071ba6 73%,
+    #0a0718f7
+  );
+  transition: opacity 0.25s;
+}
+.illustrated #script,
+.albumLegend {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 251px;
+  background: none;
+  border: 0;
+  padding: 18px 84px 0;
+  box-shadow: none;
+  border-radius: 0;
+  text-shadow:
+    0 2px 10px #070412,
+    0 1px 3px #0b0717;
+}
+.illustrated #caption,
+.albumLegend .cap {
+  position: static;
+  color: #ffdb92;
+  font-size: 17px;
+  letter-spacing: 2.3px;
+}
+.illustrated #who,
+.albumLegend h2 {
+  font: 54px/1.05 Title;
+  color: #ffedc3;
+  margin: 9px 0;
+}
+.illustrated #speech,
+.albumLegend p {
+  font: 24px/1.35 Text;
+  width: 1010px;
+  margin: 0;
+  text-wrap: pretty;
+}
+.illustrated #source {
+  bottom: 22px;
+  left: 84px;
+  font: 17px Text;
+  color: #ffd787;
+}
+.illustrated #previous,
+.illustrated #bust {
+  display: none;
+}
+.illustrated #next {
+  right: 68px;
+  bottom: 63px;
+  padding: 13px 26px;
+  background: #251830d9;
+  font: 23px Text;
+}
+.illustrated .tools,
+.albumControls {
+  z-index: 4;
+}
+.illustrated .tools {
+  display: flex;
+}
+.artOnly #plateLayer:after,
+#albumViewer.artOnly:before {
+  opacity: 0;
+}
+.artOnly #script,
+.artOnly .albumLegend,
+.artOnly .albumBrowse,
+.artOnly .tools button:not(#plateToggle),
+.artOnly .albumControls button:not(#albumClear) {
+  display: none !important;
+}
+.artOnly .tools,
+.artOnly .albumControls {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.artOnly .tools:hover,
+.artOnly .albumControls:hover,
+.artOnly .tools:focus-within,
+.artOnly .albumControls:focus-within {
+  opacity: 1;
+}
+.albumPage {
+  width: 100%;
+  height: 100%;
+  padding: 31px 64px 21px;
+  background:
+    radial-gradient(ellipse at top, #3b2941cc, #140e22ee 70%), #110a1dec;
+}
+.albumHead,
+.albumBar,
+.albumNav,
+.albumControls,
+.albumBrowse {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.albumHead {
+  justify-content: space-between;
+}
+.albumHead h2 {
+  margin: 3px 0;
+  font: 51px/1.1 Title;
+  color: #ffebbc;
+}
+.albumBar {
+  margin: 16px 0 21px;
+  padding-top: 16px;
+  border-top: 1px solid #ffc57b50;
+}
+.albumBar select {
+  font: 20px Text;
+  background: #241932;
+  border: 1.5px solid #ba905e;
+  padding: 9px 14px;
+  border-radius: 10px;
+  width: 400px;
+  color: #ffe3aa;
+}
+.albumBar span {
+  font-size: 17px;
+  color: #decfe0;
+  margin-left: auto;
+}
+.albumPage button:not([data-entry]),
+.albumControls button,
+.albumBrowse button {
+  font: 19px Text;
+  padding: 11px 19px;
+}
+.albumBar [aria-pressed="true"] {
+  background: #ffd58c;
+  color: #2b1731;
+}
+.albumGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, 243px);
+  gap: 18px 20px;
+}
+.albumGrid button {
+  display: flex;
+  align-items: start;
+  flex-direction: column;
+  padding: 0;
+  border: 1.5px solid #c7965c;
+  border-radius: 17px;
+  overflow: hidden;
+  text-align: left;
+  background: linear-gradient(155deg, #402a44, #21172d);
+  box-shadow: 0 8px 20px #0d081650;
+  white-space: normal;
+}
+.albumGrid button:enabled:is(:hover, :focus-visible) {
+  transform: translateY(-4px);
+  border-color: #ffdc8b;
+  box-shadow: 0 0 18px #e58c4a42;
+}
+.albumGrid .plateArt,
+.plateSeal {
+  position: relative;
+  flex: none;
+  width: 100%;
+  height: 170px;
+  border-bottom: 1px solid #ffc6704f;
+}
+.albumGrid small,
+.albumGrid strong {
+  padding: 0 16px;
+  display: block;
+}
+.albumGrid small {
+  color: #ffc67e;
+  font: 15px Text;
+  margin: 9px 0 3px;
+}
+.albumGrid strong {
+  font: 23px/1.1 Title;
+  color: #ffefd0;
+}
+.albumGrid button:disabled {
+  opacity: 1;
+  background: #1e182d;
+  border-color: #55415b;
+}
+.albumGrid button:disabled :is(small, strong) {
+  color: #b9abbd;
+}
+.plateSeal {
+  display: grid;
+  place-items: center;
+  color: #b39375;
+  background:
+    radial-gradient(
+      circle at center,
+      #432841 0 35px,
+      #b0896b 36px,
+      transparent 37px 42px,
+      #906e5960 43px,
+      transparent 44px
+    ),
+    repeating-linear-gradient(45deg, #20182e 0 8px, #231b31 8px 9px);
+}
+.albumEmpty {
+  grid-area: 1/1/3/5;
+  place-self: center;
+  text-align: center;
+  width: 580px;
+  color: #e9ccb7;
+}
+.albumNav {
+  justify-content: center;
+  margin: 19px 0 0;
+}
+.albumNav span,
+.albumBrowse span {
+  min-width: 95px;
+  text-align: center;
+  color: #ffe2a4;
+}
+.albumBrowse,
+.albumControls {
+  position: absolute;
+  z-index: 3;
+  right: 44px;
+  gap: 10px;
+}
+.albumControls {
+  top: 30px;
+  left: 44px;
+}
+.albumControls button,
+.albumBrowse button {
+  background: #160e24e6;
+}
+.albumControls button:first-child {
+  margin-right: auto;
+}
+.albumBrowse {
+  bottom: 61px;
+  right: 59px;
+}
+.albumBrowse button {
+  font-size: 24px;
+  padding: 6px 14px;
+}
+#albumViewer .plateArt {
+  cursor: zoom-in;
+}
+#albumViewer.artOnly .plateArt {
+  cursor: zoom-out;
+}
+#albumLines {
+  position: absolute;
+  right: 44px;
+  top: 103px;
+  bottom: 134px;
+  z-index: 3;
+  width: 540px;
+  overflow: auto;
+  background: #191127fa;
+  border: 2px solid #c89963;
+  border-radius: 22px;
+  padding: 23px 31px;
+  font: 20px/1.4 Text;
+  touch-action: pan-y;
+}
+#albumLines h3 {
+  font: 31px Title;
+  color: #ffdd94;
+  margin: 3px 0 24px;
+}
+#albumLines b {
+  display: block;
+  color: #ffc475;
+  margin-bottom: 3px;
+}
+#albumLines small {
+  color: #d7bfda;
+}
+#albumDismiss {
+  float: right;
+  line-height: 1;
+  padding: 6px 11px;
+}
+#albumViewer:has(#albumLines:not([hidden])) .albumLegend {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  #plateLayer .plateArt,
+  #albumViewer .plateArt {
+    animation: none;
+  }
+}
+.illustrated #who,
+.illustrated #caption {
+  max-width: 1060px;
+}
+.plateSeal svg {
+  width: 34px;
+  height: 40px;
+}
+.albumGrid strong {
+  font-size: 21px;
+}
+.albumGrid button:is([data-entry="nurse"], [data-entry="olive"]) strong {
+  font-size: 20px;
+}
+.albumBar select {
+  width: 495px;
+}
+.albumBar span {
+  font-size: 16px;
+}
+.albumNav button:disabled,
+.albumBrowse button:disabled {
+  opacity: 0.45;
+}
+.sidePlate {
+  position: absolute;
+  inset: 0;
+  cursor: zoom-in;
+  overflow: hidden;
+  pointer-events: auto;
+}
+.sidePlate span {
+  position: absolute;
+  top: 32px;
+  left: 42px;
+  background: #170e29db;
+  border-left: 3px solid var(--gold);
+  padding: 10px 20px;
+  color: #ffdd97;
+  font: 19px Text;
+  border-radius: 3px 14px 14px 3px;
+}
+.sidePlate.artOnly {
+  z-index: 10;
+  cursor: zoom-out;
+}
+.sidePlate.artOnly span {
+  display: none;
+}
+.sidePlate .plateArt {
+  animation: plateIn 0.53s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidePlate .plateArt {
+    animation: none;
+  }
+}
+#plateTitle {
+  display: none;
+}
+.illustrated.withLine #plateTitle {
+  display: block;
+  font: 50px/1.05 Title;
+  color: #ffedc3;
+  margin: 9px 0;
+}
+.illustrated.withLine #who {
+  float: left;
+  font: 23px/1.34 Text;
+  margin: 0 12px 0 0;
+  color: #ffd58b;
+}
+.illustrated.withLine #who::after {
+  content: "　·";
+}
+.illustrated.withLine #speech {
+  width: 1070px;
+  line-height: 1.27;
+}
+.illustrated.withLine #source {
+  max-width: 1050px;
+}
+.panel.journalPanel {
+  width: 1010px;
+  padding: 32px 55px;
+}
+.savePlace {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border-top: 1px solid #af905c6b;
+  margin: 15px 0;
+  padding-top: 14px;
+  text-align: left;
+}
+.savePlace > div {
+  flex: 1;
+}
+.savePlace strong {
+  color: var(--gold);
+}
+.savePlace small {
+  display: block;
+  font-size: 16px;
+  margin-top: 2px;
+}
+.illustrated #script,
+.sidePlate + article,
+.albumLegend {
+  animation: legendIn 0.55s ease-out both;
+}
+.illustrated #speech,
+.albumLegend p {
+  animation: legendIn 0.48s 0.21s ease-out both;
+}
+@keyframes legendIn {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .illustrated #script,
+  .sidePlate + article,
+  .albumLegend,
+  .illustrated #speech,
+  .albumLegend p {
+    animation: none;
+  }
+}
+#puzzleCard {
+  width: 1250px;
+  height: 700px;
+  padding: 35px 44px 26px;
+  display: grid;
+  grid-template-columns: 465px 1fr;
+  grid-template-rows: 538px auto;
+  gap: 15px 42px;
+  background: radial-gradient(
+    ellipse at 76% 42%,
+    #34475f,
+    #18152d 52%,
+    #2e182d
+  );
+  border: 2px solid #c48751;
+  border-radius: 32px;
+  box-shadow:
+    0 25px 70px #0f0b1eac,
+    inset 0 0 0 6px #170c22,
+    inset 0 0 0 8px #ffcd7977;
+  color: #f8ebcf;
+}
+.pDescr {
+  padding: 14px 0 0;
+  text-align: left;
+}
+.pDescr .cap {
+  text-align: left;
+  font-size: 17px;
+  margin-bottom: 18px;
+}
+.pDescr h2 {
+  font: 46px/1.03 Title;
+  color: #ffdc90;
+  margin: 0 0 20px;
+}
+.pDescr p {
+  font: 23px/1.32 Text;
+  margin: 0 0 19px;
+}
+.pDescr p + p {
+  color: #bce2ea;
+  font-size: 21px;
+}
+#puzzleTip {
+  color: #ffce82;
+  font: 19px/1.28 Text;
+}
+#puzzleHint {
+  margin-top: 12px;
+  padding: 9px 18px;
+  font-size: 18px;
+}
+#puzzleSurface {
+  display: flex;
+  gap: 26px;
+  align-items: center;
+  justify-content: center;
+  height: 465px;
+}
+#puzzleNotice {
+  font: 21px/1.3 Text;
+  text-align: center;
+  color: #ffdfa6;
+  margin: 5px auto;
+}
+#puzzleCard.solved #puzzleNotice {
+  color: #95f6d9;
+}
+#puzzleCard footer {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  border-top: 1px solid #fcd19a4f;
+  padding-top: 16px;
+}
+#puzzleMoves {
+  margin: 0 auto;
+  font-size: 19px;
+  color: #f4bc80;
+}
+.pGrid {
+  --base: calc(418px / var(--n));
+  display: grid;
+  grid-template-columns: 25px repeat(var(--n), var(--base));
+  grid-template-rows: 25px repeat(var(--n), var(--base));
+  justify-content: center;
+  align-items: stretch;
+}
+.pGrid i {
+  font: 17px Text;
+  align-self: center;
+  text-align: center;
+  color: #f0e5c9ad;
+}
+.pGrid .pPiece,
+.motif span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  margin: 2px;
+  border: 1px solid #89705c;
+  background: linear-gradient(160deg, #3f344b, #181525);
+  border-radius: 13px;
+  font: 34px Text;
+  color: #baa18d;
+}
+.pGrid .pPiece:hover,
+.pGrid .pPiece:focus-visible {
+  transform: none;
+  border-color: #fff2c7;
+  background: #695065;
+}
+.pGrid .lit {
+  background: radial-gradient(#f5c676, #ae592d);
+  color: #fff3df;
+  border-color: #ffe39c;
+}
+.pGrid .visited,
+.pGrid .wet {
+  background: linear-gradient(#326074, #152933);
+  border-color: #8fdcd0;
+  color: #ffdb86;
+}
+.pGrid .mark {
+  border: 2px solid #ffcb74;
+  color: #ffda84;
+}
+.pGrid .pPiece:disabled {
+  opacity: 1;
+  color: #ffe3af;
+}
+.pGrid .stroke {
+  width: 9px;
+  left: calc(50% - 4.5px);
+  position: absolute;
+  height: calc(50% + 7px);
+  top: -6px;
+  transform-origin: 50% calc(100% - 1px);
+  background: #b59e98;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.wet .stroke,
+.visited .stroke {
+  background: #85fbde;
+  box-shadow: 0 0 11px #82fbe194;
+}
+.pGrid b {
+  position: relative;
+  color: inherit;
+  line-height: 1.06;
+  z-index: 2;
+  text-shadow: 0 1px 4px #100821;
+}
+.pGrid b:not(:empty) {
+  background: #1d1b2b;
+  border-radius: 50%;
+  min-width: 43px;
+  padding: 3px;
+}
+.motif {
+  --base: calc(126px / var(--n));
+  margin-left: -22px;
+}
+.motif span {
+  font-size: 16px;
+  border-radius: 6px;
+}
+#puzzleSurface aside {
+  text-align: center;
+  font-size: 18px;
+}
+.wordOrder {
+  display: grid;
+  width: 100%;
+  gap: 9px;
+}
+.wordOrder .pPiece {
+  height: 63px;
+  padding: 0 18px;
+  text-align: left;
+  font-size: 22px;
+}
+.wordOrder b {
+  display: inline-block;
+  color: #ffc77d;
+  width: 46px;
+}
+.clay {
+  display: flex;
+  gap: 18px;
+}
+.clay button {
+  width: 174px;
+  padding: 12px 8px 20px;
+}
+.clay svg {
+  width: 100%;
+  display: block;
+}
+#puzzleSurface .picked {
+  background: #674340;
+  outline: 3px solid #ffdc81;
+}
+#puzzleCard .pDescr p {
+  font-size: 21px;
+  line-height: 1.28;
+  margin-bottom: 14px;
+}
+#puzzleCard .pDescr p + p {
+  font-size: 20px;
+}
+#puzzleCard .pDescr h2 {
+  margin-bottom: 14px;
+}
+#puzzleCard .pDescr .cap {
+  margin-bottom: 13px;
+}
+.itinerary {
+  width: 1110px;
+  text-align: center;
+  background: radial-gradient(ellipse at top, #38253a, #140f26e6);
+  padding: 30px 48px;
+  border-radius: 30px;
+  border: 2px solid #b28455;
+}
+.itinerary h2 {
+  font: 52px Title;
+  color: #ffe2a0;
+  margin: 6px 0;
+}
+.itinerary p {
+  margin: 8px 0 15px;
+  font-size: 20px;
+}
+.nightPath {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 17px auto;
+}
+.nightPath button {
+  border-radius: 50%;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+}
+.nightTasks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.nightTasks button {
+  font-size: 21px;
+  padding: 10px 18px;
+  text-align: left;
+  white-space: normal;
+}
+.nightTasks small {
+  display: block;
+  color: #efbf79;
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+.itinerary .row span {
+  font-size: 18px;
+}
+#plateInfo {
+  display: none;
+}
+.illustrated #plateInfo {
+  display: block;
+}
+#plateNote {
+  position: absolute;
+  z-index: 5;
+  right: 37px;
+  top: 94px;
+  width: 497px;
+  max-height: 450px;
+  overflow: auto;
+  padding: 26px 31px;
+  background: #150d26f7;
+  border: 2px solid #cb9f6b;
+  border-radius: 22px;
+  font: 20px/1.36 Text;
+  animation: legendIn 0.27s ease-out;
+}
+#plateNote h3 {
+  font: 33px/1.06 Title;
+  margin: 3px 0 20px;
+  color: #ffdc81;
+}
+#plateNote button {
+  float: right;
+  padding: 4px 13px;
+}
+#plateNote small {
+  color: #ffcf89;
+}
+.plateAir {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.artOnly .plateAir {
+  display: none;
+}
+.plateAir i {
+  position: absolute;
+  border-radius: 100%;
+  background: #ffe5a4;
+  width: 5px;
+  height: 5px;
+  box-shadow: 0 0 9px #ffc960;
+  animation: motes 6s linear infinite;
+  opacity: 0;
+}
+.plateAir.embers i {
+  background: #ffe580;
+  width: 4px;
+  height: 9px;
+  box-shadow: 0 0 12px 3px #ff751db8;
+}
+.plateAir.leaves i {
+  background: #f9d982;
+  width: 10px;
+  height: 5px;
+  border-radius: 85% 0 85% 0;
+  animation-name: petal;
+  box-shadow: none;
+}
+.plateAir.sea i,
+.plateAir.stars i {
+  animation-name: twinkle;
+  background: #fffee4;
+  clip-path: polygon(
+    50% 0,
+    58% 42%,
+    100% 50%,
+    58% 58%,
+    50% 100%,
+    42% 58%,
+    0 50%,
+    42% 42%
+  );
+  width: 19px;
+  height: 24px;
+}
+.plateAir.sea i {
+  height: 9px;
+}
+@keyframes twinkle {
+  0%,
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  37% {
+    opacity: 0.92;
+    transform: scale(1.3);
+  }
+}
+@keyframes motes {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  32%,
+  65% {
+    opacity: 0.72;
+  }
+  100% {
+    translate: var(--drift) -250px;
+    rotate: 36deg;
+  }
+}
+@keyframes petal {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  32%,
+  65% {
+    opacity: 0.73;
+  }
+  100% {
+    translate: var(--drift) 190px;
+    rotate: 320deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plateAir {
+    display: none;
+  }
+  #plateNote {
+    animation: none;
+  }
+}

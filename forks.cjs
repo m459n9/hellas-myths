@@ -95,6 +95,7 @@ const { chromium } = require("playwright"),
           "answer",
           i + " " + j,
         );
+        assert.equal(await page.locator(".sidePlate img").count(), 1);
         await page.click("#sideGo");
         await page.click("#sideGo");
         console.log(i, j, data);
@@ -105,6 +106,7 @@ const { chromium } = require("playwright"),
     await page.reload();
     await page.waitForFunction('state==="menu"');
     assert.equal(await page.evaluate(() => Object.keys(save.forks).length), 10);
+    assert.equal(await page.evaluate(() => album.count()), "10 из 119");
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

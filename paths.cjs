@@ -93,6 +93,7 @@ const { pathToFileURL } = require("node:url");
           for (let i = 0; i < 100 && roads.status.mode === "ending"; i++)
             advance();
           check(roads.status.mode === "outro");
+          check(!!document.querySelector(".sidePlate img"));
           renderer.render = draw;
           advance();
           return roads.status.data.id;
@@ -121,6 +122,7 @@ const { pathToFileURL } = require("node:url");
       ),
       Array(5).fill([3, true, 1]),
     );
+    assert.equal(await page.evaluate(() => album.count()), "15 из 119");
     await page.evaluate(() => {
       roads.close();
       enter(4);

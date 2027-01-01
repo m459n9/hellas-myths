@@ -70,6 +70,9 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
         let js = """
         (()=>{try{
           if (state!=="menu")return "loading";
+          if(!studio.roles.atlasTitan||Object.keys(riddles.catalog).length!==20||!album.count().endsWith("119"))return "missing album or challenges";
+          itinerary.open(1);if(document.querySelectorAll("[data-night-path]").length!==12)return "missing itinerary";
+          options();journal.open();if(!$("slotsBack"))return "missing saves";titleScreen();
           roads.open(0);roads.begin(0);roads.play();roads.frame();
           const result=renderer.getContext().isContextLost()?"WebGL context lost":roads.status.mode;
           roads.open();roads.forks(0);roads.frame();roads.open();roads.voices(15);roads.frame();

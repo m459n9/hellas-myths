@@ -36,7 +36,7 @@ const { chromium } = require("playwright"),
       }
       return repertoire.length;
     });
-    assert.equal(count, 63);
+    assert.equal(count, 64);
     console.log("Gallery", count);
     await page.keyboard.press("Escape");
     await page.click("#pathsButton");

@@ -18,6 +18,9 @@ const { resolve } = require("node:path");
     });
     await page.goto(pathToFileURL(resolve("Эллада.html")).href);
     await page.waitForFunction('state==="menu"');
+    await page.addScriptTag({
+      content: require("./puzzle-driver.cjs").toString(),
+    });
     const report = await page.evaluate(async () => {
       // Hold the animation loop while simulating 25 physics steps per second.
       window.requestAnimationFrame = () => 0;
@@ -216,6 +219,7 @@ const { resolve } = require("node:path");
           return;
         }
         for (let frame = 0; frame < 2100 && stage === g; frame++) {
+          if (state === "riddle") break;
           if (state === "lost") {
             deaths++;
             assertAt(deaths < 14, "Too many deaths");
@@ -229,7 +233,10 @@ const { resolve } = require("node:path");
           }
           if (state === "choice" && $("turnNext")) break;
           if (state === "choice") {
-            tap("Digit" + { judge: 1, nobody: 3, sphinx: 2, council: 2 }[kind]);
+            tap(
+              "Digit" +
+                { vault: 2, judge: 1, nobody: 3, sphinx: 2, council: 2 }[kind],
+            );
             continue;
           }
           assertAt(active(), "Unexpected state");
@@ -239,6 +246,22 @@ const { resolve } = require("node:path");
           }
           let a = g.actors.find((x) => !x.heard),
             b = g.foes.slice().sort((a, b) => dist(a, p) - dist(b, p))[0];
+          if (g.vault) {
+            const v = g.vault;
+            if (!v.support) {
+              if (dist(p, v.titan) > 2.3) moveTo(v.titan);
+              else {
+                stop();
+                tap("KeyE");
+              }
+            } else {
+              stop();
+              if (Math.abs(v.target - v.tilt) > 0.045)
+                send(v.target > v.tilt ? "KeyD" : "KeyA");
+            }
+            tick();
+            continue;
+          }
           if (g.lab) {
             const l = g.lab;
             const approach = (o, d, code) => {
@@ -433,6 +456,7 @@ const { resolve } = require("node:path");
             index + 1 + "/" + (beatNo + 1) + " " + g.kind + " " + titleOf();
           paint();
           if ((await play()) === "retry") continue;
+          if (state === "riddle") solvePanel();
           stages++;
           console.log(label + "  hp=" + p.hp);
           if (g === stage && state === "film" && g.completed) read();
@@ -459,6 +483,11 @@ const { resolve } = require("node:path");
           }
         }
       }
+      assertAt(Object.keys(save.solutions).length === 20, "Missing riddles");
+      assertAt(
+        album.count() === "85 из 119",
+        "Every campaign episode earned its plate",
+      );
       const finalState = state;
       const mainSave = JSON.stringify(save);
       titleScreen();

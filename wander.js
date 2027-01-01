@@ -393,7 +393,7 @@ const wander = (() => {
       .sort(
         (a, b) => Number(!!b.action) - Number(!!a.action) || D(a, h) - D(b, h),
       );
-    host.innerHTML = `<header><button onclick="roads.close()">‹　Назад</button><h2>Карта преданий</h2><button onclick="wander.walk()">Вернуться　×</button></header>
+    host.innerHTML = `<header><button onclick="roads.close()">‹　Назад</button><h2>Карта преданий</h2><button id="walkSave" onclick="journal.open()">Сохранения</button><button onclick="wander.walk()">Вернуться　×</button></header>
  <div class="mapBody"><div class="mapChart"><canvas id="mapCanvas" width="760" height="760"></canvas>
  ${regions.map((a, j) => `<button class="${i === j ? "pinOn" : ""}" data-area="${j}" style="left:${50 + a.x / 2.24}%;top:${50 + a.z / 2.24}%">${memo.done[j] ? "✓ " : ""}${a.name}</button>`).join("")}</div>
  <article><small>Истории　${count()} / 9　　 Места　${Object.keys(memo.found).length} / 27　　 Испытания　${Object.keys(memo.solved).length} / 9　　 Осмотрено　${curiosCount()} / ${land.props.length}</small><h3>${r.name}</h3><strong>${r.title}</strong>
@@ -713,6 +713,7 @@ const wander = (() => {
               : "Отметить на карте";
     host.innerHTML = `<div class="mythDialog"><small>${r.name}　 ·　 ${complete(area)} / 3　·　${r.title}</small><h2>${title}</h2><p>${text}</p><small>${note}</small>
  <div class="row">${challenges[s.id] ? '<button id="retryTrial">Сыграть ещё</button>' : ""}${enactments[s.id] ? '<button id="enact">' + enactments[s.id] + "　␣</button>" : ""}${ending ? `<b>✓　${r.reward}</b>` : obj && done ? "" : '<button id="free">Закрыть</button>'}<button id="goStory" class="primary">${action}　›</button></div></div>`;
+    if (ending) album.sideScene(2, s.i);
     if ($("retryTrial")) $("retryTrial").onclick = () => challenge(s);
     if ($("enact"))
       $("enact").onclick = () => {

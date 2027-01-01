@@ -47,6 +47,7 @@ function chooseJourney() {
  <div class="previewTip">Наведи на портрет, чтобы увидеть кадр из игры</div><button onclick="titleScreen()">‹　Назад</button></div>`;
 }
 function beginMode(which, reset = false) {
+  journal.flush();
   const walk = which === "walk",
     existing = walk ? save.explore : hasJourney();
   if (existing && !reset) {
@@ -91,7 +92,7 @@ function contents() {
  <button id="forksButton" onclick="roads.open();roads.forks()">На перепутье<small>Десять побочных заданий</small></button>
  <button id="stories" onclick="storySelection()">Отдельные сцены<small>Геракл, Лабиринт, полёт, суд и сад</small></button>
  <button id="visit" onclick="launchWalk()">Дороги Эллады<small>Карта и прогулка с Гермесом</small></button></div>
- <button onclick="titleScreen()">‹　Главное меню</button></div>`;
+ <div class="row"><button onclick="titleScreen()">‹　Главное меню</button><button id="plan" onclick="itinerary.open()">12 вечеров</button><button class="primary" id="openAlbum" onclick="album.open()">Альбом событий　·　${album.count()}</button></div></div>`;
 }
 function options() {
   setState("settings");
@@ -111,7 +112,7 @@ function options() {
     "Эллада",
     `<div class="prefGrid">${toggles.map(([id, label]) => `<label>${label}<button role="switch" id="pref-${id}" aria-label="${label}"></button></label>`).join("")}${rows.map(([id, label]) => `<label>${label}<span><input type="range" id="pref-${id}" min="0" max="100" value="${Math.round((save[id] ?? 1) * 100)}"><output>${Math.round((save[id] ?? 1) * 100)}%</output></span></label>`).join("")}</div>
  <small>Для чтения вслух нужен русский системный голос.</small>
- <div class="row"><button class="primary" onclick="titleScreen()">Готово</button></div>`,
+ <div class="row"><button id="slots" onclick="journal.open()">Сохранения</button><button class="primary" onclick="titleScreen()">Готово</button></div>`,
   );
   for (const [key, , invert] of toggles) {
     const b = $("pref-" + key);

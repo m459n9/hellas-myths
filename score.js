@@ -41,6 +41,7 @@ const score = (() => {
           "typhon",
           "reefs",
           "whirl",
+          "vault",
           "time",
           "birds",
         ].includes(g?.kind)
