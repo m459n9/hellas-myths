@@ -79,7 +79,10 @@ function sculptMaterial() {
    vec3 rim=vec3(.92,.63,.35)*smoothstep(.34,.94,dot(nrm,normalize(vec3(.89,.54,-.22))))*fresnel;
    float horizon=smoothstep(.1,.46,nrm.y)*.46+smoothstep(.61,.74,nrm.y)*.63;
    vec3 alloy=pigment*(.46+facing*.42+horizon)+glint*vec3(1.,.87,.59);
-   outgoingLight=mix(diffuse+.071*outgoingLight+glint*.026,alloy,sheen)+totalEmissiveRadiance+rim*.54;
+   vec3 reflected=outgoingLight;
+   vec3 cloth=.76*diffuse+.283*reflected+glint*.041;
+   outgoingLight=mix(cloth,alloy,sheen)+totalEmissiveRadiance+rim*.69;
+   outgoingLight+=vec3(.15,.104,.078)*smoothstep(.29,.92,fresnel)*facing;
    outgoingLight*=1.-smoothstep(.56,1.,fresnel)*.34;
    #include <opaque_fragment>
   `,

@@ -607,7 +607,7 @@ function reviewMark(i) {
 function reviewPage(list, page, i, r) {
   const memory = save.recall || {};
   list.innerHTML =
-    '<h3>Верно　<span id="recallProgress">' +
+    '<button class="primary" id="atlasFive">Атлас · 5 вопросов ›</button><h3>Верно　<span id="recallProgress">' +
     correctCount() +
     " / 40</span></h3>" +
     chapters
@@ -645,6 +645,11 @@ function reviewPage(list, page, i, r) {
     threads[i][2] +
     "</small></details>" +
     turnReading(i);
+  $("atlasFive").onclick = () => {
+    roads.open();
+    roads.atlas();
+    $("aRound").click();
+  };
   $("hardOnes").onclick = () => {
     let miss = reviewOrder().find((id) => save.recall?.[id] === -1);
     if (miss) library(6, ...miss.split("-").map(Number));

@@ -266,6 +266,13 @@ const { resolve } = require("node:path");
           }
           let a = g.actors.find((x) => !x.heard),
             b = g.foes.slice().sort((a, b) => dist(a, p) - dist(b, p))[0];
+          if (g.team && g.team.phase !== "together") {
+            if (dist(p, a) > 2.66) moveTo(a);
+            else stop();
+            if (a.wind > 0 && a.wind < 0.24) tap("KeyE");
+            tick();
+            continue;
+          }
           if (kind === "birds" && !g.scared) {
             if (dist(p, g.clappers) > 2.2) moveTo(g.clappers);
             else {
@@ -723,7 +730,7 @@ const { resolve } = require("node:path");
     delete report.speech;
     const snapshots = Object.entries(report.pointsSaved);
     delete report.pointsSaved;
-    assert.equal(snapshots.length, 9, snapshots.map((s) => s[0]).join(", "));
+    assert.equal(snapshots.length, 10, snapshots.map((s) => s[0]).join(", "));
     assert.equal(report.hard, !!process.env.HARD);
     if (process.env.CHECKPOINTS) {
       for (const [label, record] of snapshots) {
@@ -740,6 +747,12 @@ const { resolve } = require("node:path");
           function good() {
             if (!active() || !g.milestone) return false;
             switch (g.kind) {
+              case "plow":
+                return (
+                  g.team.phase === "together" &&
+                  g.team.bulls.every((a) => a.tamed) &&
+                  g.actors.length === 3
+                );
               case "beast":
                 return g.biome === "den" && g.lab.phase === "den";
               case "hydra":

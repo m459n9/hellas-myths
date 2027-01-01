@@ -54,7 +54,12 @@ const journal = (() => {
     " мин";
   function label(data) {
     if (data.lastMode === "walk" && data.explore)
-      return "Гермес · " + (regions[data.explore.area]?.name || "Эллада");
+      return (
+        "Гермес · " +
+        (data.explore.abroad
+          ? "Ээя"
+          : regions[data.explore.area]?.name || "Эллада")
+      );
     const s = data.stages[data.index];
     return (
       roman(data.index) +

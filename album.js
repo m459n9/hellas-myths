@@ -602,6 +602,9 @@ const album = (() => {
     const a = extras.find(
       (item) => item.chapter === chapters.length + group && item.beat === beat,
     );
+    showPlate(a);
+  }
+  function showPlate(a) {
     const host = $("roads"),
       image = art(a, true);
     const fresh = !unlocked(a);
@@ -1066,5 +1069,6 @@ const album = (() => {
     toggle,
     key,
     sideScene,
+    moly: () => showPlate(all.find((a) => a.id === "circe0")),
   };
 })();

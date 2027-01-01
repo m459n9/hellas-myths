@@ -6,6 +6,7 @@ function makeWild(a) {
   if (a.id === "snowTusker") type = "Tusker";
   else if (a.id === "wildMare") type = "Courser";
   else if (a.id === "whiteBull") type = "Cretan";
+  else if (a.id === "cow") type = a.bronze ? "ForgeBull" : "Erythia";
   else if (a.id === "hind") type = "Hind";
   else if (a.id === "dog") type = "Hound";
   else if (a.id === "beast") type = "Lion";
@@ -20,6 +21,8 @@ function makeWild(a) {
   const base = new T.Group(),
     mat = materials.mesh.clone(),
     joint = {};
+  mat.onBeforeCompile = materials.mesh.onBeforeCompile;
+  mat.customProgramCacheKey = materials.mesh.customProgramCacheKey;
   for (const [name, model, parent, x, y, z, rx, ry, rz, scale] of wildGraphs[
     type
   ]) {
@@ -74,6 +77,8 @@ function playWild(a, rig, dim) {
         (wide ? 0.48 : 0.86);
   rig.yaw += (yaw - rig.yaw) * (1 - Math.exp(-delta * 6));
   const fit = {
+    Erythia: 1.07,
+    ForgeBull: 1.1,
     Tusker: 1.46,
     Cretan: 1.39,
     Courser: 1.48,
@@ -149,6 +154,36 @@ function playWild(a, rig, dim) {
     base.rotation.y = rig.turn ?? 0;
     if (a.stun || a.fallen) body.position.y -= bull ? 0.14 : 0.22;
     if (a.wind > 0) J.leg0.rotation.x += sin(clock * 19) * 0.48;
+    return;
+  }
+  if (type === "Erythia" || type === "ForgeBull") {
+    const hot = type === "ForgeBull",
+      facing = hot
+        ? a.angle
+        : a.angle != null
+          ? Math.PI / 2 + a.angle
+          : 1.26 + 0.38 * sin(clock * 0.65);
+    rig.turn ??= facing;
+    rig.turn +=
+      Math.atan2(sin(facing - rig.turn), Math.cos(facing - rig.turn)) *
+      (1 - Math.exp(-delta * 8));
+    base.rotation.y = rig.turn;
+    const graze = hot
+      ? 0.14 + 0.36 * bow
+      : 0.23 + 0.81 * Math.pow(0.5 + 0.5 * sin(clock * 1.38), 2) * (1 - pace);
+    J.neck0.rotation.x = graze;
+    J.head0.rotation.x = 0.13 + 0.23 * graze + 0.033 * breath;
+    J.head0.rotation.y = 0.17 * sin(clock * 1.1);
+    for (let i = 0; i < 2; i++)
+      J["ear" + i].rotation.z = 0.13 * sin(clock * 7 + i * 0.5) + 0.08;
+    if (hot) {
+      mat.emissive.setRGB(0.06 + 0.19 * bow, 0.016 + 0.043 * bow, 0.003);
+      J.leg0.rotation.x += 0.21 * bow * sin(clock * 19);
+      if (a.wind > 0 && active()) {
+        const d = dir(a, a.aim, 1.45 + ((t * 4) % 1) * 1.72);
+        explode(pos(a.x + d.x, a.y + d.y), "#ff8935", 1);
+      }
+    }
     return;
   }
   if (type === "Hind") {

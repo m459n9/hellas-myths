@@ -62,6 +62,17 @@ const { chromium } = require("playwright"),
           showStage(i, n);
           paintField();
           if (g.kind === "plow") {
+            for (const bull of g.team.bulls) {
+              p.x = bull.x - 1;
+              p.y = bull.y;
+              for (
+                let q = 0;
+                q < 100 && !(bull.wind > 0 && bull.wind < 0.25);
+                q++
+              )
+                ticks(1);
+              action();
+            }
             approach();
             paintField();
           }

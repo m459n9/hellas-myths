@@ -2,7 +2,8 @@
 const wander = (() => {
   const host = $("roads"),
     { hypot, abs, sin, cos, atan2, round, exp, min, max } = Math;
-  let land,
+  let island,
+    land,
     memo,
     h,
     mode,
@@ -138,12 +139,26 @@ const wander = (() => {
     }
   }
   const D = (a, b) => hypot(a.x - b.x, a.z - b.z);
+  function embark() {
+    if (land) clear();
+    memo.abroad = true;
+    save.lastMode = "walk";
+    write();
+    island = aeaea(host, memo, () => {
+      island.dispose();
+      island = null;
+      memo.abroad = false;
+      open();
+    });
+    island.frame();
+  }
   function open() {
     memo = save.explore ??= { found: {}, done: {}, met: {} };
     memo.solved ??= {};
     memo.boards ??= {};
     memo.curios ??= {};
     memo.crafts ??= {};
+    if (memo.abroad) return embark();
     land = country(memo);
     for (const pr of land.props) {
       pr.label = getPropInfo(pr)[0];
@@ -217,6 +232,11 @@ const wander = (() => {
     write();
   }
   function clear() {
+    if (island) {
+      island.dispose();
+      island = null;
+      return;
+    }
     if (!land) return;
     savePlace();
     land.dispose();
@@ -233,6 +253,7 @@ const wander = (() => {
         null;
   }
   function pause() {
+    if (island) return island.pause();
     keys.clear();
     drag = null;
 
@@ -377,6 +398,12 @@ const wander = (() => {
     }
   }
   function map(i = goal?.i ?? area, objects = false) {
+    if (island) {
+      island.dispose();
+      island = null;
+      memo.abroad = false;
+      open();
+    }
     detail?.close();
     detail = null;
     drawWater = null;
@@ -393,7 +420,7 @@ const wander = (() => {
       .sort(
         (a, b) => Number(!!b.action) - Number(!!a.action) || D(a, h) - D(b, h),
       );
-    host.innerHTML = `<header><button onclick="roads.close()">‹　Назад</button><h2>Карта преданий</h2><button id="walkSave" onclick="journal.open()">Сохранения</button><button onclick="wander.walk()">Вернуться　×</button></header>
+    host.innerHTML = `<header><button onclick="roads.close()">‹　Назад</button><h2>Карта преданий</h2><button id="sailAeaea" class="primary">${memo.aeaea?.step >= 7 ? "✓ " : ""}На остров Ээя　›</button><button id="walkSave" onclick="journal.open()">Сохранения</button><button onclick="wander.walk()">Вернуться　×</button></header>
  <div class="mapBody"><div class="mapChart"><canvas id="mapCanvas" width="760" height="760"></canvas>
  ${regions.map((a, j) => `<button class="${i === j ? "pinOn" : ""}" data-area="${j}" style="left:${50 + a.x / 2.24}%;top:${50 + a.z / 2.24}%">${memo.done[j] ? "✓ " : ""}${a.name}</button>`).join("")}</div>
  <article><small>Истории　${count()} / 9　　 Места　${Object.keys(memo.found).length} / 27　　 Испытания　${Object.keys(memo.solved).length} / 9　　 Осмотрено　${curiosCount()} / ${land.props.length}</small><h3>${r.name}</h3><strong>${r.title}</strong>
@@ -417,6 +444,7 @@ const wander = (() => {
  <div class="row"><button ${objects ? "hidden" : ""} id="goNow" class="primary">Поставить метку</button><button id="unpin">Снять метку</button></div>
  <p>Связанные главы</p><div class="chapterLinks">${r.chapters.map((n) => `<button data-link="${n - 1}">${roman(n - 1)} · ${chapters[n - 1].title}</button>`).join("")}</div></article></div>
  <footer>✧　Испытание　　 ◆　Выберите место для метки. По острову идите сами · WASD или стрелки</footer>`;
+    $("sailAeaea").onclick = embark;
     const m = $("mapCanvas").getContext("2d");
     m.drawImage(terrainIcon, 0, 0);
     $("things").onclick = () => map(i, !objects);
@@ -713,6 +741,12 @@ const wander = (() => {
               : "Отметить на карте";
     host.innerHTML = `<div class="mythDialog"><small>${r.name}　 ·　 ${complete(area)} / 3　·　${r.title}</small><h2>${title}</h2><p>${text}</p><small>${note}</small>
  <div class="row">${challenges[s.id] ? '<button id="retryTrial">Сыграть ещё</button>' : ""}${enactments[s.id] ? '<button id="enact">' + enactments[s.id] + "　␣</button>" : ""}${ending ? `<b>✓　${r.reward}</b>` : obj && done ? "" : '<button id="free">Закрыть</button>'}<button id="goStory" class="primary">${action}　›</button></div></div>`;
+    if (s.id === 2) {
+      const sail = document.createElement("button");
+      sail.textContent = "На остров Ээя";
+      sail.onclick = embark;
+      $("goStory").before(sail);
+    }
     if (ending) album.sideScene(2, s.i);
     if ($("retryTrial")) $("retryTrial").onclick = () => challenge(s);
     if ($("enact"))
@@ -744,6 +778,7 @@ const wander = (() => {
     };
   }
   function key(k) {
+    if (island) return island.key(k);
     if (mode === "detail") return k === "KeyM" ? map() : detail.key(k);
     if (mode === "walk" && extra && k === "KeyX") return $("walkExtra").click();
     if (mode === "trial") return trial.key(k);
@@ -1060,6 +1095,7 @@ const wander = (() => {
     c.restore();
   }
   function frame() {
+    if (island) return island.frame();
     if (!land || mode === "map" || mode === "trial") return;
     if (mode === "walk") drive();
     if (mode === "hoist") {
@@ -1171,8 +1207,9 @@ const wander = (() => {
     frame,
     map,
     walk,
-    music: () => regions[area]?.tone || "lyre",
+    music: () => (island ? island.music() : regions[area]?.tone || "lyre"),
     get status() {
+      if (island) return island.status;
       return {
         mode,
         h,

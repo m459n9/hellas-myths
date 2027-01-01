@@ -982,6 +982,23 @@ function terrain(biome) {
     }),
   );
   if (g.sea) ground.material.onBeforeCompile = waveShader;
+  else if (
+    [
+      "wheat",
+      "coast",
+      "glade",
+      "sun",
+      "royal",
+      "gold",
+      "home",
+      "snow",
+      "red",
+      "war",
+      "dry",
+      "birth",
+    ].includes(biome)
+  )
+    ground.material.onBeforeCompile = cinematography.sunbeams;
   ground.receiveShadow = true;
   land.add(ground);
   let objects = [];
@@ -1412,6 +1429,8 @@ function renderWorld() {
   }
   view.lookAt(x, lift, y);
   view.updateMatrixWorld();
+  cinematography.compose(speaking, view, x, y, lift);
+  cinematography.lighting();
   sun.position.set(x - 14, 25, y - 12);
   sun.target.position.set(x, 0, y);
   for (let a of list) display(a);
@@ -1426,5 +1445,15 @@ function renderWorld() {
   animateLandscape();
   scenery.draw();
   geryon.pose();
-  renderer.render(world, view);
+  optics.draw(
+    world,
+    view,
+    g.sea
+      ? "sea"
+      : g.biome === "void"
+        ? "void"
+        : ["den", "deep", "maze", "dusk", "cave", "dead"].includes(g.biome)
+          ? "night"
+          : "sun",
+  );
 }

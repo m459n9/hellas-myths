@@ -15,7 +15,10 @@ function titleScreen() {
   const version = "__HELLAS_VERSION__";
   const playing = hasJourney() || inHellas();
   const last = inHellas()
-    ? "Гермес　·　" + (regions[save.explore.area]?.name || "Эллада")
+    ? "Гермес　·　" +
+      (save.explore.abroad
+        ? "Ээя"
+        : regions[save.explore.area]?.name || "Эллада")
     : roman(index) + "　·　" + ch.title;
   $("overlay").innerHTML =
     `<div class="titleBox"><div class="cap">Нити мифов</div><h2>Эллада</h2><p>От Хаоса до Итаки</p>
@@ -43,7 +46,7 @@ function chooseJourney() {
   $("overlay").innerHTML =
     `<div class="modeSelection"><div class="cap">Новая игра</div><h2>Откуда начать?</h2>
  <div class="modes"><button id="campaignMode" onclick="beginMode('campaign')"><img src="${file("mode-gaia.webp")}" alt="Гея"><img class="levelPreview" src="${file("preview-story.jpg")}" alt=""><span>С ГЕЕЙ　 ·　 5 АКТОВ</span><strong>Рождение мира</strong>Вид сверху. Пройди путь от рождения Земли до возвращения Одиссея. Меняй героев, сражайся и решай загадки.</button>
- <button id="freeWalk" onclick="beginMode('walk')"><img src="${file("mode-messenger.webp")}" alt="Гермес"><img class="levelPreview" src="${file("preview-walk.jpg")}" alt=""><span>С ГЕРМЕСОМ　 ·　 9 ОБЛАСТЕЙ</span><strong>Свободная прогулка</strong>Вид со спины. Исследуй остров, ищи улики и реши девять загадок. Путь начинается в Дельфах.</button></div>
+ <button id="freeWalk" onclick="beginMode('walk')"><img src="${file("mode-messenger.webp")}" alt="Гермес"><img class="levelPreview" src="${file("preview-walk.jpg")}" alt=""><span>С ГЕРМЕСОМ　 ·　 2 ОСТРОВА</span><strong>Свободная прогулка</strong>Вид со спины. Пройди девять областей от Дельф до Крита. На карте M открой остров Кирки.</button></div>
  <div class="previewTip">Наведи на портрет, чтобы увидеть кадр из игры</div><button onclick="titleScreen()">‹　Назад</button></div>`;
 }
 function beginMode(which, reset = false) {
@@ -55,7 +58,7 @@ function beginMode(which, reset = false) {
     panel(
       "Начать заново?",
       walk ? "Прогулка с Гермесом" : "Сюжетная кампания",
-      `<p>${walk ? "Открыто историй　" + Object.keys(save.explore.done).length + " / 9" : "Глава " + roman(save.index) + " · " + chapters[save.index].title}</p><p>Новый старт заменит сохранение этого режима. Отметки в книге, результаты тестов и другой режим сохранятся.</p><div class="row"><button onclick="chooseJourney()">Назад</button><button id="restartMode" onclick="beginMode('${which}',true)">Начать заново</button><button class="primary" id="resumeMode">Продолжить</button></div>`,
+      `<p>${walk ? "Открыто историй　" + Object.keys(save.explore.done).length + " / 9　·　Ээя　" + (save.explore.aeaea?.step || 0) + " / 7" : "Глава " + roman(save.index) + " · " + chapters[save.index].title}</p><p>Новый старт заменит сохранение этого режима. Отметки в книге, результаты тестов и другой режим сохранятся.</p><div class="row"><button onclick="chooseJourney()">Назад</button><button id="restartMode" onclick="beginMode('${which}',true)">Начать заново</button><button class="primary" id="resumeMode">Продолжить</button></div>`,
     );
     $("resumeMode").onclick = () =>
       walk ? launchWalk() : enter(save.index, true);
@@ -134,7 +137,10 @@ function options() {
       }
       write();
       refresh();
-      if (key === "fine") renderer.setPixelRatio(save.fine ? 1.5 : 1);
+      if (key === "fine") {
+        optics.release();
+        renderer.setPixelRatio(save.fine ? 1.5 : 1);
+      }
       if (key === "sound") sound();
       if (key === "talk" && !save.talk) speechStop();
     };

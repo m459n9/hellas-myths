@@ -48,6 +48,7 @@ function addWitness() {
   const [id] = witness[index];
   if (
     !g.memory ||
+    (index === 7 && beatNo === 1) ||
     g.kind === "conjure" ||
     g.sea ||
     g.kind === "maze" ||
@@ -59,6 +60,13 @@ function addWitness() {
     !g.actors.some((a) => a.id === id) &&
     !g.foes.some((a) => a.id === id)
   ) {
+    const present = g.decor.find((a) => a.id === id && !a.fallen);
+    if (present) {
+      g.decor = g.decor.filter((a) => a !== g.memory);
+      g.memory = present;
+      Object.assign(present, { isEcho: true, label: names[id] });
+      return;
+    }
     let a = g.memory;
     a.id = id;
     a.h = 2.3;
@@ -304,6 +312,7 @@ function contextView() {
   if (!active()) return;
   if (g.vault) return vault.help();
   if (g.lab) return labours.help();
+  if (g.team) return fleece.guide();
   if (combat.help()) return;
   if (g.biome === "maze") return knossos.help();
   back = "field";

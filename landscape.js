@@ -377,7 +377,11 @@ const horizon = (() => {
         if (night || x < 0)
           place("crystal", x + 0.48 * s, y - 0.58 * s, 0.46 * s);
       }
-    const growth = [];
+    // Three tests the whole instance batch as a single object. Pack just
+    // the visible plants into its buffer, including a margin for long shadows.
+    const bornHere = biome === "birth" && g.kind === "conjure";
+    const matrix = new T.Matrix4(),
+      groups = [];
     for (const [id, list] of Object.entries(library)) {
       const inst = new T.InstancedMesh(
         geo[id],
@@ -386,57 +390,107 @@ const horizon = (() => {
           : materials.leaf,
         list.length,
       );
-      inst.castShadow = inst.receiveShadow = true;
+      const tree = trees.includes(id);
+      inst.frustumCulled = false;
+      inst.castShadow = tree || id === "groveBasalt" || id === "crystal";
+      inst.receiveShadow = true;
       land.add(inst);
-      const temp = new T.Object3D();
-      const rebuild = (time) => {
-        for (let j = 0; j < list.length; j++) {
-          const { x, y, s, twist, lift } = list[j];
-          const v =
-            1 -
-            Math.pow(
-              clamp(1 - (time - Math.hypot(x - 6, y) * 0.065) * 1.8, 0, 1),
-              3,
-            );
-          temp.position.set(x, elevation(x, y) - 0.024 + lift, y);
-          temp.rotation.y = twist;
-          temp.scale.setScalar(s * v);
-          temp.updateMatrix();
-          inst.setMatrixAt(j, temp.matrix);
-        }
-        inst.instanceMatrix.needsUpdate = true;
-      };
-      rebuild(5);
-      if (biome === "birth" && g.kind === "conjure") growth.push(rebuild);
-    }
-    let oldAge = -1;
-    if (growth.length)
-      animations.push((time) => {
-        if (oldAge > 3) return;
-        oldAge = time - born;
-        for (let f of growth) f(oldAge);
+      const poses = list.map(({ x, y, s, twist, lift }) => {
+        const pose = new T.Object3D();
+        pose.position.set(x, elevation(x, y) - 0.024 + lift, y);
+        pose.rotation.y = twist;
+        pose.scale.setScalar(s);
+        pose.updateMatrix();
+        return { pose, s, delay: Math.hypot(x - 6, y) * 0.065, k: s };
       });
+      groups.push({ inst, tree, poses });
+    }
+    const last = new T.Matrix4();
+    let prevX,
+      prevY,
+      wasGrowing = bornHere;
+    animations.push((time) => {
+      matrix.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse);
+      const growing = bornHere && time - born < 3;
+      if (!wasGrowing && prevX === p.x && prevY === p.y && last.equals(matrix))
+        return;
+      last.copy(matrix);
+      prevX = p.x;
+      prevY = p.y;
+      wasGrowing = growing;
+      const m = matrix.elements,
+        sn = Math.sin(orbit),
+        cs = Math.cos(orbit);
+      for (const { inst, tree, poses } of groups) {
+        let shown = 0;
+        for (const part of poses) {
+          const { pose, s, delay } = part,
+            { x, y, z } = pose.position;
+          const y0 = tree ? y + 2 * s : y;
+          const w = m[3] * x + m[7] * y0 + m[11] * z + m[15];
+          const pad =
+            (tree ? 5 : 1.25) *
+            view.projectionMatrix.elements[5] *
+            Math.max(0.72, s);
+          if (
+            Math.abs(m[0] * x + m[4] * y0 + m[8] * z + m[12]) > w + pad ||
+            Math.abs(m[1] * x + m[5] * y0 + m[9] * z + m[13]) > w + pad
+          )
+            continue;
+          let k = growing
+            ? 1 - Math.pow(clamp(1 - (time - born - delay) * 1.8, 0, 1), 3)
+            : 1;
+          if (tree) {
+            // A near tree should never cover the hero as the camera orbits.
+            const dx = x - p.x,
+              dz = z - p.y;
+            const side = Math.abs(dx * cs - dz * sn),
+              front = dx * sn + dz * cs;
+            if (front > 0)
+              k *= Math.max(
+                clamp((side - 2.2 * s) / 1.5, 0, 1),
+                clamp((front - 6.1 * s) / 2.5, 0, 1),
+                clamp(1 - front, 0, 1),
+              );
+          }
+          if (k < 0.02) continue;
+          const size = s * k;
+          if (part.k !== size) {
+            pose.scale.setScalar(size);
+            pose.updateMatrix();
+            part.k = size;
+          }
+          inst.setMatrixAt(shown++, pose.matrix);
+        }
+        inst.visible = !!shown;
+        inst.count = shown;
+        inst.instanceMatrix.needsUpdate = true;
+      }
+    });
     const sparks = paint(64, (q) => {
       lamp(q, 0, 0, 490, night ? "#5ac8ffd9" : "#ffdd6db8");
       badgePath(q, 0, 0, 164, night ? "#cafcff" : "#fffdc4");
     });
-    let flecks = [];
-    for (let i = 0; i < 66; i++) {
-      let x = noise(-20, 20),
+    // One draw per field of fireflies; keep the moving billboards out of
+    // the shadow map and refresh their instance transforms together.
+    const flecks = Array.from({ length: 66 }, () => {
+      const x = noise(-20, 20),
         y = noise(-11, 11);
-      const ob = new T.Mesh(geo.plane, sparks);
-      land.add(ob);
-      flecks.push({
+      return {
         x,
         y,
         z: elevation(x, y) + noise(0.2, 1.5),
         phase: noise(0, tau),
-        ob,
-      });
-    }
+      };
+    });
+    const points = new T.InstancedMesh(geo.plane, sparks, flecks.length);
+    points.frustumCulled = false;
+    land.add(points);
+    const ob = new T.Object3D();
     animations.push((time) => {
-      for (const { x, y, z, phase, ob } of flecks) {
-        ob.quaternion.copy(view.quaternion);
+      ob.quaternion.copy(view.quaternion);
+      for (let i = 0; i < flecks.length; i++) {
+        const { x, y, z, phase } = flecks[i];
         ob.position.set(
           x + Math.sin(time * 0.73 + phase) * 1.1,
           z + 0.23 * Math.cos(time * 1.3 + phase),
@@ -446,7 +500,10 @@ const horizon = (() => {
           (night ? 0.75 : 0.42) *
             (0.55 + 0.45 * Math.sin(time * 2.11 + phase + x)),
         );
+        ob.updateMatrix();
+        points.setMatrixAt(i, ob.matrix);
       }
+      points.instanceMatrix.needsUpdate = true;
     });
   }
   return {
@@ -469,4 +526,5 @@ function dressLandscape(biome) {
 }
 function animateLandscape() {
   horizon.tick();
+  wonders.tick();
 }

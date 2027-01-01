@@ -156,7 +156,7 @@ function flightStage() {
     }
     fly(0, x, y + 42, 17.45, 0.71 + g.velocity * 0.00105, 146);
     fly(1, ix, iy + 32, 19 - 0.96 * sin(u * 0.51), 0.67 + fall * 1.73, 121);
-    renderer.render(s, cam);
+    optics.draw(s, cam, "sea");
   }
   return {
     render,

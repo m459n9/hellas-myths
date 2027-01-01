@@ -387,7 +387,7 @@ function trailStage(id, theme, length) {
         J.head.rotation.x += 0.29;
       }
     }
-    renderer.render(scene3, cam);
+    optics.draw(scene3, cam, night ? "night" : "sun");
   }
   function project(x, z, y = 0) {
     const v = new T.Vector3(x, hill(x) + y, z + bend(x)).project(cam);

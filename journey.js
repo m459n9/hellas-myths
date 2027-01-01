@@ -206,7 +206,6 @@ function loadStage(restore = false, savedTurn = null) {
     } else g.actors.push(o);
   }
   if (g.kind === "follow") g.friends.push(pointAt(p.x - 2, p.y, "ghost"));
-  if (g.kind === "plow") g.friends.push(pointAt(p.x - 1, p.y, "cow"));
   if (g.kind === "teeth")
     for (let i = 0; i < 7; i++)
       g.decor.push(pointAt(4 + (i % 3) * 3, (i % 4) * 3 - 5, "bone"));
@@ -308,7 +307,13 @@ function loadStage(restore = false, savedTurn = null) {
   if (g.memory && !clearance(g.memory.x, g.memory.y)) g.memory = null;
   if (g.memory) g.decor.push(g.memory);
   addWitness();
-  if (restore && old.savedMilestone?.kind === g.kind && !standaloneScene)
+  if (g.kind === "plow") fleece.prepare(restore ? old.savedMilestone : null);
+  if (
+    !g.team &&
+    restore &&
+    old.savedMilestone?.kind === g.kind &&
+    !standaloneScene
+  )
     labours.resumeMilestone(old.savedMilestone);
   g.entry = pos(p.x, p.y);
   $("number").textContent =
@@ -1180,6 +1185,7 @@ function action(a = closest()) {
     goal("Стая поднялась. Стреляйте из лука · J");
     return;
   }
+  if (g.team && g.team.phase !== "together") return fleece.use();
   if (g.geryon) return tip("Дождитесь просвета между щитами · J");
   if (g.vault) return vault.use();
   if (g.lab) return labours.use();
@@ -1463,6 +1469,7 @@ function strike(a, n = 1) {
   }
 }
 function attack(pressed = false) {
+  if (g.team) return;
   if (g.vault) return;
   if (g.kind === "dog") {
     if (pressed) tip("Аид запретил оружие. Уклонитесь и удерживайте E.");
@@ -1690,6 +1697,7 @@ function updateGame() {
   if (p.roll) explode(p, "#9cffff", 1);
   if (held || keys.has("KeyJ") || keys.has("KeyF")) attack();
   if (before !== g || !active()) return;
+  if (g.team) return fleece.tick();
   if (g.geryon) return geryon.tick();
   if (g.hind) return stalk();
   if (g.vault) return vault.tick();
@@ -2188,6 +2196,14 @@ function drawUI() {
     _unshake();
     compass.draw();
     return;
+  }
+  if (g.team) {
+    fleece.draw();
+    if (g.team.phase !== "together" && g.team.phase !== "wait") {
+      _unshake();
+      compass.draw();
+      return;
+    }
   }
   // Diegetic ground rings, compass chevron and guiding dashes toward the active target
   const primary =

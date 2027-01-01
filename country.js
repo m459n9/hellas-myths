@@ -280,6 +280,7 @@ function country(memo) {
       }),
     ),
   );
+  farShore(sky, disposeOf, 292);
   scene.fog = new T.Fog(0xfae8ca, 44, 158);
   const water = disposeOf(new T.PlaneGeometry(520, 520, 1, 1));
   water.rotateX(-pi / 2);
@@ -1159,6 +1160,7 @@ function country(memo) {
     camera.lookAt(dest.x, height, dest.z);
     camera.updateMatrixWorld();
     sky.position.copy(camera.position);
+    moveShore(sky);
     sun.position.set(x - 20, yy + 32, z + 14);
     sun.target.position.set(x, yy, z);
     const regIdx = district(x, z),
@@ -1321,7 +1323,7 @@ function country(memo) {
     }
     animateCraft();
     vignette.update(yaw);
-    renderer.render(scene, camera);
+    optics.draw(scene, camera, "walk");
   }
   return {
     vignette,

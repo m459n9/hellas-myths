@@ -37,7 +37,7 @@ const {
     read("voices.js") +
     "\n" +
     read("regions.js") +
-    ";({regions,forks,duets,records,paths,annals,extras,chapters,eras,gods,bridges,names,fullStory,branches,dialogueOf,readerReview,lineName})",
+    ";({regions,forks,duets,records:atlasEntries(),paths,annals,extras,chapters,eras,gods,bridges,names,fullStory,branches,dialogueOf,readerReview,lineName})",
 );
 const assets = {};
 const file = (id) => {

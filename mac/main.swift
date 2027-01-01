@@ -3,7 +3,8 @@ import AppKit
 @preconcurrency import WebKit
 
 final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScriptMessageHandler {
-    let smoke = CommandLine.arguments.contains("--smoke")
+    let benchmark = CommandLine.arguments.contains("--benchmark")
+    let smoke = CommandLine.arguments.contains("--smoke") || CommandLine.arguments.contains("--benchmark")
     var main: NSWindow!
     var reader: NSWindow?
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -21,7 +22,11 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
         }
         main = window("game", "Эллада · Нити мифов", 1280, 720)
         if smoke {
-            DispatchQueue.main.asyncAfter(deadline:.now()+40) { exit(2) }
+            if benchmark {
+                main.title = "Эллада · Проверка плавности"
+                main.orderFrontRegardless()
+            }
+            DispatchQueue.main.asyncAfter(deadline:.now()+(benchmark ? 90 : 40)) { exit(2) }
         } else { NSApp.activate(ignoringOtherApps: true) }
     }
     func window(_ resource: String, _ title: String, _ width: Int, _ height: Int) -> NSWindow {
@@ -75,17 +80,64 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
     }
     func webView(_ view: WKWebView, didFinish navigation: WKNavigation!) {
         if !smoke { return }
+        if benchmark { measure(view); return }
         if view.url?.lastPathComponent == "book.html" {
             view.evaluateJavaScript("document.querySelectorAll('details.atlas').length") { result, err in
-                print("Reader", result ?? "error"); exit((result as? Int) == 40 ? 0 : 3)
+                print("Reader", result ?? "error"); exit((result as? Int) == 143 ? 0 : 3)
             }
         } else { check(view) }
+    }
+    // Use the real game loop in a separate, ephemeral data store. Avoid
+    // including the one-time stage build in the steady-state measurements.
+    func measure(_ view: WKWebView) {
+        let js = """
+        while (state !== "menu") await new Promise(resolve => setTimeout(resolve, 100));
+        save.sound=false; save.fine=true; save.easy=true; renderer.setPixelRatio(1.5);
+        const results=[];
+        async function sample(label,begin) {
+          const d=[], frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+          const first=Math.round((await frame())-begin);
+          for(let i=0;i<20;i++)await frame();
+          let prev=await frame();
+          for(let i=0;i<160;i++){
+             const stamp=await frame();
+             d.push(stamp-prev);
+             prev=stamp;
+          }
+          d.sort((a,b)=>a-b);
+          const stat=optics.stats();
+          if(stat.failed||!stat.width||renderer.getContext().getError())throw Error("WebGL: "+label);
+          results.push({scene:label,firstMs:first,meanFps:Math.round(160000/d.reduce((a,b)=>a+b)),
+            p95ms:Math.round(d[151]),maxMs:Math.round(d[159]),width:stat.width,triangles:stat.triangles});
+        }
+        for(const [i,j] of [[0,0],[10,9],[11,2]]){
+           const [x,y]=journeys[i][j].start || [-3,4];
+           save.stages[i]={step:j,x,y,hp:5};
+           const begin=performance.now();
+           enter(i,true);stopFilm();setState("field");
+           await sample(g.kind,begin);
+        }
+        const d0=performance.now();launchWalk();
+        await sample("Delphi",d0);
+        const a0=performance.now();
+        wander.map(0);$("sailAeaea").click();
+        await sample("Aeaea",a0);
+        return JSON.stringify(results);
+        """
+        view.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { result in
+            switch result {
+            case .success(let value): print(value); exit(0)
+            case .failure(let error): print(error); exit(1)
+            }
+        }
     }
     func check(_ view: WKWebView) {
         let js = """
         (()=>{try{
           if (state!=="menu")return "loading";
           if(!studio.roles.atlasTitan||!studio.roles.hippolyta||journeys[10].length!==12||genealogy.count()!==200||Object.keys(riddles.catalog).length!==20||!album.count().endsWith("123"))return "missing album or challenges";
+          if(atlasEntries().length!==143||!wildGraphs.ForgeBull||!wildGraphs.Erythia)return "missing new chapter assets";
+          save.fine=true; renderer.setPixelRatio(1.5);
           if(!window.webkit.messageHandlers.saveEdition)return "missing export";
           localStorage.setItem("hellas-plates-1",JSON.stringify(["origins0"]));
           album.open();$("makeBook").click();
@@ -102,6 +154,7 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
           const mini = document.querySelector("#walkMap canvas").getContext("2d");
           if (renderer.info.render.frame <= before || !renderer.info.render.triangles ||
               !mini.getImageData(160,160,1,1).data[3] || !$("walkTask").textContent) return "missing first frame";
+          if(optics.stats().failed||!optics.stats().width||renderer.getContext().getError())return "rendering error";
           wander.key("KeyW");
           for(let n=0;n<8;n++){dt=0.05;t+=dt;roads.frame()}
           keys.delete("KeyW"); if(wander.status.h.z>=8)return "movement failed";

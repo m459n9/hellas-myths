@@ -273,6 +273,15 @@ const { chromium } = require("playwright"),
           interact(a);
           break;
         case "plow":
+          for (const bull of g.team.bulls) {
+            p.x = bull.x - 1;
+            p.y = bull.y;
+            for (let q = 0; q < 90 && !(bull.wind > 0 && bull.wind < 0.26); q++)
+              run();
+            action();
+          }
+          for (const f of g.team.field) interact(f);
+          break;
         case "tracks":
         case "wax":
           interact(a);
