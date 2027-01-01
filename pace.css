@@ -1,0 +1,88 @@
+.journeyTime {
+  width: 1180px;
+  border: 2px solid #b28455;
+  border-radius: 28px;
+  padding: 27px 38px;
+  background: radial-gradient(ellipse at top left, #412a42, #19132bf7 64%);
+  color: #fff1d3;
+  text-align: left;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.journeyTime header,
+.journeyTime .spans {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.journeyTime h2 {
+  font: 44px Title;
+  margin: 4px 0 0;
+  color: #ffe0a4;
+}
+.journeyTime header div:first-child {
+  margin-right: auto;
+}
+.journeyTime .spans {
+  margin: 23px 0;
+  justify-content: space-between;
+}
+.spans strong {
+  display: block;
+  font-size: 28px;
+  color: #ffd78d;
+  margin-top: 4px;
+}
+.journeyTime table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.timeScroll,
+#timeText {
+  height: 380px;
+  width: 100%;
+  overflow: auto;
+  border: 1px solid #af825469;
+  border-radius: 14px;
+}
+#timeText {
+  background: #150f23;
+  color: #ffe7c6;
+  padding: 12px;
+  user-select: text;
+  -webkit-user-select: text;
+  font: 20px/1.6 monospace;
+  resize: none;
+}
+.journeyTime th,
+.journeyTime td {
+  padding: 10px 14px;
+  text-align: right;
+  font-size: 18px;
+  border-bottom: 1px solid #b78a5525;
+}
+.journeyTime th:first-child {
+  text-align: left;
+}
+.journeyTime thead th {
+  position: sticky;
+  top: 0;
+  background: #3c2939;
+  font-size: 17px;
+}
+.journeyTime th.act {
+  color: #f4c484;
+  background: #ffcfa309;
+}
+.journeyTime p {
+  font-size: 18px;
+  line-height: 1.4;
+  margin: 17px 0 3px;
+}
+.journeyTime small {
+  color: #e7c49e;
+}
+#aVariants {
+  color: #ffda96;
+  padding: 10px 14px;
+}

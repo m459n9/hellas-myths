@@ -11,6 +11,7 @@ const { chromium } = require("playwright"),
   await p.goto("file://" + process.cwd() + "/Эллада.html");
   await p.waitForFunction("state==='menu'", null, { timeout: 8000 });
   await p.addScriptTag({ content: require("./puzzle-driver.cjs").toString() });
+  await p.addScriptTag({ content: require("./hands-driver.cjs").toString() });
   const r = await p.evaluate(() => {
     let errors = [],
       routes = [],
@@ -142,7 +143,18 @@ const { chromium } = require("playwright"),
         case "reefs":
         case "siren":
         case "chase":
+          walk(a);
+          break;
         case "follow":
+          for (const x of [-10,3]) {
+            p.x=x;
+            run();
+            for(let i=0;i<360&&g.echo.mode==="listen";i++){
+              run();
+              if ($("footsteps").textContent === "◆　◆") $("callBack").click();
+            }
+            if (g.echo.mode!=="walk") throw Error("missed steps");
+          }
           walk(a);
           break;
         case "maze":
@@ -312,6 +324,23 @@ const { chromium } = require("playwright"),
             keys.clear();
           }
           break;
+        case "visit": {
+          const r = g.crossing;
+          if (r?.type === "torch") {
+            for (let j=0;j<3;j++){
+              Object.assign(p,crossing.opening(r));
+              run();
+            }
+          } else if (r?.type === "deer"){
+            interact(r.deer);
+            for(let i=0;i<140;i++){
+              const v=dir(p,r.target,Math.min(dist(p,r.target),.18));
+              p.x+=v.x;p.y+=v.y;run();
+            }
+          } else if (r?.type === "cave") interact(r.stone);
+          interact(g.actors[0]);
+          break;
+        }
         case "judge":
           for (let x of [a, b, c]) {
             interact(x);
@@ -367,6 +396,7 @@ const { chromium } = require("playwright"),
           if (state === "film" && scene.full) cinema();
           let stage = g;
           win();
+          if (state === "hands") solveHands();
           if (state === "riddle") solvePanel();
           if (state === "field" && g === stage)
             throw Error(

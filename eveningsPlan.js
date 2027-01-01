@@ -59,6 +59,14 @@ const itinerary = (() => {
           },
         ]);
       }
+    for (const [i, chapter] of [13,8,13,19,17,10,12,9,18,16,11,3].entries()) {
+      if (group.includes(chapter-1)) rows.push([
+        "Две версии мифа",
+        variants.myths[i].name,
+        variants.done(i),
+        () => variants.open(() => open(k),i),
+      ]);
+    }
     const area = walks[k];
     if (area !== null)
       rows.push([
@@ -84,7 +92,7 @@ const itinerary = (() => {
       journal.duration(save) +
       "</div><h2>" +
       titles[night] +
-      '</h2><p>12 вечеров по 30–40 минут на игру, чтение и обсуждение. Играйте в своём темпе.</p><div class="nightPath">' +
+      '</h2><p>Выберите вечер. Галочкой отмечены законченные истории.</p><div class="nightPath">' +
       evenings
         .map(
           (_, i) =>
@@ -116,11 +124,12 @@ const itinerary = (() => {
             "</button>",
         )
         .join("") +
-      '</div><div class="row"><button onclick="contents()">‹　Книга</button><button id="nightAlbum" onclick="album.open()">Альбом</button><span>Загадки　' +
+      '</div><div class="row"><button onclick="contents()">‹　Книга</button><button id="nightClock">Время по главам</button><button id="nightAlbum" onclick="album.open()">Альбом</button><span>Загадки　' +
       Object.keys(save.solutions || {}).length +
       " / 20　·　Без подсказок　" +
       Object.values(save.solutions || {}).filter((r) => r.hints === 0).length +
       "</span></div></div>";
+    $("nightClock").onclick = () => pace.show(() => open(night));
     document
       .querySelectorAll("[data-night-path]")
       .forEach((el, i) => (el.onclick = () => open(i)));

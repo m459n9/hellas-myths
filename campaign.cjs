@@ -35,6 +35,7 @@ const { resolve } = require("node:path");
     await page.addScriptTag({
       content: require("./puzzle-driver.cjs").toString(),
     });
+    await page.addScriptTag({ content: require("./hands-driver.cjs").toString() });
     const report = await page.evaluate(async () => {
       // Hold the animation loop while simulating 25 physics steps per second.
       window.requestAnimationFrame = () => 0;
@@ -58,7 +59,12 @@ const { resolve } = require("node:path");
         deaths = 0,
         actCount = 0,
         moviesSeen = 0,
+        fieldSeconds = 0,
         meters = 0;
+      const timings = chapters.map((chapter,i)=>({
+        act:chapter.era+1, chapter:i+1, name:chapter.title, parts:journeys[i].length,
+        field:0, film:0, words:0
+      }));
       const speech = [],
         pointsSaved = {};
       const capture = () => {
@@ -91,6 +97,10 @@ const { resolve } = require("node:path");
       function tick() {
         if (!active()) return;
         dt = 0.04;
+        if (!standaloneScene) {
+          fieldSeconds += dt;
+          timings[index].field += dt;
+        }
         t += dt;
         let { x, y } = p;
         let stage = g;
@@ -139,6 +149,7 @@ const { resolve } = require("node:path");
             const film = prologue.status.film;
             assertAt(prologue.status.id === filmOrder[moviesSeen] && film.chapter === index, "Film out of sequence");
             moviesSeen++;
+            if (!standaloneScene) timings[index].film += film.duration;
             if(!film.bridge){
               assertAt(film.act === actCount, "Act out of sequence");
               actCount++;
@@ -160,6 +171,7 @@ const { resolve } = require("node:path");
               $("source").getBoundingClientRect().top + 1
           )
             errors.push([index, beatNo, who, msg]);
+          if (!standaloneScene) timings[index].words += msg.match(/[a-zа-яё0-9]+/gi)?.length || 0;
           speech.push([index + 1, beatNo + 1, who, msg]);
           lines++;
           tap("ArrowRight");
@@ -262,6 +274,7 @@ const { resolve } = require("node:path");
           return;
         }
         for (let frame = 0; frame < 2100 && stage === g; frame++) {
+          if (state === "hands") { solveHands(); continue; }
           if (state === "riddle") break;
           if (state === "lost") {
             deaths++;
@@ -289,6 +302,27 @@ const { resolve } = require("node:path");
           }
           let a = g.actors.find((x) => !x.heard),
             b = g.foes.slice().sort((a, b) => dist(a, p) - dist(b, p))[0];
+          if (g.echo?.mode === "listen") {
+            stop();
+            if ($("footsteps").textContent === "◆　◆") tap("KeyE");
+            tick();
+            continue;
+          }
+          if (g.crossing) {
+            const r = g.crossing;
+            if (r.type === "torch" && r.next < 3) {
+              const gap = crossing.opening(r);
+              moveTo({x: Math.abs(p.y-gap.y)>gap.radius*.72 ? gap.x-1 : gap.x+1,y:gap.y});
+            } else if (r.type === "deer" && r.led && dist(r.deer,p)>3.8) {
+              stop();
+            } else if (dist(a,p)>1.65) moveTo(a);
+            else {
+              stop();
+              tap(a===r.stone?"KeyJ":"KeyE");
+            }
+            if (active() && g === stage) tick();
+            continue;
+          }
           if (g.team && g.team.phase !== "together") {
             if (dist(p, a) > 2.66) moveTo(a);
             else stop();
@@ -739,6 +773,8 @@ const { resolve } = require("node:path");
         actCount,
         moviesSeen,
         deaths,
+        timings,
+        fieldSeconds: Math.round(fieldSeconds),
         meters: Math.round(meters),
         state: finalState,
         completed: save.done.length,
@@ -746,6 +782,9 @@ const { resolve } = require("node:path");
         speech,
       };
     });
+    if(process.env.TIMINGS)
+      require("node:fs").writeFileSync(process.env.TIMINGS, JSON.stringify(report.timings, null, 2));
+    delete report.timings;
     if (process.env.TRANSCRIPT)
       require("fs").writeFileSync(
         process.env.TRANSCRIPT,

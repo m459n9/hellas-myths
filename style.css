@@ -4397,3 +4397,18 @@ summary,
 .taleEnding article{flex:1;text-align:left;padding:32px 27px;border:1px solid #aa7953;background:linear-gradient(160deg,#50283a,#1d142a 55%);border-radius:15px}
 .taleEnding article h3{font:32px/1.14 Title;color:#ffe7b1;margin:14px 0}
 .taleEnding article p{font:23px/1.34 Text;margin:0}
+
+#riverEcho {
+  position:absolute; left:50%; transform:translateX(-50%);
+  display:flex; align-items:center; justify-content:center;
+  gap:22px; padding:13px 23px; bottom:149px; z-index:5;
+  border:2px solid #cfaa64; border-radius:28px 8px;
+  background:linear-gradient(108deg,#142a38f2,#120e25f5);
+  box-shadow:0 6px 28px #06031f90;
+  white-space:nowrap; text-align:center;
+}
+#riverEcho b{display:block; color:#ffde92;font-size:23px}
+#riverEcho span{display:block;min-width:365px;color:#fff3d3;font-size:19px}
+#riverEcho button{font-size:22px}
+#riverEcho #trust{border-color:#84decd}
+#hud:has(#riverEcho) #inspect{display:none}

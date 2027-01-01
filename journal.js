@@ -1,54 +1,8 @@
 "use strict";
 const journal = (() => {
   const key = (n) => "hellas-slot-1-" + n;
-  let origin,
-    elapsed = 0,
-    idle = 0,
-    previous = performance.now();
-  for (const e of ["pointermove", "pointerdown", "keydown", "wheel"])
-    addEventListener(
-      e,
-      () => {
-        idle = 0;
-      },
-      { passive: true },
-    );
-  function clock() {
-    const now = performance.now(),
-      real = Math.min(2, (now - previous) / 1000);
-    previous = now;
-    idle += real;
-    if (
-      standaloneScene ||
-      prologue.flag() || prologue.waiting() ||
-      document.hidden ||
-      idle > 90 ||
-      ![
-        "field",
-        "laurels",
-        "film",
-        "roads",
-        "choice",
-        "music",
-        "riddle",
-        "library",
-      ].includes(state)
-    )
-      return;
-    elapsed += real;
-    if (elapsed >= 15) flush();
-  }
-  function flush() {
-    if (elapsed > 0) {
-      save.played = (save.played || 0) + elapsed;
-      elapsed = 0;
-      write();
-    }
-  }
-  addEventListener("pagehide", flush);
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) flush();
-  });
+  let origin;
+  const {clock, flush} = pace;
   const duration = (data) =>
     Math.floor((data.played || 0) / 3600) +
     " ч " +
@@ -149,9 +103,13 @@ const journal = (() => {
             );
           })
           .join("") +
-        '<small>Запись хранит последнюю контрольную точку. В долгих боях, загадках и Лабиринте есть промежуточные точки. Альбом общий.</small><div class="row"><button id="slotsBack" onclick="journal.back()">‹　Вернуться</button></div>',
+        '<small>Запись хранит последнюю контрольную точку. В долгих боях, загадках и Лабиринте есть промежуточные точки. Альбом общий.</small><div class="row"><button id="slotClock">Время по главам</button><button id="slotsBack" onclick="journal.back()">‹　Вернуться</button></div>',
     );
     document.querySelector(".panel").classList.add("journalPanel");
+    $("slotClock").onclick = () => pace.show(() => {
+      setState("journal");
+      list();
+    });
     $("saveNote").textContent =
       note ||
       (allow

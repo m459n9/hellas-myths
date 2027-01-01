@@ -155,6 +155,12 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
           if(state!=="folio"||!$("leafSave")||!$("leaf").innerText.includes(echoes.origins0.speech))return "missing book";
           $("leafClose").click();titleScreen();
           itinerary.open(1);if(document.querySelectorAll("[data-night-path]").length!==12)return "missing itinerary";
+          $("nightClock").click();$("timeReport").click();
+          if (state!=="pace" || !$("timeText").value.includes("Сюжет  00 мин 00 с") || document.querySelectorAll(".timeScroll tbody tr").length!==25) return "missing play time";
+          $("timeBack").click();
+          roads.open();roads.atlas();$("aVariants").click();
+          if(state!=="variants" || document.querySelectorAll("[data-myth]").length!==12) return "missing myth variants";
+          $("varBack").click();roads.close();
           options();journal.open();if(!$("slotsBack"))return "missing saves";titleScreen();
           roads.open(0);roads.begin(0);roads.play();roads.frame();
           const result=renderer.getContext().isContextLost()?"WebGL context lost":roads.status.mode;
@@ -197,6 +203,22 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
           t+=1.1;playScene.frame();
           if(renderer.getContext().getError())return "Cronus rendering";
           stopFilm();titleScreen();save.sound=false;
+          for(const [i,n] of [[5,1],[15,1],[16,0],[7,1],[14,2],[17,1]]){
+            const [x,y]=journeys[i][n].start||[0,0];
+            save.stages[i]={x,y,hp:4,step:n};
+            enter(i,true);stopFilm();setState("field");
+            if (g.crossing) {
+              updateGame();trackShot();renderWorld();drawUI();
+              if(renderer.getContext().getError())return "encounter "+i;
+            } else {
+              const a=g.actors[0];p.x=a.x+1;p.y=a.y;
+              action(a);
+              if(state!=="hands"||!$("handBoard").querySelector("svg"))return "missing board "+i;
+              hands.key({code:"Escape",preventDefault(){}});
+              if(state!=="field")return "board exit";
+            }
+          }
+          titleScreen();
           if(overtures.length!==5||reels.length!==25)return "missing films";
           for(const id of filmOrder){
             const film=reels[id];

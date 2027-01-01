@@ -681,7 +681,7 @@ function atlasView(host, chapter = 0, findTitle = null) {
   <div class="atlasGrid"><aside>
   <input type="search" id="aSearch" placeholder="Найти героя, место, событие" aria-label="Поиск по преданиям">
   <div id="aTabs"><button data-set="all">Все</button><button data-set="quiz">Новые</button><button data-set="miss">Ошибки</button></div>
-  <div id="aList"></div><div id="aCount"></div></aside><article id="aPage"></article></div>`;
+  <button id="aVariants">Две версии мифа　·　${variants.count()} / 12　›</button><div id="aList"></div><div id="aCount"></div></aside><article id="aPage"></article></div>`;
   const page = $("aPage"),
     list = $("aList"),
     search = $("aSearch"),
@@ -886,6 +886,16 @@ function atlasView(host, chapter = 0, findTitle = null) {
       filter = btn.dataset.set;
       render();
     };
+  $("aVariants").onclick = () => {
+    host.hidden = true;
+    variants.open(() => {
+      setState("roads");
+      $("overlay").hidden = true;
+      host.hidden = false;
+      $("aVariants").textContent = "Две версии мифа　·　" + variants.count() + " / 12　›";
+      $("aVariants").focus();
+    });
+  };
   $("aScrolls").onclick = () => openScrolls(host, title => {
     atlasView(host, chapter, typeof title === "string" ? title : entries[current]?.[2]);
   });

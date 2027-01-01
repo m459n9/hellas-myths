@@ -1,5 +1,5 @@
 // Exercise the visible controls, including a failed check, backtracking and a hint.
-function solvePanel() {
+function solvePanel(wait = false) {
   const { type, data: d } = riddles.catalog[index + ":" + beatNo];
   const piece = (i) => document.querySelector('[data-piece="' + i + '"]');
   const tap = (i) => piece(i).click();
@@ -68,6 +68,11 @@ function solvePanel() {
   if (!document.querySelector("#puzzleCard.solved"))
     throw Error("unsolved " + index + " " + type);
   $("puzzleOK").click();
+  if (g.echo) {
+    if (!$("glance") || !$("trust")) throw Error("No gate decision");
+    if (wait) return $("trust").click();
+    $("glance").click();
+  }
   if (state !== "film" || !scene?.plate)
     throw Error("Missing scene after " + type);
 }

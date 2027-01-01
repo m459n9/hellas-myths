@@ -310,6 +310,7 @@ function objectiveCard() {
 }
 function contextView() {
   if (!active()) return;
+  if (g.crossing) return crossing.help();
   if (g.vault) return vault.help();
   if (g.lab) return labours.help();
   if (g.team) return fleece.guide();

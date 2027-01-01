@@ -1,0 +1,321 @@
+/* 1440 x 810 stage. The diagrams and their targets share the same transform. */
+#handBoard {
+  --halo: #704038;
+  position: relative;
+  width: 1370px;
+  height: 754px;
+  border-radius: 34px 8px;
+  border: 2px solid #c29860;
+  box-shadow:
+    0 0 0 5px #201628,
+    0 0 0 6px #815747,
+    0 24px 48px #0904188f,
+    inset 0 0 50px #0b071a88;
+  background:
+    radial-gradient(
+      ellipse 580px 492px at 28% 39%,
+      var(--halo),
+      transparent 80%
+    ),
+    linear-gradient(145deg, #2e1e39, #18172f 61%, #2f1b35);
+}
+#handBoard[data-table="15.1"] {
+  --halo: #35605b;
+}
+#handBoard[data-table="16.0"] {
+  --halo: #514872;
+}
+#handBoard .handArt {
+  position: absolute;
+  left: 14px;
+  top: 8px;
+  width: 760px;
+  height: 600px;
+}
+#handBoard .handScene {
+  stroke: none;
+  stroke-width: 1;
+  transition: filter 0.35s;
+  filter: drop-shadow(0 8px 5px #0d081b70);
+}
+#handBoard.handWon .handScene {
+  filter: drop-shadow(0 0 12px #ffc35f85) brightness(1.12);
+}
+#handBoard .handSource {
+  position: absolute;
+  width: 764px;
+  left: 12px;
+  top: 608px;
+  text-align: center;
+  font: 17px/1.38 Text;
+  color: #d7c5d4;
+}
+#handBoard .handSource b {
+  display: block;
+  color: #e6bd89;
+}
+#handBoard .handPlay {
+  position: absolute;
+  left: 810px;
+  right: 48px;
+  top: 48px;
+  text-align: center;
+}
+#handBoard .handCaption {
+  color: var(--gold);
+  font: 17px Text;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+#handTitle {
+  color: #ffdf9e;
+  font: 58px/1.1 Title;
+  margin: 8px 0 15px;
+  text-shadow: 0 3px 0 #140f21;
+}
+#handTitle::after {
+  content: "";
+  display: block;
+  margin: 14px auto 0;
+  width: 225px;
+  height: 12px;
+  background: linear-gradient(90deg, transparent, #ffd37c 47% 53%, transparent);
+  clip-path: polygon(
+    0 45%,
+    47% 45%,
+    50% 0,
+    53% 45%,
+    100% 45%,
+    100% 55%,
+    53% 55%,
+    50% 100%,
+    47% 55%,
+    0 55%
+  );
+}
+#handBoard .handRule {
+  font: 23px/1.32 Text;
+  min-height: 122px;
+  text-wrap: balance;
+}
+#handBoard .handControls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 221px;
+}
+#handBoard .handKeys {
+  margin: 16px auto 10px;
+  color: #e5cb9a;
+  font: 19px Text;
+  white-space: pre;
+}
+#handNote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 80px;
+  font: 20px/1.27 Text;
+  text-wrap: balance;
+}
+#handNote.handError {
+  color: #ffb89d;
+}
+#handNote.handTip {
+  color: #97eee8;
+}
+#handPrize {
+  font: 30px/1.39 Text;
+  text-wrap: balance;
+}
+#handPrize div {
+  color: var(--gold);
+  font-size: 43px;
+  margin: 38px 0 26px;
+}
+#handPrize button {
+  display: block;
+  margin: 40px auto;
+  font: 26px Text;
+  padding: 15px 42px;
+}
+#handBoard footer {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  bottom: 0;
+  left: 28px;
+  right: 28px;
+  height: 87px;
+  border-top: 1px solid #ad825672;
+  gap: 18px;
+}
+#handBoard footer button {
+  font-size: 21px;
+  min-height: 57px;
+}
+#handBoard footer button:first-child {
+  margin-right: auto;
+}
+#handBoard footer kbd {
+  margin: 0 0 0 8px;
+  color: #ffd99a;
+}
+#handMoves {
+  margin-right: 16px;
+  font-size: 19px;
+  color: #ebd7b6;
+}
+#handBoard button:disabled {
+  opacity: 0.53;
+  pointer-events: none;
+}
+#handBoard button svg {
+  stroke: none;
+  pointer-events: none;
+}
+#handBoard button.handGuide {
+  outline: 4px solid #9effec;
+  outline-offset: 2px;
+  box-shadow: 0 0 20px #63ffe89f;
+  z-index: 2;
+}
+#handEmber {
+  transition: transform 0.24s ease-in;
+}
+#handBoard .handBreeze {
+  filter: drop-shadow(0 0 7px #8ff8f9);
+}
+#handBoard .handPad {
+  display: grid;
+  grid-template-columns: repeat(3, 92px);
+  grid-template-rows: repeat(2, 83px);
+  gap: 10px;
+}
+#handBoard .handPad button,
+#handBoard .handTurn button {
+  font: 42px/1 sans-serif;
+  border-color: #e3b16e;
+  padding: 0;
+  color: #ffe2a3;
+  box-shadow:
+    inset 0 0 14px #ab694c51,
+    0 4px 0 #0f0a1e;
+}
+#handBoard .handPad button:first-child {
+  grid-column: 2;
+}
+#handBoard .handPad button:nth-child(2) {
+  grid-area: 2 / 3;
+}
+#handBoard .handPad button:nth-child(3) {
+  grid-area: 2 / 2;
+}
+#handBoard .handPad button:last-child {
+  grid-area: 2 / 1;
+}
+#handRing0,
+#handRing1,
+#handRing2 {
+  transition: transform 0.25s;
+}
+#handBoard .handTurn {
+  display: grid;
+  grid-template-columns: 78px 238px 78px;
+  align-items: center;
+  font: 25px Text;
+  height: 63px;
+  border-radius: 13px;
+  background: #100f24;
+}
+#handBoard .handTurn button {
+  height: 63px;
+  font-size: 38px;
+}
+#handBoard .handTurn b {
+  color: #a4fff3;
+}
+#handBoard .handTurn.handActive {
+  background: #634034;
+  color: #ffeaad;
+}
+#handBoard .handGroups {
+  display: flex;
+  gap: 9px;
+}
+#handBoard .handGroups button {
+  width: 92px;
+  height: 119px;
+  padding: 4px;
+  font-size: 19px;
+  color: var(--troop);
+  background: #121124;
+}
+#handBoard .handGroups button svg {
+  display: block;
+  height: 78px;
+}
+#handBoard .handGroups button span {
+  display: block;
+  height: 25px;
+}
+#handBoard .handGroups button[aria-pressed="true"],
+#handBoard .handGroups button:hover {
+  border-color: var(--troop);
+  background: #4e3548;
+}
+#handBoard .handRotate {
+  padding: 11px 27px;
+  margin-top: 8px;
+  font-size: 23px;
+}
+#handBoard .handSlot {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  border: 2px solid #815244;
+  background: var(--troop, #402533);
+  border-radius: 7px;
+  padding: 2px;
+  color: var(--troop, #ffd373);
+  transition: none;
+}
+#handBoard .handSlot:empty::after {
+  content: "";
+  background: #ba7958;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: block;
+  margin: auto;
+}
+#handBoard .handSlot.handGhost {
+  border: 3px solid var(--handGhost);
+  background: #674442;
+}
+#handBoard .handSlot.handCursor {
+  outline: 3px solid #fff1b9;
+  outline-offset: -6px;
+}
+#handBoard .handSlot.handCursor::after {
+  width: 18px;
+  height: 18px;
+  background: #fff0be;
+}
+#handBoard .handSlot.handGuide::after {
+  background: #a9fff3;
+}
+#handBoard.handWon .handSlot {
+  pointer-events: none;
+  outline: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #handEmber,
+  #handRing0,
+  #handRing1,
+  #handRing2 {
+    transition: none;
+  }
+}

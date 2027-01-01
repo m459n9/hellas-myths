@@ -187,7 +187,7 @@ function playWild(a, rig, dim) {
     return;
   }
   if (type === "Hind") {
-    const h = g.hind,
+    const h = g.hind || {drink: !g.crossing?.led},
       alert = h.flee || !h.drink;
     mat.emissive.setRGB(0.112, 0.056, 0.007);
     const dip = alert ? 0.01 : 1.47;
@@ -196,9 +196,9 @@ function playWild(a, rig, dim) {
     J.head0.rotation.x =
       0.18 + 0.026 * sin(clock * 2.1) - 0.64 * J.neck0.rotation.x;
     J.head0.rotation.y = alert ? 0.21 * sin(clock * 2.2) : 0.043 * breath;
-    base.rotation.y = h.flee
+    base.rotation.y = a.yaw ?? (h.flee
       ? Math.atan2(h.to.x - h.from.x, h.to.y - h.from.y)
-      : -1.04 + 0.12 * sin(clock);
+      : -1.04 + 0.12 * sin(clock));
     return;
   }
   if (a.id === "bird") {

@@ -302,6 +302,7 @@ const objectNotes = {
 };
 function describe(a) {
   if (a.id === "bronzeCoffer") return "Персей помнит рассказ матери о буре. Послушайте его или идите к Афине.";
+  if (g.crossing && a !== g.memory) return g.stageTitle;
   if (insertScenes[g.kind]) return legendHint(a);
   if (a === g.memory)
     return a.isEcho

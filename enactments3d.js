@@ -246,14 +246,24 @@ const enactments3d = (() => {
     };
   });
   act("8.2", "visit", ([sun]) => {
-    const torches = ["R", "L"].map((side) => ({
-      side,
-      wood: equipment("grain", "torch", 0.84),
-    }));
+    const torches = ["R", "L"].map((side) => {
+      const wood = equipment("grain", "torch", 0.84);
+      const fire = bead(wood, 0xff8a29, [1.32,2.65,1.32], 0,1.44,0);
+      fire.material.emissive.setRGB(1.8,.51,.06);
+      const core = bead(fire, 0xffcd72, [.76,.84,1.05], 0,-.013,.006);
+      core.material.emissive.setRGB(2,1.52,.38);
+      fire.castShadow = core.castShadow = false;
+      return { side,wood,fire };
+    });
     return () => {
       joints(p).toolR.visible = false;
       const k = approach(sun);
-      for (const { side, wood } of torches) {
+      for (const { side, wood, fire } of torches) {
+        const phase = t*11 + (side === "R" ? 1.9 : 0);
+        fire.scale.y = 2.65 + Math.sin(phase)*.42 + Math.cos(phase*2.7)*.21;
+        fire.position.y = 1.39 + fire.scale.y*.103;
+        fire.rotation.z = Math.sin(phase * .56) * .18 + (side === "R" ? .43 : -.43);
+
         const sign = side === "L" ? -1 : 1;
         reach(p, side, 0.38 + 0.22 * k);
         joints(p)["arm" + side].rotation.z += sign * 0.45;
@@ -438,12 +448,9 @@ const enactments3d = (() => {
       apple.rotation.y = t * 0.68;
     };
   });
-  act("15.3", "visit", ([altar]) => {
+  act("15.3", "visit", () => {
     const girl = find("ariadne");
-    const deer = { id: "hind", x: girl.x, y: girl.y },
-      wild = makeWild(deer);
-    set.add(wild.base);
-    materialsToFree.push(wild.mat);
+    const {deer,target:altar} = g.crossing;
     return () => {
       const q = finish(1.25),
         k = approach(altar);
@@ -454,12 +461,17 @@ const enactments3d = (() => {
       const safe = at({ x: p.x + 1.1, y: p.y - 0.25 });
       body(girl).position.lerp(safe, q).add(rising);
       avatars.get(girl).shade.position.lerp(safe, q);
-      wild.base.position.copy(at(altar, 0.77));
-      wild.base.rotation.y = -0.64;
-      wild.base.scale.setScalar(0.67 * smooth(q * 2.9 - 0.53));
-      wild.base.visible = q > 0.18;
-      wild.joint.neck0.rotation.x = 0.21 + 0.31 * Math.sin(t * 3.6);
-      wild.joint.head0.rotation.y = 0.23 * Math.cos(t * 2.8);
+      if (q > 0) {
+        const {wild,shade} = avatars.get(deer);
+        const arrival = at(altar, .77);
+        wild.base.position.lerp(arrival,q);
+        wild.base.position.y += .57*Math.sin(q*Math.PI);
+        wild.base.rotation.y += (-.64-wild.base.rotation.y)*q;
+        wild.base.scale.lerp(v(.67,.67,.67),q);
+        shade.position.lerp(arrival,q);
+        wild.joint.neck0.rotation.x = .21 + .31*Math.sin(t*3.6);
+        wild.joint.head0.rotation.y = .23*Math.cos(t*2.8);
+      }
     };
   });
   function bead(parent, color, scale, x, y, z) {

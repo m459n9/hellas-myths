@@ -26,6 +26,7 @@ const licenses = readdirSync("assets")
   .map((name) => read("assets/" + name))
   .join("\n");
 const html = read("index.html")
+  .replace(/<link rel="stylesheet" href="(hands|variants|pace)\.css">/g, (_, name) => "<style>" + read(name + ".css") + "</style>")
   .replace('<link rel="stylesheet" href="laurels.css">', () => "<style>" + read("laurels.css") + "</style>")
   .replace("assets/hero.webp", embedded("hero.webp"))
   .replace(

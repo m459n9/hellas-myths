@@ -54,13 +54,27 @@ const figurines = new Map();
 function sculptMaterial() {
   const mat = new T.MeshLambertMaterial({ vertexColors: true });
   mat.userData.wind = { value: 0 };
+  mat.userData.drape = { value: new T.Vector3() };
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.windTime = mat.userData.wind;
+    shader.uniforms.drape = mat.userData.drape;
     shader.vertexShader =
-      "attribute float metal; attribute float fold; uniform float windTime; varying float sheen;\n" +
+      "attribute float metal; attribute float fold; uniform float windTime; uniform vec3 drape; varying float sheen;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\n sheen=metal; transformed.z+=fold*(.069*sin(4.7*windTime+5.*position.y+3.*position.x)+.035*sin(6.6*windTime+11.*position.x)); transformed.x+=fold*.088*sin(3.3*windTime+position.y*2.5);",
+        `#include <begin_vertex>
+        sheen=metal;
+        if (fold < 0.) {
+          float knee=smoothstep(.01,.34,-position.y);
+          float hem=fold < -1.5 ? 0. : smoothstep(.67,1.32,-position.y);
+          float back=fold < -1.5 ? 0. : smoothstep(.27,1.08,-position.y);
+          float front=smoothstep(-.12,.11,position.z);
+          float advance=fold < -2.5 ? max(0.,drape.x-.034) : drape.x;
+          transformed.z+=front*mix(knee*advance,drape.y,hem)-(1.-front)*back*drape.z;
+        } else {
+          transformed.z+=fold*(.069*sin(4.7*windTime+5.*position.y+3.*position.x)+.035*sin(6.6*windTime+11.*position.x));
+          transformed.x+=fold*.088*sin(3.3*windTime+position.y*2.5);
+        }`,
       );
     shader.fragmentShader = "varying float sheen;\n" + shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -119,7 +133,7 @@ function rigGeometry(role, list) {
           folds.push(
             ["travelCloak", "cape", "stars", "pall"].includes(k)
               ? Math.min(1, Math.max(0, -v[i * 3 + 1] * 0.67) ** 2)
-              : 0,
+              : k === "long" ? -1 : k === "split" ? -2 : k === "short" ? -3 : 0,
           );
           rgb.push(color.r, color.g, color.b);
           metals.push([6, 10, 11, 12, 14, 15].includes(m) ? 0.92 : 0);
@@ -246,7 +260,17 @@ function poseFigure(a, r, h) {
     state === "film" &&
     scene?.line?.id === a.id &&
     (scene.focus === a || a.showRole);
-  const breath = sin(elapsed * 2.86),
+  const size =
+    (h / 3.06) *
+    (a.showRole
+      ? 1.055
+      : role === "bull"
+        ? 1.26
+        : role === "giant"
+          ? 1.22
+          : 1.18);
+  const motion = fieldMotion.update(a, r, travel, delta, size);
+  const breath = sin(elapsed * (motion?.breath ?? 2.86)),
     talkTime = scene ? t - scene.start : t;
   r.speak +=
     ((a.monologue || (speaking && talkTime < scene.line.text.length / 13 + 0.7)
@@ -255,22 +279,26 @@ function poseFigure(a, r, h) {
       r.speak) *
     (1 - Math.exp(-delta * 12));
   const voice = r.speak;
-  r.walk +=
-    ((moving ? Math.min(1, travel / delta / 4) : 0) - r.walk) *
-    (1 - Math.exp(-delta * 20));
-  const walking = a.pilgrim && !a.sprint;
-  r.pace ??= walking ? 1 : 0;
-  r.pace += ((walking ? 1 : 0) - r.pace) * (1 - Math.exp(-delta * 10));
-  r.gait +=
-    (Math.min(travel, 0.53) * (a.pilgrim ? 1.48 : 1.71) + delta * 0.58) *
-    r.walk;
+  if (!motion) {
+    r.walk +=
+      ((moving ? Math.min(1, travel / delta / 4) : 0) - r.walk) *
+      (1 - Math.exp(-delta * 20));
+    const walking = a.pilgrim && !a.sprint;
+    r.pace ??= walking ? 1 : 0;
+    r.pace += ((walking ? 1 : 0) - r.pace) * (1 - Math.exp(-delta * 10));
+    r.gait +=
+      (Math.min(travel, 0.53) * (a.pilgrim ? 1.48 : 1.71) + delta * 0.58) *
+      r.walk;
+  }
   const walk = r.walk,
     bounce = Math.abs(cos(r.gait)),
     fall = sin(elapsed * 3.2);
   if (a.shieldHit != null) r.slash = a.shieldHit;
   if (a.swing > r.previousSwing) r.slash = t;
   r.previousSwing = a.swing || 0;
-  const q = clamp((t - r.slash) / 0.31, 0, 1),
+  const strikeTime = clamp((t - r.slash) / 0.31, 0, 1),
+    attackWeight = sin(pi * strikeTime),
+    q = motion?.weapon ? 1 : strikeTime,
     swing = sin(pi * q),
     sweep = sin(2 * pi * q) * swing;
   const reach = sin(pi * clamp((t - r.reach) / 0.78, 0, 1));
@@ -280,7 +308,7 @@ function poseFigure(a, r, h) {
       ["sky", "tree"].includes(g.kind) &&
       g.progress > 0 &&
       !g.completed);
-  const dash = hero && a.roll > 0;
+  const dash = !motion && hero && a.roll > 0;
   const targetActor = a.showRole
     ? null
     : hero
@@ -313,7 +341,7 @@ function poseFigure(a, r, h) {
     const deer = g.actors[0];
     yaw = Math.atan2(deer.x - a.x, deer.y - a.y);
   }
-  if (hero && swing > 0.1) {
+  if (hero && attackWeight > 0.1) {
     const enemy = a.strikeAt;
     yaw = enemy
       ? Math.atan2(enemy.x - a.x, enemy.y - a.y)
@@ -339,15 +367,6 @@ function poseFigure(a, r, h) {
   r.yaw += yawDelta * (1 - Math.exp(-delta * 13));
   r.prevX = a.x;
   r.prevY = a.y;
-  const size =
-    (h / 3.06) *
-    (a.showRole
-      ? 1.055
-      : role === "bull"
-        ? 1.26
-        : role === "giant"
-          ? 1.22
-          : 1.18);
   root.scale.set(size * spec.size, size, size * spec.size);
   const floating =
     !a.showRole && (a.float || ["sky", "ghost", "nyx"].includes(role));
@@ -398,7 +417,7 @@ function poseFigure(a, r, h) {
   if (voice < 0.03) r.spoke = 0;
   const speakingFor = t - (r.spoke || t);
   const wave = (t + r.seed) % 6.4;
-  const greeting = a.greet && voice < 0.03 && wave < 2.55;
+  const greeting = !motion && a.greet && voice < 0.03 && wave < 2.55;
   const acting = inspect
     ? "inspect"
     : greeting || Math.floor(speakingFor / 3.17) % 2
@@ -454,7 +473,7 @@ function poseFigure(a, r, h) {
     0.005 * breath -
     0.112 * dip -
     0.099 * stun;
-  const atRest = (1 - walk) * (1 - swing);
+  const atRest = (1 - walk) * (1 - attackWeight);
   const feminine = ["girl", "matron", "maiden"].includes(
       J.head && spec.nodes.find((node) => node[0] === "head")[5][0],
     ),
@@ -488,7 +507,7 @@ function poseFigure(a, r, h) {
   J.head.rotation.y +=
     0.164 * clamp(yawDelta, -1, 1) + 0.088 * voice * sin(talkTime * 3.6);
   J.brow.position.y =
-    0.511 + voice * (0.017 + 0.022 * sin(talkTime * 5.5)) - 0.027 * swing;
+    0.511 + voice * (0.017 + 0.022 * sin(talkTime * 5.5)) - 0.027 * attackWeight;
   if (J.mouth)
     J.mouth.scale.y =
       0.09 +
@@ -524,7 +543,7 @@ function poseFigure(a, r, h) {
   J.eyes.scale.y =
     0.065 + 0.935 * clamp(Math.abs(((t + r.seed) % 3.57) - 1.73) * 12, 0, 1);
   pose("cape", 0.112 + 0.027 * fall, 0, 0.073 * sin(elapsed * 2.1));
-  if (J.cape) J.cape.rotation.x += walk * 0.28 + swing * 0.19;
+  if (J.cape) J.cape.rotation.x += walk * 0.28 + attackWeight * 0.19;
   for (const s of [-1, 1]) {
     const side = s < 0 ? "L" : "R",
       right = s > 0,
@@ -648,7 +667,7 @@ function poseFigure(a, r, h) {
       arm.rotation.y -= 1.13 * swing;
       tool.rotation.z += 1.52 * swing;
     }
-    rigInverse(r, arm, elbow, tool);
+    if (!motion) rigInverse(r, arm, elbow, tool);
     if (shield) tool.position.z = 0.172;
 
     if (
@@ -763,6 +782,11 @@ function poseFigure(a, r, h) {
     J.head.rotation.x = -0.435;
   }
   if (a.showRole && a.previewRun) root.rotation.y += 0.16 * sin(t * 1.33);
+  if (motion) {
+    const rest = inspect || channel || a.stun > 0 || charging
+      ? 0 : atRest * (1 - voice) * (1 - reach);
+    fieldMotion.perform(a, r, motion, delta, strikeTime, rest, dip, stagger);
+  }
   r.mat.emissive.setRGB(stagger * 0.61 + dip * 0.2, stagger * 0.063, 0.002);
 }
 function rigInverse(r, arm, elbow, tool) {

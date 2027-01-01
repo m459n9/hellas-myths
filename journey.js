@@ -61,6 +61,9 @@ const posSave = () => {
     step: beatNo,
     cinema: g.cinema,
     milestone: g.milestone,
+    echoPath: eurydice.snapshot(),
+    handwork: g.handwork,
+    lights: g.crossing?.type === "torch" ? g.crossing.next : undefined,
     vault: vault.snapshot(),
     hunt: g.hind
       ? {
@@ -109,6 +112,9 @@ function enter(i, restore = false, standalone = false) {
     savedRiddle: prev?.riddle,
     cinema: prev?.cinema,
     savedMilestone: prev?.milestone,
+    savedHandwork: prev?.handwork,
+    savedEcho: prev?.echoPath,
+    savedLights: prev?.lights,
     savedVault: prev?.vault,
     savedHunt: prev?.hunt,
     thread: prev?.thread?.slice() || [],
@@ -142,6 +148,8 @@ function loadStage(restore = false, savedTurn = null) {
   };
   if (id === "ship") p.h = 3.6;
   g = {
+    handwork: restore ? old.savedHandwork : undefined,
+    replay: save.done.includes(index),
     kind: step.kind,
     cinema: restore ? old.cinema : undefined,
     bg: ch.bg,
@@ -309,6 +317,8 @@ function loadStage(restore = false, savedTurn = null) {
   if (g.memory && !clearance(g.memory.x, g.memory.y)) g.memory = null;
   if (g.memory) g.decor.push(g.memory);
   addWitness();
+  crossing.prepare(old.savedLights);
+  eurydice.prepare(old.savedEcho);
   if (g.kind === "plow") fleece.prepare(restore ? old.savedMilestone : null);
   if (
     !g.team &&
@@ -348,6 +358,7 @@ function loadStage(restore = false, savedTurn = null) {
     g.lock = true;
     return mythTurn(savedTurn);
   }
+  if (g.echo?.pass || g.handwork || g.crossing?.next) return ready();
   if (g.milestone) {
     tip("Контрольная точка · " + g.milestone.label);
     return ready();
@@ -366,7 +377,7 @@ function ready() {
   if (g.kind === "birth") fx("win");
 }
 function succeed(after = step.after) {
-  if (g.lock || !active() || riddles.begin()) return;
+  if (g.lock || !active() || riddles.begin() || eurydice.gate()) return;
   kleos.award();
   g.lock = true;
   keys.clear();
@@ -492,7 +503,7 @@ function ending() {
       save.done.length +
       " / 20　 Преданий · " +
       save.lore.length +
-      ' / 20</p><div class="row"><button id="finishBook" class="primary" onclick="folio.open()">Собрать книгу</button><button onclick="album.open()">Альбом</button><button onclick="library()">Книга мифов</button><button onclick="library(6,0)">Повторить мифы</button><button class="primary" onclick="enter(0)">К истокам</button></div>',
+      ' / 20</p><div class="row"><button id="endTime" onclick="pace.show(ending)">Время в игре</button><button id="finishBook" class="primary" onclick="folio.open()">Собрать книгу</button><button onclick="album.open()">Альбом</button><button onclick="library()">Книга мифов</button><button onclick="library(6,0)">Повторить мифы</button><button class="primary" onclick="enter(0)">К истокам</button></div>',
   );
 }
 function stopFilm() {
@@ -670,7 +681,9 @@ function nextLine(skip = false) {
     ? "«" + line.text.replace(/,$/, "…") + "»"
     : line.text;
   $("source").textContent =
-    line.text === bridges[index]
+    g.echo?.mode === "vision"
+      ? "Воображаемая встреча · Диодор Сицилийский, IV, 25, 4 · Вергилий, Георгики IV, 485–503"
+      : line.text === bridges[index]
       ? "Переход между главами"
       : !recap && insertScenes[g.kind]
         ? (line.id === "n" ? "Пересказ · " : "Сценическая реплика · ") +
@@ -1216,6 +1229,7 @@ function signs() {
 
 function action(a = closest()) {
   if (!active() || g.lock) return;
+  if (g.echo && g.echo.pass<2) return tip("Слушайте шаги Эвридики");
   if (g.kind === "birds" && !g.scared) {
     if (dist(p, g.clappers) > 2.8) return tip("К трещоткам на пригорке · E");
     g.scared = true;
@@ -1280,6 +1294,24 @@ function action(a = closest()) {
       },
     );
     return;
+  }
+  if (crossing.action(a)) return;
+  if (g.kind === "visit" && a === g.actors[0] && !g.crafted) {
+    const id = index + "." + beatNo;
+    if (["5.1", "15.1", "16.0"].includes(id)) {
+      const stage = g;
+      const leave = () => {
+        $("overlay").innerHTML = "";
+        setState("field");
+      };
+      hands.open(id, () => {
+        if (g !== stage || g.crafted) return;
+        g.crafted = true;
+        leave();
+        succeed();
+      }, leave);
+      return;
+    }
   }
   if (g.kind === "council" || g.kind === "orchard") return converse(a);
   if (
@@ -1525,6 +1557,7 @@ function strike(a, n = 1) {
   }
 }
 function attack(pressed = false) {
+  if (active() && !g.lock && crossing.strike(pressed)) return;
   if (g.team) return;
   if (g.vault) return;
   if (g.kind === "dog") {
@@ -1716,6 +1749,7 @@ function updateGame() {
     }
     return;
   }
+  if (eurydice.freeze()) return;
   let v =
     g.vault?.support || g.grab || g.lab?.grip || g.lab?.pushing
       ? pos(0, 0)
@@ -1751,6 +1785,7 @@ function updateGame() {
   if (p.roll) explode(p, "#9cffff", 1);
   if (held || keys.has("KeyJ") || keys.has("KeyF")) attack();
   if (before !== g || !active()) return;
+  crossing.tick();
   if (g.team) return fleece.tick();
   if (g.geryon) return geryon.tick();
   if (g.hind) return stalk();
@@ -1800,12 +1835,7 @@ function updateGame() {
   }
   switch (g.kind) {
     case "follow":
-      if (v.x < -0.14) {
-        p.x = g.entry.x;
-        p.y = g.entry.y;
-        g.friends[0].x = p.x - 2;
-        tip("Рано! Ведите Эвридику вправо, к свету.");
-      }
+      eurydice.walk(v);
       break;
     case "stealth":
     case "torch":
@@ -2347,6 +2377,8 @@ function drawUI() {
       c.restore();
     }
   }
+  if (active()) crossing.draw();
+  eurydice.paint();
   let near = closest();
   let hover = mouse && nearestPoint(mouse);
   canvas.style.cursor = hover ? "pointer" : "default";
@@ -2486,6 +2518,10 @@ addEventListener("keydown", (e) => {
     kleos.keyboard(e) ||
     folio.key(e) ||
     itinerary.key(e) ||
+    eurydice.key(e) ||
+    pace.key(e) ||
+    hands.key(e) ||
+    variants.key(e) ||
     journal.keyDown(e) ||
     riddles.key(e) ||
     album.key(e) ||
@@ -2612,7 +2648,7 @@ addEventListener("keyup", (e) => {
 });
 canvas.oncontextmenu = (e) => e.preventDefault();
 canvas.onpointerdown = (e) => {
-  if (!active()) return;
+  if (!active() || (g.echo && g.echo.mode!=="walk")) return;
   if (g.kind === "flight") {
     g.started = true;
     g.pointerHeight = point(e).y;

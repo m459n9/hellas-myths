@@ -44,7 +44,7 @@ const { chromium } = require("playwright"),
         itinerary.open(1);
         return total;
       }),
-      59,
+      71,
     );
     await shot("plan");
     await page.click('[data-night-task="1"]');
