@@ -215,6 +215,11 @@ const album = (() => {
         "Целый год Геракл шёл за священной ланью Артемиды. К Эврисфею её надо привести живой.",
       ],
       [
+        "boar",
+        "В глубоком снегу",
+        "Геракл загнал Эриманфского вепря в сугробы, связал живым и принёс в Микены. Эврисфей в страхе скрылся в бронзовом сосуде.",
+      ],
+      [
         "labors1",
         "Две реки",
         "Геракл изменил течение рек. Вода унесла навоз со скотного двора Авгия за один день.",
@@ -223,6 +228,21 @@ const album = (() => {
         "labors2",
         "Над Стимфалом",
         "Медные трещотки Афины вспугнули птиц. Над открытой водой Геракл смог достать их стрелами.",
+      ],
+      [
+        "cretanbull",
+        "Критский бык",
+        "Белый бык Посейдона опустошал Крит. Геракл укротил его живым и доставил в Микены.",
+      ],
+      [
+        "mares",
+        "Кони Диомеда",
+        "На берегу Геракл поручил кобылиц Абдеру и повернул навстречу бистонам. Пока шёл бой, кобылицы уволокли Абдера и погубили его.",
+      ],
+      [
+        "hippolyta",
+        "Пояс Ипполиты",
+        "Гера подняла ложную тревогу. Увидев вооружённых амазонок, Геракл решил, что Ипполита его обманула. Он убил царицу и забрал пояс.",
       ],
       [
         "labors3",
@@ -631,6 +651,8 @@ const album = (() => {
   // Restore only achievements implied by an older checkpoint. A stage in progress
   // does not count unless it has already reached its follow-up question.
   for (const a of all) {
+    // Older checkpoints prove only the original eight victories.
+    if (["boar", "cretanbull", "mares", "hippolyta"].includes(a.id)) continue;
     const s = save.stages?.[a.chapter];
     if (
       a.earned ||
@@ -719,6 +741,10 @@ const album = (() => {
     if (!after) return "@plate";
     const separate = [
       "vault",
+      "boar",
+      "cretanbull",
+      "mares",
+      "hippolyta",
       "labors2",
       "labors3",
       "troy0",
@@ -1027,6 +1053,8 @@ const album = (() => {
     asset,
     groupName,
     art,
+    isOpen: unlocked,
+    labour: (i) => all.find((a) => a.chapter === 10 && a.beat === i),
     collected: () => all.filter(unlocked),
     redraw: () => grid(),
     open,

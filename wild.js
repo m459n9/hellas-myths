@@ -3,7 +3,10 @@
 // creature owns its pose and material. Never change a quest's collision anchor.
 function makeWild(a) {
   let type;
-  if (a.id === "hind") type = "Hind";
+  if (a.id === "snowTusker") type = "Tusker";
+  else if (a.id === "wildMare") type = "Courser";
+  else if (a.id === "whiteBull") type = "Cretan";
+  else if (a.id === "hind") type = "Hind";
   else if (a.id === "dog") type = "Hound";
   else if (a.id === "beast") type = "Lion";
   else if (a.id === "snake")
@@ -71,6 +74,9 @@ function playWild(a, rig, dim) {
         (wide ? 0.48 : 0.86);
   rig.yaw += (yaw - rig.yaw) * (1 - Math.exp(-delta * 6));
   const fit = {
+    Tusker: 1.46,
+    Cretan: 1.39,
+    Courser: 1.48,
     Hind: 1.04,
     Lion: 1.06,
     Hound: 0.96,
@@ -114,6 +120,36 @@ function playWild(a, rig, dim) {
     J.tail.rotation.z = 0.33 * sin(clock * 3);
     J.tail.rotation.x = bow * 0.38;
     if (J.medal) J.medal.rotation.z = 0.34 * pace * sin(rig.timer);
+  }
+  if (["Tusker", "Courser", "Cretan"].includes(type)) {
+    const horse = type === "Courser",
+      bull = type === "Cretan";
+    const nod = horse
+      ? a.tamed
+        ? 0.17
+        : 0.31 + 0.28 * sin(clock * 1.9)
+      : a.stun
+        ? 0.47
+        : a.wind > 0 || dash
+          ? 0.59
+          : 0.08;
+    J.neck0.rotation.x +=
+      (nod + 0.04 * breath - J.neck0.rotation.x) * (1 - Math.exp(-delta * 11));
+    J.head0.rotation.x = (horse ? 0.35 : 0) + 0.04 * sin(clock * 3);
+    J.head0.rotation.y =
+      0.12 * sin(clock * 1.67) + 0.08 * sin(clock * 19) * bow;
+    const target = horse ? a.look || p : a.aim || p;
+    if (a.stun !== 99 && !a.fallen) {
+      const angle = Math.atan2(target.x - a.x, target.y - a.y);
+      rig.turn ??= rig.yaw;
+      rig.turn +=
+        Math.atan2(sin(angle - rig.turn), Math.cos(angle - rig.turn)) *
+        (1 - Math.exp(-delta * 10));
+    }
+    base.rotation.y = rig.turn ?? 0;
+    if (a.stun || a.fallen) body.position.y -= bull ? 0.14 : 0.22;
+    if (a.wind > 0) J.leg0.rotation.x += sin(clock * 19) * 0.48;
+    return;
   }
   if (type === "Hind") {
     const h = g.hind,

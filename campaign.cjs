@@ -18,6 +18,12 @@ const { resolve } = require("node:path");
     });
     await page.goto(pathToFileURL(resolve("Эллада.html")).href);
     await page.waitForFunction('state==="menu"');
+    if (process.env.HARD)
+      await page.evaluate(() => {
+        save.hard = true;
+        save.easy = false;
+        write();
+      });
     await page.addScriptTag({
       content: require("./puzzle-driver.cjs").toString(),
     });
@@ -44,7 +50,13 @@ const { resolve } = require("node:path");
         deaths = 0,
         actCount = 0,
         meters = 0;
-      const speech = [];
+      const speech = [],
+        pointsSaved = {};
+      const capture = () => {
+        const m = g.milestone;
+        if (m && !pointsSaved[m.label])
+          pointsSaved[m.label] = localStorage.getItem("hellas-journey-2");
+      };
       function paint() {
         if (scene?.full) cinema();
         else if (!scene?.movie) {
@@ -73,7 +85,9 @@ const { resolve } = require("node:path");
         t += dt;
         let { x, y } = p;
         let stage = g;
+        capture();
         updateGame();
+        capture();
         if (stage === g) meters += Math.hypot(x - p.x, y - p.y);
       }
       let midCount = 0;
@@ -181,6 +195,12 @@ const { resolve } = require("node:path");
           kind = g.kind;
         let points = [],
           way = 0;
+        if (kind === "whirl" && !g.barrage)
+          points = [
+            [-9, -8],
+            [6, -8],
+            [14, 0],
+          ];
         if (kind === "maze") {
           points = waypoints;
           tap("KeyE");
@@ -246,6 +266,15 @@ const { resolve } = require("node:path");
           }
           let a = g.actors.find((x) => !x.heard),
             b = g.foes.slice().sort((a, b) => dist(a, p) - dist(b, p))[0];
+          if (kind === "birds" && !g.scared) {
+            if (dist(p, g.clappers) > 2.2) moveTo(g.clappers);
+            else {
+              stop();
+              tap("KeyE");
+            }
+            tick();
+            continue;
+          }
           if (g.vault) {
             const v = g.vault;
             if (!v.support) {
@@ -325,6 +354,83 @@ const { resolve } = require("node:path");
               case "arrows":
                 approach(l.quiver, 2, "KeyE");
                 break;
+              case "lure":
+                if (l.boar.wind > 0) {
+                  moveTo(l.drift);
+                  if (dist(p, l.drift) < 1.8 && l.boar.wind < 0.25 && !p.cd) {
+                    send("KeyD");
+                    tap("Space");
+                  }
+                } else {
+                  if (dist(p, l.drift) > 1.4) moveTo(l.drift);
+                  else stop();
+                }
+                break;
+              case "bind":
+                if (dist(p, l.boar) > 2.1) moveTo(l.boar);
+                else {
+                  stop();
+                  if (!keys.has("KeyE")) send("KeyE");
+                }
+                break;
+              case "taunt":
+                if (l.bull.stun > 0) {
+                  if (dist(p, l.bull) > 2.2) moveTo(l.bull);
+                  else {
+                    stop();
+                    if (!keys.has("KeyE")) send("KeyE");
+                  }
+                } else {
+                  if (keys.has("KeyE")) send("KeyE", true);
+                  if (l.bull.wind > 0 && l.bull.wind < 0.25 && !p.cd) {
+                    stop();
+                    send(p.y > 0 ? "KeyW" : "KeyS");
+                    tap("Space");
+                  } else stop();
+                }
+                break;
+              case "king":
+                approach(
+                  l.king,
+                  2.5,
+                  l.king.recover || (l.king.wind > 0 && l.king.wind < 0.22)
+                    ? "KeyJ"
+                    : null,
+                );
+                if (l.king.wind > 0 && l.king.wind < 0.13 && !p.cd)
+                  tap("Space");
+                break;
+              case "dike":
+                if (keys.has("KeyE")) send("KeyE", true);
+                approach(l.dike, 2.3, "KeyE");
+                break;
+              case "calm": {
+                const m = l.mares.find((x) => !x.tamed);
+                if (m) approach(m, 2.2, "KeyE");
+                else stop();
+                break;
+              }
+              case "ship":
+              case "escape":
+                approach(l.ship, 2.9, "KeyE");
+                break;
+              case "parley":
+                approach(l.queen, 2.3, "KeyE");
+                break;
+              case "ambush": {
+                const f = g.foes[0];
+                if (f)
+                  approach(
+                    f,
+                    2.6,
+                    f.recover || (f.wind > 0 && f.wind < 0.22) ? "KeyJ" : null,
+                  );
+                else stop();
+                break;
+              }
+              case "belt":
+                approach(l.belt, 2.2, "KeyE");
+                break;
               default:
                 stop();
             }
@@ -390,6 +496,15 @@ const { resolve } = require("node:path");
             if (frame % 44 === 0 && active()) paint();
             continue;
           }
+          if (g.barrage?.stones.length && g.barrage.stones[0].left < 0.16) {
+            const z = g.barrage.stones[0];
+            if (!p.cd && dist(p, z) < 5.5) {
+              moveTo({ x: p.x, y: p.y + 9 * g.barrage.side });
+              tap("Space");
+              tick();
+              continue;
+            }
+          }
           if (way < points.length) {
             const [x, y] = points[way];
             if (dist(p, { x, y }) < 0.39) way++;
@@ -411,6 +526,33 @@ const { resolve } = require("node:path");
             else {
               stop();
               if (d < 2.12 && g.hind.drink && !p.running) tap("KeyE");
+            }
+          } else if (kind === "typhon" && b) {
+            stop();
+            if (!p.cool) tap("KeyJ");
+            if (!p.cd && g.shots.some((a) => !a.friendly && dist(a, p) < 2.5)) {
+              moveTo({ x: p.x > 0 ? -10 : 10, y: p.y });
+              tap("Space");
+            }
+          } else if (g.geryon) {
+            stop();
+            const r = g.geryon;
+            if (r.phase === "warn" && r.left < 0.16 && !p.cd) tap("Space");
+            if (r.phase === "open" && !p.cool) tap("KeyJ");
+          } else if (kind === "dog" && b) {
+            if (b.stun) {
+              if (dist(p, b) > 2.45) moveTo(b);
+              else {
+                stop();
+                if (!keys.has("KeyE")) send("KeyE");
+              }
+            } else {
+              if (keys.has("KeyE")) send("KeyE", true);
+              stop();
+              if (b.wind > 0 && b.wind < 0.19 && !p.cd) {
+                send(p.y > 0 ? "KeyW" : "KeyS");
+                tap("Space");
+              }
             }
           } else if (kind === "herd") {
             if (p.x > a.x - 1 && Math.abs(a.y - p.y) > 2.5)
@@ -455,7 +597,7 @@ const { resolve } = require("node:path");
         assertAt(stage !== g || !active(), "Stuck");
       }
       try {
-        while (state !== "finish" && stages < 90) {
+        while (state !== "finish" && stages < 95) {
           read();
           if (state === "finish") break;
           const stage = g;
@@ -469,6 +611,7 @@ const { resolve } = require("node:path");
           if (g === stage && state === "film" && g.completed) read();
         }
       } catch (e) {
+        console.log(e.message);
         errors.push(e.stack.slice(0, 700));
       }
       let scriptLines = 0;
@@ -492,7 +635,7 @@ const { resolve } = require("node:path");
       }
       assertAt(Object.keys(save.solutions).length === 20, "Missing riddles");
       assertAt(
-        album.count() === "85 из 119",
+        album.count() === "89 из 123",
         "Every campaign episode earned its plate",
       );
       const finalState = state;
@@ -535,8 +678,30 @@ const { resolve } = require("node:path");
         state === "selection" && JSON.stringify(save) === mainSave,
         "Standalone hind and save isolation",
       );
+      const replays = [];
+      for (let i = 0; i < 12; i++) {
+        kleos.open(i);
+        $("wPlay").click();
+        for (;;) {
+          read();
+          paint();
+          const run = g;
+          if ((await play()) === "retry") continue;
+          if (state === "riddle") solvePanel();
+          read();
+          assertAt(
+            state === "wreath" && JSON.stringify(save) === mainSave,
+            "Labour replay " + (i + 1),
+          );
+          replays.push([i + 1, Number(run.age.toFixed(1)), run.wounds || 0]);
+          break;
+        }
+      }
       return {
-        standalone: scenes + 3,
+        pointsSaved,
+        hard: !!save.hard,
+        replays,
+        standalone: scenes + 3 + replays.length,
         scriptLines,
         midCount,
         stages,
@@ -556,10 +721,75 @@ const { resolve } = require("node:path");
         report.speech.map((row) => row.join(" · ")).join("\n"),
       );
     delete report.speech;
+    const snapshots = Object.entries(report.pointsSaved);
+    delete report.pointsSaved;
+    assert.equal(snapshots.length, 9, snapshots.map((s) => s[0]).join(", "));
+    assert.equal(report.hard, !!process.env.HARD);
+    if (process.env.CHECKPOINTS) {
+      for (const [label, record] of snapshots) {
+        await page.evaluate((r) => {
+          Object.assign(save, JSON.parse(r));
+          journal.flush();
+          write();
+        }, record);
+        await page.reload();
+        await page.waitForFunction('state==="menu"');
+        const result = await page.evaluate(() => {
+          window.requestAnimationFrame = () => 0;
+          $("start").click();
+          function good() {
+            if (!active() || !g.milestone) return false;
+            switch (g.kind) {
+              case "beast":
+                return g.biome === "den" && g.lab.phase === "den";
+              case "hydra":
+                return (
+                  g.lab.count === g.milestone.sealed.filter(Boolean).length &&
+                  g.lab.roots.filter((a) => a.sealed).length === g.lab.count
+                );
+              case "cretanBull":
+                return g.lab.rounds === 1;
+              case "mares":
+                return (
+                  g.lab.phase === "king" &&
+                  g.foes[0] === g.lab.king &&
+                  g.lab.mares.every((a) => a.tamed)
+                );
+              case "dog":
+                return g.count === 2 && g.foes[0].hp === 3;
+              case "herd":
+                return (
+                  !g.geryon &&
+                  !!g.geryonBody &&
+                  g.foes.length === 0 &&
+                  g.actors.length === 2
+                );
+              default:
+                return g.foes[0].hp === g.milestone.hp;
+            }
+          }
+          const loaded = good();
+          while (active() && p.hp > 0) {
+            p.guard = 0;
+            hurt();
+          }
+          if (state !== "lost")
+            return ["No game over", state, g?.kind, save.index];
+          document.querySelector("#overlay .primary").click();
+          trackShot();
+          worldLife();
+          renderWorld();
+          drawUI();
+          return [loaded, good(), g.milestone?.label, p.hp === maxHearts()];
+        });
+        assert.deepEqual(result, [true, true, label, true]);
+        console.log("Reload and retry · " + label);
+      }
+    }
     console.log(report, errors);
     assert.deepEqual(errors, []);
     assert.deepEqual(report.errors, []);
-    assert.equal(report.stages, 85);
+    assert.equal(report.stages, 89);
     assert.equal(report.midCount, 16);
     assert.equal(report.completed, 20);
     assert.equal(report.actCount, 5);

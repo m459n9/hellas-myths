@@ -135,6 +135,10 @@ function trackShot() {
       weight = 0.42 * clamp((12 - dist(p, a)) / 5, 0, 1);
     return cameraCenter(p.x + (a.x - p.x) * weight, p.y + (a.y - p.y) * weight);
   }
+  if (g.geryon && active()) {
+    const a = g.geryon.boss;
+    return cameraCenter(p.x * 0.57 + a.x * 0.43, p.y * 0.55 + a.y * 0.45 - 0.7);
+  }
   let focus = scene?.focus;
   if (
     g.kind === "hydra" &&
@@ -144,7 +148,7 @@ function trackShot() {
   )
     return cameraCenter(0, -2.35);
   if (g.lab && state !== "film") {
-    const a = g.lab.lion;
+    const a = g.lab.lion || g.foes[0];
     if (g.kind === "hydra") return cameraCenter(p.x * 0.71, p.y * 0.55 - 3.2);
     if (g.foes.length)
       return cameraCenter(p.x * 0.7 + a.x * 0.3, p.y * 0.65 + a.y * 0.35);
@@ -173,7 +177,7 @@ function dressStage() {
     11.2: ["seedFurrow", "seedFurrow", "seedFurrow"],
     17.1: ["maronSkin"],
     19.3: ["oliveBed"],
-    10.3: ["spring", "spring"],
+    10.4: ["spring", "spring"],
     "11.0": ["islet"],
     12.3: ["sunGate"],
     12.4: ["islet"],
@@ -272,7 +276,7 @@ function dressStage() {
   if (g.kind === "tree")
     g.decor = g.decor.filter((a, i) => a.id !== "seaGod" || !i);
   if (instance === "5.2") g.decor = g.decor.filter((a) => a.id !== "house");
-  if (instance === "10.3")
+  if (instance === "10.4")
     g.decor.forEach((a) => {
       if (a.id === "house") {
         a.scale = 0.57;

@@ -304,6 +304,7 @@ function contextView() {
   if (!active()) return;
   if (g.vault) return vault.help();
   if (g.lab) return labours.help();
+  if (combat.help()) return;
   if (g.biome === "maze") return knossos.help();
   back = "field";
   setState("info");
@@ -444,21 +445,6 @@ function livingDetails() {
       (1 - ePhase) * 4 * a.s + 1,
       "#ffe896",
     );
-  }
-  if (g.sea && p.id === "ship") {
-    const v = screen(p.x, p.y);
-    for (let j = 0; j < 9; j++) {
-      let k = (t * 2 + 0.25 * j) % 2;
-      dot(
-        v.x - k * 67 * p.heading.x,
-        v.y - k * 41 * p.heading.y,
-        26 + 11 * k,
-        "transparent",
-        "rgba(219,255,255," + (2 - k) * 0.17 + ")",
-        3,
-        0.43,
-      );
-    }
   }
   if (g.biome === "dead" || g.biome === "deep") {
     for (let j = 0; j < 4; j++) {

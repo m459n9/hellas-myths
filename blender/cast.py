@@ -214,6 +214,12 @@ kron elder curly crown fork scale plate harpe - 322036 64373c 302340 8a1934 ff3c
 sky elder windswept star sage robe long staff - 666aca e4eaff 363380 302144 79e2ff
 mother matron bun veil - robe long - - 92472c c97034 41a7a9 b62b39 1aa393
 zeus elder curly vine sage thunder long bolt - a19a90 fff9f4 fff5df 415099 39dcff
+hippolyta girl underhelm war - armor split - shield 492332 cf6930 d3a553 145043 ffd97e
+amazon girl braids tiara - scale short spear shield 491931 b46738 254962 8c2540 ffebae
+amazonBlade maiden bun - - hunter split blade - 341833 a84b33 3a5f54 9e411d ffe987
+amazonGuard matron underhelm guard - armor plate spear shield 563835 763522 7e2836 3c2849 ffb143
+diomedesThrace warrior windswept crown fork scale plate blade shield 1d1c25 604353 703a20 432148 eb632e
+abderus boy curly - - tunic short - - 692d1c b78743 f0d492 2e5680 f0deac
 athena girl braids guard - aegis split spear shield 492b23 8d4826 f1e6c8 126361 25e3d6
 ariadne maiden braids tiara - robe long thread - 8e3325 dd6230 fdd691 af233e ff524e
 fire warrior curly - trim tunic short torch - 8b3021 e96623 c74d2a 502744 ffd978

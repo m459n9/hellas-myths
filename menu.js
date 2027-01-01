@@ -101,7 +101,9 @@ function options() {
     ["talk", "Читать диалоги вслух", false],
     ["noTests", "Вопросы после глав", true],
     ["easy", "Получать урон в бою", true],
+    ["hard", "Сложный бой · 3 сердца", false],
     ["flat", "Перспективная камера", true],
+    ["fine", "Высокая чёткость 3D", false],
   ];
   const rows = [
     ["musicLevel", "Музыка"],
@@ -123,8 +125,16 @@ function options() {
     };
     b.onclick = () => {
       save[key] = !save[key];
+      if ((key === "easy" || key === "hard") && save[key]) {
+        const other = key === "easy" ? "hard" : "easy";
+        save[other] = false;
+        const on = other === "easy";
+        $("pref-" + other).textContent = on ? "Вкл" : "Выкл";
+        $("pref-" + other).setAttribute("aria-checked", on);
+      }
       write();
       refresh();
+      if (key === "fine") renderer.setPixelRatio(save.fine ? 1.5 : 1);
       if (key === "sound") sound();
       if (key === "talk" && !save.talk) speechStop();
     };

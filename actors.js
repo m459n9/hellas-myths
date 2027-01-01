@@ -146,7 +146,7 @@ function buildFigure(a) {
   ) {
     const bareHead = role === "lion" && g.kind === "beast";
     const held =
-      role === "lion" && g.kind === "birds"
+      role === "lion" && (g.kind === "birds" || g.kind === "herd")
         ? "bow"
         : role === "lion" && g.kind === "dog"
           ? "-"
@@ -310,13 +310,24 @@ function poseFigure(a, r, h) {
     const deer = g.actors[0];
     yaw = Math.atan2(deer.x - a.x, deer.y - a.y);
   }
-  if (hero && swing > 0.1) yaw = (a.face || 1) * 1.18;
+  if (hero && swing > 0.1) {
+    const enemy = a.strikeAt;
+    yaw = enemy
+      ? Math.atan2(enemy.x - a.x, enemy.y - a.y)
+      : (a.face || 1) * 1.18;
+  }
+  if (!hero && g?.foes?.includes(a) && !a.showRole) {
+    const target = (wind || charging) && a.aim ? a.aim : p;
+    yaw = Math.atan2(target.x - a.x, target.y - a.y);
+  }
   if (hero && g?.kind === "bull" && g.foes.length && (swing > 0 || !moving)) {
     const opponent = g.foes[0];
     yaw = Math.atan2(opponent.x - p.x, opponent.y - p.y);
   }
   if (g?.kind === "bull" && state === "film" && a === g.foes[0])
     yaw = Math.atan2(p.x - a.x, p.y - a.y);
+  if (hero && g?.grab && g.foes[0])
+    yaw = Math.atan2(g.foes[0].x - p.x, g.foes[0].y - p.y);
   if (hero && g?.lab?.embrace) {
     const target = g.lab.embrace;
     yaw = Math.atan2(target.x - a.x, target.y - a.y);
@@ -671,8 +682,8 @@ function poseFigure(a, r, h) {
     J.elbowR.rotation.x += reach ? 0.36 : -0.22;
     if (reach) J.torso.rotation.x += 0.45;
   }
-  if (hero && g?.lab) {
-    const brace = g.lab.embrace;
+  if (hero && (g?.lab || g?.grab)) {
+    const brace = g.grab ? g.foes[0] : g.lab.embrace;
     if (J.toolR) J.toolR.visible = !brace;
     if (brace) {
       J.torso.rotation.x = 0.46 + 0.08 * sin(t * 12);
@@ -682,10 +693,35 @@ function poseFigure(a, r, h) {
       ]) {
         J["arm" + side].rotation.x = -1.47;
         J["arm" + side].rotation.z = sign * 0.48;
-        J["elbow" + side].rotation.x = g.lab.grip ? -0.95 : -0.3;
+        J["elbow" + side].rotation.x = g.grab || g.lab.grip ? -0.95 : -0.3;
         J["elbow" + side].rotation.z = -sign * 0.55;
       }
     }
+  }
+  if (
+    hero &&
+    ["lion", "fast"].includes(role) &&
+    a.combo === 2 &&
+    spec.item !== "bow"
+  ) {
+    J.armR.rotation.x -= 0.93 * swing;
+    J.armR.rotation.z += 0.34 * sweep;
+    J.torso.rotation.y -= 0.78 * sweep;
+    J.torso.rotation.x += 0.45 * swing * q;
+    J.hip.position.y -= 0.13 * swing;
+  }
+  if (
+    !hero &&
+    g?.foes?.includes(a) &&
+    ["duel", "mares", "hippolyta"].includes(g.kind)
+  ) {
+    const tired = Math.min(1, (a.recover || 0) * 3 + (a.stun || 0) * 3);
+    const guard = (1 - tired) * (1 - swing);
+    J.armL.rotation.x -= 0.62 * guard;
+    J.armL.rotation.y += 0.27 * guard;
+    J.torso.rotation.x += 0.31 * tired;
+    J.armR.rotation.z += 0.66 * dip;
+    J.elbowR.rotation.x -= 0.59 * dip;
   }
   if (g?.kind === "bull" && hero && active()) {
     const hook = a.leftHook ? -1 : 1;

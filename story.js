@@ -1,5 +1,17 @@
 // Строки со знаком «=» перед именем содержат цитату в русском переводе.
+const stageNames = {
+  hippolyta: "Ипполита",
+  diomedesThrace: "Диомед, царь бистонов",
+  abderus: "Абдер",
+  amazon: "Амазонка",
+  amazonGuard: "Копейщица",
+  amazonBlade: "Мечница",
+  snowTusker: "Эриманфский вепрь",
+  whiteBull: "Критский бык",
+  wildMare: "Кобылица Диомеда",
+};
 const names = {
+  ...stageNames,
   hero: "Странник",
   ariadne: "Ариадна",
   bone: "Спарт",

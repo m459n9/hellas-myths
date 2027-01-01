@@ -85,7 +85,7 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
         let js = """
         (()=>{try{
           if (state!=="menu")return "loading";
-          if(!studio.roles.atlasTitan||Object.keys(riddles.catalog).length!==20||!album.count().endsWith("119"))return "missing album or challenges";
+          if(!studio.roles.atlasTitan||!studio.roles.hippolyta||journeys[10].length!==12||genealogy.count()!==200||Object.keys(riddles.catalog).length!==20||!album.count().endsWith("123"))return "missing album or challenges";
           if(!window.webkit.messageHandlers.saveEdition)return "missing export";
           localStorage.setItem("hellas-plates-1",JSON.stringify(["origins0"]));
           album.open();$("makeBook").click();

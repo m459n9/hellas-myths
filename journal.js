@@ -61,16 +61,19 @@ const journal = (() => {
       " · " +
       chapters[data.index].title +
       (s ? " · " + (s.step + 1) + "/" + journeys[data.index].length : "") +
-      (s?.vault
-        ? " · яблоки " + s.vault.fruit + "/3"
-        : s?.riddle
-          ? " · загадка"
-          : "")
+      (s?.milestone
+        ? " · " + s.milestone.label
+        : s?.vault
+          ? " · яблоки " + s.vault.fruit + "/3"
+          : s?.riddle
+            ? " · загадка"
+            : "")
     );
   }
   function read(n) {
     try {
       const d = JSON.parse(localStorage.getItem(key(n)));
+      if (d?.data?.stages) migrateLabours(d.data);
       return d?.data?.stages &&
         chapters[d.data.index] &&
         Array.isArray(d.data.done)
@@ -139,7 +142,7 @@ const journal = (() => {
             );
           })
           .join("") +
-        '<small>Кампания сохраняется с начала текущего эпизода. В загадках, Лабиринте и у Атланта есть промежуточные точки. Альбом остаётся общим.</small><div class="row"><button id="slotsBack" onclick="journal.back()">‹　Вернуться</button></div>',
+        '<small>Запись хранит последнюю контрольную точку. В долгих боях, загадках и Лабиринте есть промежуточные точки. Альбом общий.</small><div class="row"><button id="slotsBack" onclick="journal.back()">‹　Вернуться</button></div>',
     );
     document.querySelector(".panel").classList.add("journalPanel");
     $("saveNote").textContent =
@@ -184,6 +187,9 @@ const journal = (() => {
         "sound",
         "talk",
         "flat",
+        "fine",
+        "hard",
+        "easy",
         "musicLevel",
         "effects",
         "noTests",

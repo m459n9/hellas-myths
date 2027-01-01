@@ -2198,7 +2198,7 @@ summary,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 62px;
+  min-height: 47px;
   border-bottom: 1px solid #e0b17a45;
   font-size: 22px;
 }
@@ -2608,6 +2608,196 @@ summary,
   color: #ffe29a;
   font: 16px Text;
   text-align: center;
+}
+/* Interactive Genealogy Trees & Search */
+.kinSearchWrap {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 2px 0 8px;
+  background: #251b34;
+}
+#kinSearch {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #d9a76088;
+  background: #140f24;
+  color: #fff3d6;
+  font: 18px Text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#kinSearch::placeholder {
+  color: #d3bfa7;
+}
+#kinSearch:focus {
+  border-color: #ffe08a;
+  outline: 1px solid #ffe08a;
+}
+#kinCount {
+  display: block;
+  margin: 7px 0 0 6px;
+  text-align: left;
+  color: #e7c68c;
+  font: 16px Text;
+}
+.kinEmpty {
+  text-align: center;
+  padding: 120px 30px;
+}
+.kinEmpty button {
+  margin-top: 20px;
+}
+.kinTree {
+  text-align: center;
+}
+.kinTree small,
+.kinCard small {
+  color: #dbc099;
+  font: 16px/1.24 Text;
+}
+.kinTree h2 {
+  font: 36px Title;
+  margin: 5px 0;
+  color: var(--gold);
+}
+.kinLead {
+  font: 19px/1.3 Text;
+  color: #f3e4cb;
+  margin: 5px 0 12px;
+}
+.kinDiagram,
+.kinCard {
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid #d7a65c77;
+  background: radial-gradient(ellipse at 50% 0%, #37244a, #171127);
+}
+.kinTier + .kinTier {
+  margin-top: 12px;
+}
+.kinTierLabel {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  justify-content: center;
+  font: 15px Text;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #eac682;
+  margin-bottom: 6px;
+}
+.kinTierLabel::before,
+.kinTierLabel::after {
+  content: "";
+  height: 1px;
+  background: #845c48;
+  flex: 1;
+}
+.kinNodes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.kinNode {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px 4px 5px;
+  border-radius: 999px;
+  border: 1px solid #d5a25c88;
+  background: #261c39;
+  color: #fff3d8;
+  font: 17px Text;
+}
+.kinNode:hover,
+.kinNode:focus-visible {
+  transform: translateY(-1px);
+  border-color: #ffe08a;
+  background: #52355e;
+}
+.kinNode img,
+.kinNode i,
+.kinCardHead > img,
+.kinCardHead > i,
+.kinIndex [data-person] > i,
+.kinIndex [data-person] > img {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  font: 20px Title;
+  color: #f4d391;
+  background: linear-gradient(145deg, #664354, #261735);
+  border: 1px solid #e7b86aa6;
+  border-radius: 50%;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+.kinTrail {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.kinTrail button {
+  font: 17px Text;
+  padding: 6px 12px;
+}
+.kinTrail button:last-child {
+  margin-left: auto;
+}
+.kinCard {
+  padding: 16px 20px;
+  text-align: left;
+}
+.kinCardHead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.kinCardHead > img,
+.kinCardHead > i {
+  width: 92px;
+  height: 92px;
+  font-size: 58px;
+  border: 2px solid #e7b86a;
+}
+.kinCardHead h3 {
+  margin: 2px 0;
+  font: 34px/1.1 Title;
+  color: #ffe094;
+}
+.kinCardHead p {
+  margin: 0;
+  color: #f3d4af;
+  font: 18px Text;
+}
+.kinMeta {
+  font: 17px/1.25 Text;
+}
+.kinRelation {
+  display: grid;
+  grid-template-columns: 145px auto;
+  gap: 14px;
+  align-items: center;
+  padding: 7px 0;
+  border-top: 1px solid #dda47644;
+}
+.kinRelation .kinNodes {
+  justify-content: start;
+}
+.kinNote {
+  font: 20px/1.4 Text;
+  margin: 13px 0;
+}
+.kinCard .row {
+  margin: 12px 0 0;
+}
+.kinCard .row button {
+  font-size: 18px;
+  padding: 8px 14px;
 }
 .routeIntro button:disabled {
   opacity: 0.58;
@@ -3944,4 +4134,125 @@ summary,
   #leaf > * {
     animation: none;
   }
+}
+#wreath {
+  position: relative;
+  inset: auto;
+  height: auto;
+  width: 1260px;
+  color: #fff0d5;
+}
+#wreath header,
+#wreath footer {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+  justify-content: space-between;
+  height: 86px;
+}
+#wreath h2 {
+  font: 42px Title;
+  margin: 0;
+  color: #ffe0a7;
+}
+#wreath header small,
+#wreath .wWords small {
+  font: 20px Text;
+  color: #f6bf72;
+}
+#wreath footer span {
+  margin-right: auto;
+  font: 20px Text;
+}
+#wreath .wBody {
+  display: grid;
+  grid-template-columns: 428px 1fr;
+  gap: 34px;
+}
+#wList {
+  display: grid;
+  gap: 5px;
+}
+#wList button {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 59px auto 67px;
+  text-align: left;
+  line-height: 1;
+  padding: 0 14px;
+  font: 21px Text;
+  border-radius: 10px;
+  height: 44px;
+}
+#wList i {
+  font: 20px Title;
+  color: #dfa868;
+}
+#wList b {
+  text-align: right;
+  font: 16px Text;
+  color: #876751;
+}
+#wList .wRank1 {
+  color: #e29868;
+}
+#wList .wRank2 {
+  color: #bcd8e6;
+}
+#wList .wRank3 {
+  color: #ffcf55;
+}
+#wList .marked {
+  background: #692f34;
+  border-color: #ffdc90;
+  color: #ffebba;
+  box-shadow: inset 5px 0 #ffd582;
+}
+#wreath article {
+  border: 2px solid #c18f5e;
+  border-radius: 20px;
+  overflow: hidden;
+  background: linear-gradient(144deg, #321c2f, #19142a);
+}
+#wView {
+  height: 329px;
+  position: relative;
+  overflow: hidden;
+}
+#wView > .plateArt,
+#wView > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#wView > .preview {
+  filter: grayscale(1) sepia(0.92) brightness(0.63) contrast(1.27);
+  transform: scale(1.32);
+}
+#wView strong {
+  position: absolute;
+  bottom: 14px;
+  left: 20px;
+  background: #170f24e6;
+  border-radius: 12px;
+  padding: 10px 20px;
+  font: 19px Text;
+}
+#wreath .wWords {
+  padding: 20px 30px;
+}
+#wreath .wWords h2 {
+  margin: 5px 0 9px;
+  font-size: 36px;
+}
+#wreath .wWords p {
+  font: 22px/1.25 Text;
+  text-align: left;
+  margin: 0;
+  height: 87px;
+  max-width: 720px;
+}
+#wreath .wStats {
+  font: 19px Text;
+  color: #8edec8;
 }

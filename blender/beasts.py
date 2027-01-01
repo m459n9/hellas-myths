@@ -327,6 +327,7 @@ attach('head0','HindHead',(0,.84,.33),'neck0')
 attach('tail','HindTail',(0,.19,-.79),'body')
 for k in range(4):attach('leg'+str(k),'HindLeg',(.165*(-1 if k%2 else 1),-.195,.48 if k<2 else -.568),'body')
 
+exec(Path(__file__).with_name("livestock.py").read_text())
 # Serialize shared local meshes, then retain assembled hierarchies in the editable library.
 lib={}
 for label,src in objects.items():

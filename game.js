@@ -41,6 +41,7 @@ let save = {
     lore: [],
     stages: {},
     view: 1,
+    fine: (window.devicePixelRatio || 1) > 1,
     sound: true,
     easy: false,
     talk: false,
@@ -51,6 +52,18 @@ try {
 } catch {
   persistent = false;
 }
+// v3.8 had eight episodes. Translate once, also when reading a manual slot.
+function migrateLabours(data) {
+  if (data.laboursVersion === 12) return data;
+  const stage = data.stages?.[10];
+  if (stage && Number.isInteger(stage.step)) {
+    stage.step = [0, 1, 2, 4, 5, 9, 10, 11][stage.step] ?? stage.step;
+    if (stage.riddle?.where === "10:3") stage.riddle.where = "10:4";
+  }
+  data.laboursVersion = 12;
+  return data;
+}
+migrateLabours(save);
 // Reading and standalone scenes stay open. Campaign entry follows completed chapters.
 function availableChapter(i) {
   return (
@@ -162,9 +175,10 @@ function setState(s) {
   $("overlay").hidden = ["field", "trial", "film"].includes(s);
   $("film").hidden = s !== "film";
 }
+const maxHearts = () => (save.hard ? 3 : 5);
 function hpbar() {
   $("hearts").innerHTML = Array.from(
-    { length: 5 },
+    { length: maxHearts() },
     (_, i) =>
       '<img class="' +
       (p.hp <= i ? "empty" : "") +
@@ -237,9 +251,18 @@ function panel(title, tag, content, close = false) {
 function easy(toggle = true) {
   if (toggle) {
     save.easy = !save.easy;
+    if (save.easy) {
+      g.assisted = true;
+      save.hard = false;
+    }
+    hpbar();
     write();
   }
-  $("easy").textContent = save.easy ? "Без урона ✓" : "Обычный бой";
+  $("easy").textContent = save.easy
+    ? "Без урона ✓"
+    : save.hard
+      ? "Сложный бой"
+      : "Обычный бой";
 }
 function resume() {
   if (back === "menu") return titleScreen();
@@ -460,34 +483,8 @@ function library(tab = 0, sel = index, round = 0) {
     return;
   }
   if (tab === 1) {
-    list.innerHTML = kin
-      .map(
-        ([s], i) =>
-          '<button class="' +
-          (i === sel ? "active" : "") +
-          '" onclick="library(1,' +
-          i +
-          ')">' +
-          s +
-          "</button>",
-      )
-      .join("");
-    let [title, a, b, imgs, note] = kin[sel];
-    page.innerHTML =
-      '<div class="tree"><h2>' +
-      title +
-      '</h2><div class="branch">' +
-      imgs
-        .split(" ")
-        .map((id) => "<div>" + icon(id) + names[id] + "</div>")
-        .join("") +
-      "</div><h3>" +
-      a +
-      "</h3>◆<p>" +
-      b +
-      "</p><hr><p>" +
-      note +
-      "</p></div>";
+    genealogy.render(list, page, sel);
+    return;
   } else {
     let c = chapters[sel];
     list.innerHTML = chapters
@@ -602,7 +599,9 @@ function boot() {
   Promise.all(
     [
       ...new Set([
-        ...Object.keys(names).filter((s) => !["n", "h"].includes(s)),
+        ...Object.keys(names).filter(
+          (s) => !["n", "h"].includes(s) && !stageNames[s],
+        ),
         ...chapters.map((c) => c.bg),
         "labyrinth",
         "origin",

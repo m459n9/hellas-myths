@@ -106,7 +106,7 @@ const { chromium } = require("playwright"),
     await page.reload();
     await page.waitForFunction('state==="menu"');
     assert.equal(await page.evaluate(() => Object.keys(save.forks).length), 10);
-    assert.equal(await page.evaluate(() => album.count()), "10 из 119");
+    assert.equal(await page.evaluate(() => album.count()), "10 из 123");
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

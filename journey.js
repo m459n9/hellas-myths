@@ -59,6 +59,7 @@ const posSave = () => {
   if (standaloneScene) return;
   save.stages[index] = {
     step: beatNo,
+    milestone: g.milestone,
     vault: vault.snapshot(),
     hunt: g.hind
       ? {
@@ -89,20 +90,23 @@ function enter(i, restore = false, standalone = false) {
   holding = false;
   let prev = restore && save.stages[i];
   beatNo =
-    standalone === "hind"
-      ? 2
-      : standalone === "vault"
-        ? 6
-        : standalone === "knossos" || standalone === "labours"
-          ? 0
-          : standalone
-            ? journeys[i].length - 1
-            : prev?.step || 0;
+    standalone === "wreath"
+      ? kleos.selected
+      : standalone === "hind"
+        ? 2
+        : standalone === "vault"
+          ? journeys[10].findIndex((s) => s.kind === "vault")
+          : standalone === "knossos" || standalone === "labours"
+            ? 0
+            : standalone
+              ? journeys[i].length - 1
+              : prev?.step || 0;
   if (!journeys[i][beatNo]) beatNo = 0;
   let loc = prev ? [prev.x, prev.y] : journeys[i][beatNo].start;
   p = { x: loc[0], y: loc[1], hp: prev?.hp || 5 };
   g = {
     savedRiddle: prev?.riddle,
+    savedMilestone: prev?.milestone,
     savedVault: prev?.vault,
     savedHunt: prev?.hunt,
     thread: prev?.thread?.slice() || [],
@@ -121,7 +125,7 @@ function loadStage(restore = false, savedTurn = null) {
   let id = step.role;
   p = {
     ...pointAt(x, y, id, 2.5),
-    hp: Math.max(1, p.hp),
+    hp: clamp(p.hp, 1, maxHearts()),
     stride: 0,
     running: false,
     roll: 0,
@@ -143,6 +147,8 @@ function loadStage(restore = false, savedTurn = null) {
     friends: [],
     decor: [],
     shots: [],
+    callouts: [],
+    assisted: save.easy,
     particles: [],
     hazards: [],
     rings: [],
@@ -216,7 +222,10 @@ function loadStage(restore = false, savedTurn = null) {
   if (g.kind === "lots") lotsGoal();
   if (g.kind === "stones") g.lastDrop = pos(p.x + 3, p.y);
   if (g.kind === "chase") g.pursuer = pointAt(19, -10, "hero");
-  if (g.kind === "whirl") g.vortex = [pos(-7, 1), pos(6, -2)];
+  if (g.kind === "whirl") {
+    g.vortex = beatNo === 0 ? [] : [pos(0, 0)];
+    if (!beatNo) g.barrage = { delay: 0.35, side: 1, stones: [] };
+  }
   if (g.kind === "reefs") {
     g.vortex = [pos(-5, -6), pos(7, 5)];
     g.friends.push(pointAt(p.x + 1, p.y, "hunt", 1.5));
@@ -268,6 +277,15 @@ function loadStage(restore = false, savedTurn = null) {
           label: "Предание",
         };
   dressStage();
+  if (g.kind === "herd") geryon.prepare();
+  if (g.kind === "birds") {
+    g.clappers = {
+      ...pointAt(-6.25, 1.5, "clappers", 1.34),
+      label: "Трещотки Афины",
+    };
+    g.actors.push(g.clappers);
+    for (const a of g.foes) a.lift = -1.15;
+  }
   if (g.hind && old.savedHunt) {
     const { found, west } = old.savedHunt;
     if (found === 1 || found === 2) {
@@ -290,6 +308,8 @@ function loadStage(restore = false, savedTurn = null) {
   if (g.memory && !clearance(g.memory.x, g.memory.y)) g.memory = null;
   if (g.memory) g.decor.push(g.memory);
   addWitness();
+  if (restore && old.savedMilestone?.kind === g.kind && !standaloneScene)
+    labours.resumeMilestone(old.savedMilestone);
   g.entry = pos(p.x, p.y);
   $("number").textContent =
     "Акт " +
@@ -321,6 +341,10 @@ function loadStage(restore = false, savedTurn = null) {
     g.lock = true;
     return mythTurn(savedTurn);
   }
+  if (g.milestone) {
+    tip("Контрольная точка · " + g.milestone.label);
+    return ready();
+  }
   if (g.vault?.support || (g.hind && g.count > 0)) return ready();
   if (restore && g.kind === "maze" && g.knot.tied) return ready();
   let intro = opening();
@@ -336,6 +360,7 @@ function ready() {
 }
 function succeed(after = step.after) {
   if (g.lock || !active() || riddles.begin()) return;
+  kleos.award();
   g.lock = true;
   keys.clear();
   fx("win");
@@ -350,6 +375,7 @@ function succeed(after = step.after) {
   else proceed();
 }
 function advanceBeat() {
+  if (standaloneScene === "wreath") return kleos.open(beatNo, true);
   if (standaloneScene === "vault" || standaloneScene === "hind")
     return storySelection();
   if (standaloneScene === "labours" && g.kind === "hydra")
@@ -682,7 +708,7 @@ function pause() {
     ch.title,
     "<p>" +
       g.stageTitle +
-      '</p><p><kbd>WASD</kbd> ходьба　<kbd>E</kbd> действие　<kbd>J</kbd> удар<br><kbd>Пробел</kbd> рывок　<kbd>Tab</kbd> карта　<kbd>M</kbd> книга</p><small>Z и X поворачивают камеру, C возвращает исходный ракурс. Колесо меняет масштаб. Щелчок действует только вблизи. Прогресс сохраняется в начале эпизода.</small><div class="row"><button onclick="titleScreen()">Главное меню</button><button onclick="library()">Книга</button><button onclick="album.open()">Альбом</button><button onclick="restart()">Повторить эпизод</button><button onclick="easy()" id="easy"></button></div><div class="row"><button class="primary" onclick="resume()">Продолжить</button></div>',
+      '</p><p><kbd>WASD</kbd> ходьба　<kbd>E</kbd> действие　<kbd>J</kbd> удар<br><kbd>Пробел</kbd> рывок　<kbd>Tab</kbd> карта　<kbd>M</kbd> книга</p><small>Z и X поворачивают камеру, C возвращает исходный ракурс. Колесо меняет масштаб. Щелчок действует только вблизи. Игра сохраняется в начале эпизода и на контрольных точках.</small><div class="row"><button onclick="titleScreen()">Главное меню</button><button onclick="library()">Книга</button><button onclick="album.open()">Альбом</button><button onclick="restart()">Повторить эпизод</button><button onclick="easy()" id="easy"></button></div><div class="row"><button class="primary" onclick="resume()">Продолжить</button></div>',
     true,
   );
   if (g.kind === "flight")
@@ -698,6 +724,21 @@ function pause() {
     document.querySelector('[onclick="restart()"]').textContent =
       "К последней точке";
   }
+  if (g.milestone) {
+    document.querySelector(".panel small").textContent =
+      "Контрольная точка · " +
+      g.milestone.label +
+      ". После поражения сердца восстановятся.";
+    document.querySelector('[onclick="restart()"]').textContent =
+      "К последней точке";
+  }
+  if (standaloneScene === "wreath") {
+    const leave = document.querySelector(
+      ".panel button[onclick='titleScreen()']",
+    );
+    leave.textContent = "К подвигам";
+    leave.onclick = () => kleos.open();
+  }
   if (!standaloneScene) {
     const saveButton = document.createElement("button");
     saveButton.textContent = "Сохранения";
@@ -707,7 +748,17 @@ function pause() {
   }
   easy(false);
 }
+function milestone(label, details = {}) {
+  if (standaloneScene || !active() || g.lock || p.hp <= 0) return;
+  g.milestone = { kind: g.kind, label, ...details };
+  checkpoint();
+  tip("Контрольная точка · " + label);
+}
 function restart() {
+  if (g.milestone && !standaloneScene) {
+    save.stages[index].hp = maxHearts();
+    return enter(index, true);
+  }
   if (g.hind) {
     p.hp = 5;
     return loadStage(false);
@@ -1115,6 +1166,21 @@ function signs() {
 
 function action(a = closest()) {
   if (!active() || g.lock) return;
+  if (g.kind === "birds" && !g.scared) {
+    if (dist(p, g.clappers) > 2.8) return tip("К трещоткам на пригорке · E");
+    g.scared = true;
+    g.actors = [];
+    g.decor.push(g.clappers);
+    for (const bird of g.foes) {
+      bird.cool = 1.7;
+      explode(bird, "#ffc86c", 12);
+    }
+    castGesture(p, g.clappers);
+    fx("bell");
+    goal("Стая поднялась. Стреляйте из лука · J");
+    return;
+  }
+  if (g.geryon) return tip("Дождитесь просвета между щитами · J");
   if (g.vault) return vault.use();
   if (g.lab) return labours.use();
   if (g.biome === "maze" && g.kind !== "bull") return knossos.use();
@@ -1315,9 +1381,13 @@ function action(a = closest()) {
 }
 function hurt() {
   if (!active() || p.guard || save.easy || g.lock) return;
+  g.wounds = (g.wounds || 0) + 1;
   p.hp--;
-  p.guard = 1.25;
+  p.guard = save.hard ? 0.84 : 1.25;
   p.hit = 0.17;
+  shake = Math.max(shake, 0.24);
+  if (g.callouts)
+    g.callouts.push({ x: p.x, y: p.y, text: "−1", color: "#ff7272", age: 0 });
   explode(p, "#ff6747");
   hpbar();
   fx("hit");
@@ -1326,20 +1396,57 @@ function hurt() {
     panel(
       "Попробуйте снова",
       ch.title,
-      '<p>Красная область предупреждает об ударе. Рывок даёт короткую защиту.</p><div class="row"><button onclick="save.easy=true;write();restart()">Без урона</button><button class="primary" onclick="restart()">К последней точке</button></div>',
+      '<p>Красная область предупреждает об ударе. Рывок даёт короткую защиту.</p><div class="row"><button id="retryPeace">Без урона</button><button class="primary" onclick="restart()">К последней точке</button></div>',
     );
+    const message = document.querySelector("#overlay .panel p");
+    const advice = combat.retryTip();
+    if (message)
+      message.textContent =
+        (g.milestone ? "Контрольная точка · " + g.milestone.label + ". " : "") +
+        advice;
+    $("retryPeace").onclick = () => {
+      save.easy = true;
+      save.hard = false;
+      write();
+      restart();
+    };
   }
 }
 function strike(a, n = 1) {
   if (!g.foes.includes(a) || !active()) return;
   if (g.kind === "bull" && !a.stun) return;
-  if (g.kind === "duel" && !a.stun && a.wind <= 0) {
+  if (g.kind === "duel" && !a.stun) {
     tip("Дождитесь выпада. Ударьте сбоку, когда противник остановится.");
     return;
   }
+  if (["lightning", "typhon"].includes(g.kind) && a.wind > 0) {
+    explode(a, "#c3eaff", 5);
+    return;
+  }
   a.hp -= n;
+  if (
+    ["typhon", "lightning"].includes(g.kind) &&
+    a.hp > 0 &&
+    a.hp <= a.max / 2 &&
+    !g.milestone
+  )
+    milestone(
+      g.kind === "typhon"
+        ? "Вторая фаза боя с Тифоном"
+        : "Вторая фаза боя с Кроном",
+      { hp: a.hp },
+    );
   a.hit = 0.18;
-  explode(a, "#ffcd88", 7);
+  shake = Math.max(shake, n > 1 ? 0.18 : 0.09);
+  if (g.callouts)
+    g.callouts.push({
+      x: a.x,
+      y: a.y,
+      text: n > 1 ? "Сильный удар!" : "Удар!",
+      color: n > 1 ? "#ffe078" : "#fff4d2",
+      age: 0,
+    });
+  explode(a, "#ffcd88", n > 1 ? 12 : 7);
   fx("hit");
   if (a.hp > 0) return;
   if (g.kind === "bull") g.knot.body = pos(a.x, a.y);
@@ -1355,16 +1462,32 @@ function strike(a, n = 1) {
     } else succeed();
   }
 }
-function attack() {
+function attack(pressed = false) {
   if (g.vault) return;
+  if (g.kind === "dog") {
+    if (pressed) tip("Аид запретил оружие. Уклонитесь и удерживайте E.");
+    return;
+  }
   if (insertScenes[g.kind]) return;
   if (!active() || p.cool > 0 || g.lock) return;
+  if (g.kind === "birds" && !g.scared) {
+    if (dist(p, g.clappers) > 2.8)
+      return tip("Сначала возьмите трещотки Афины на пригорке · E");
+    return action();
+  }
   if (g.kind === "rhythm") return action(null);
   p.cool = 0.32;
   p.swing = 0.24;
+  p.combo = t - (p.lastStrike ?? -2) < 0.84 ? (p.combo + 1) % 3 : 0;
+  p.lastStrike = t;
+  p.strikeAt = g.foes.reduce(
+    (best, a) => (!a.cut && (!best || dist(p, a) < dist(p, best)) ? a : best),
+    null,
+  );
   if (g.kind === "bull") p.leftHook = !p.leftHook;
   fx("swipe");
-  if (g.lab) return labours.hit();
+  if (g.geryon) return geryon.hit();
+  if (g.lab) return labours.hit(pressed);
   let closestFoe = [...g.foes].sort((a, b) => dist(p, a) - dist(p, b))[0];
   switch (g.kind) {
     case "break":
@@ -1417,7 +1540,8 @@ function attack() {
   }
   if (closestFoe) p.face = closestFoe.x > p.x ? 1 : -1;
   for (let a of [...g.foes])
-    if (dist(a, p) < (g.kind === "bull" ? 2.92 : 3.58)) strike(a);
+    if (dist(a, p) < (g.kind === "bull" ? 2.92 : 3.58))
+      strike(a, p.combo === 2 ? 2 : 1);
 }
 function fight(dt) {
   if (g.kind === "bull") return knossos.fight(g.foes[0]);
@@ -1426,6 +1550,7 @@ function fight(dt) {
     a.hit = Math.max(0, (a.hit || 0) - dt);
     let boss = ["duel", "beast", "dog"].includes(g.kind);
     if (a.stun > 0) {
+      if (g.kind === "dog" && combat.catchDog(a)) continue;
       a.stun = Math.max(0, a.stun - dt);
       continue;
     }
@@ -1434,32 +1559,25 @@ function fight(dt) {
       a.x = clamp(a.x + a.run.x * dt, -18.5, 19);
       a.y = clamp(a.y + a.run.y * dt, -11, 11);
       if (dist(a, p) < 1.9) hurt();
-      if (a.charge <= 0) a.stun = 1.58;
+      if (a.charge <= 0)
+        a.stun =
+          g.kind === "dog"
+            ? save.hard
+              ? 1.85
+              : 2.35
+            : save.hard
+              ? 1.25
+              : 1.58;
       continue;
     }
     if (a.wind > 0) {
       a.wind -= dt;
       if (a.wind <= 0) {
         if (boss) {
-          a.run = dir(a, a.aim, 19);
+          a.run = dir(a, a.aim, save.hard ? 22 : 19);
           a.charge = 0.44;
-        } else if (g.kind === "lightning") {
-          if (dist(p, a.aim) < 2.9) hurt();
-          explode(a.aim);
-        } else {
-          let v = dir(a, a.aim, 7.8);
-          for (let j of g.kind === "typhon"
-            ? [-0.53, -0.26, 0, 0.26, 0.53]
-            : [0]) {
-            g.shots.push({
-              ...pos(a.x, a.y),
-              vx: v.x * Math.cos(j) - v.y * Math.sin(j),
-              vy: v.y * Math.cos(j) + v.x * Math.sin(j),
-              life: 4,
-            });
-          }
-        }
-        a.cool = g.kind === "typhon" ? 0.37 : 1.22;
+        } else combat.fire(a);
+        a.cool = (g.kind === "typhon" ? 1.02 : 1.35) * (save.hard ? 0.79 : 1);
       }
       continue;
     }
@@ -1467,7 +1585,8 @@ function fight(dt) {
     a.face = p.x > a.x ? 1 : -1;
     if (a.cool <= 0 && (d < 10 || !boss)) {
       a.aim = pos(p.x, p.y);
-      a.wind = 0.82;
+      a.wind = save.hard ? 0.64 : 0.82;
+      combat.warn(a);
     } else if (!["hydra", "typhon", "monster"].includes(g.kind) && d > 2.1) {
       let v = dir(a, p, dt * 3.3);
       if (clearance(a.x + v.x, a.y + v.y)) {
@@ -1511,14 +1630,14 @@ function navigate() {
 }
 function dash() {
   if (g.vault?.support) return;
-  if (g.kind === "flight" || g.lab?.grip || g.lab?.pushing) return;
+  if (g.kind === "flight" || g.grab || g.lab?.grip || g.lab?.pushing) return;
   if (p.cd > 0 || !active() || g.lock) return;
   let v = navigate();
   if (!active()) return;
   p.boost = v.x || v.y ? v : p.heading;
   p.roll = 0.19;
   p.cd = 1.1;
-  p.guard = Math.max(0.42, p.guard);
+  p.guard = Math.max(save.hard ? 0.34 : 0.42, p.guard);
   fx("dash");
 }
 function updateGame() {
@@ -1537,7 +1656,7 @@ function updateGame() {
     return;
   }
   let v =
-    g.vault?.support || g.lab?.grip || g.lab?.pushing
+    g.vault?.support || g.grab || g.lab?.grip || g.lab?.pushing
       ? pos(0, 0)
       : p.roll
         ? p.boost
@@ -1571,9 +1690,14 @@ function updateGame() {
   if (p.roll) explode(p, "#9cffff", 1);
   if (held || keys.has("KeyJ") || keys.has("KeyF")) attack();
   if (before !== g || !active()) return;
+  if (g.geryon) return geryon.tick();
   if (g.hind) return stalk();
   if (g.vault) return vault.tick();
   if (g.lab) return labours.tick();
+  if (g.kind === "birds") {
+    if (!g.scared) return;
+    for (const f of g.foes) f.lift = Math.min(0, (f.lift || 0) + dt * 2.32);
+  }
   if (g.foes.length || g.shots.length) fight(dt);
   if (before !== g || !active()) return;
   if (g.biome === "maze") return knossos.walk();
@@ -1724,6 +1848,10 @@ function updateGame() {
     }
     case "whirl":
     case "reefs":
+      if (g.barrage) {
+        combat.harbor();
+        break;
+      }
       for (let [i, z] of g.vortex.entries()) {
         if (g.kind === "reefs")
           z.y = Math.sign(i - 0.5) * (4.9 + Math.sin(g.age * 1.73) * 3.9);
@@ -1769,6 +1897,7 @@ function indicator(a, focus) {
     y = clamp(v.y, 175, 622);
   // Keep badges strictly clear of the top-left portrait/hearts and top-right HUD buttons.
   if (x < 355 && y < 225) y = 225;
+  if (standaloneScene === "wreath" && x < 485) y = Math.max(y, 242);
   if (x > 1065 && y < 175) y = 175;
   if (!inside) {
     const at = screen(p.x, p.y, 1),
@@ -1825,6 +1954,16 @@ function trace(points, color, w) {
 }
 function drawUI() {
   c.clearRect(0, 0, W, H);
+  const didShake = shake > 0;
+  if (didShake) {
+    shake = Math.max(0, shake - dt);
+    const amp = shake * 22;
+    c.save();
+    c.translate(Math.sin(t * 73) * amp, Math.cos(t * 61) * amp * 0.7);
+  }
+  const _unshake = () => {
+    if (didShake) c.restore();
+  };
   let hero = screen(p.x, p.y),
     h = screen(p.x, p.y, 1.1);
   if (g.biome === "void") {
@@ -1856,7 +1995,7 @@ function drawUI() {
   }
   if (g.kind === "river")
     for (let a of g.rings) trace([a, pos(3, 6), pos(13, 11)], "#50ceefa8", 34);
-  if (g.kind === "herd") {
+  if (g.kind === "herd" && !g.geryon) {
     trace([pos(13, -11), pos(13, 11)], gold, 6);
     indicator({ ...pos(16, 0), h: 2, label: "Загон" });
   }
@@ -1904,6 +2043,7 @@ function drawUI() {
     let v = screen(o.x, o.y, 0.42);
     glint(v.x, v.y, 22, "#ffba6a");
   }
+  if (g.barrage) combat.warnStones();
   for (let a of g.vortex || []) {
     if (g.kind === "reefs") {
       let v = screen(a.x, a.y);
@@ -1921,16 +2061,32 @@ function drawUI() {
 
   if (g.biome === "maze") knossos.draw();
   for (let a of g.foes) {
-    if (!g.lab && g.kind !== "bull" && a.wind > 0) {
+    if (
+      !g.lab &&
+      !g.geryon &&
+      g.kind !== "bull" &&
+      a.wind > 0 &&
+      !combat.telegraph(a)
+    ) {
       let u = screen(a.x, a.y, 0.3),
         v = screen(a.aim.x, a.aim.y, 0.2);
       path([u, v], "#dc193979", 36);
       circleAt(a.aim, 2.6, "#ff002c55");
       circleAt(a.aim, 2.6 * (1 - a.wind), "#ff627d88");
     }
-    if (!g.lab && a.stun > 0) {
+    if (!g.lab && !g.geryon && a.stun > 0) {
       let v = screen(a.x, a.y, a.h + 0.97);
-      text("✦ ✦ ✦", v.x, v.y - 32, 28, gold);
+      text("✦ ✦ ✦", v.x, v.y - 36, 26, gold);
+      badge(
+        g.kind === "dog"
+          ? g.grab
+            ? "Держите!"
+            : "Удерживайте E"
+          : "ОГЛУШЁН · J",
+        v.x,
+        v.y - 68,
+        true,
+      );
     }
   }
   for (let a of g.shots) {
@@ -1939,20 +2095,36 @@ function drawUI() {
     glint(v.x, v.y, 21, white);
   }
   if (p.swing > 0 && g.kind !== "bow" && g.kind !== "bull") {
+    const heavy = p.combo === 2;
     c.save();
     c.translate(h.x, h.y);
-    c.scale(p.face, 0.71);
-    c.rotate(0.87 - p.swing * 7);
+    c.scale(p.face * (heavy ? 1.24 : 1), 0.71 * (heavy ? 1.15 : 1));
+    c.rotate((heavy ? 1.15 : 0.87) - p.swing * (heavy ? 8.2 : 7));
     c.globalAlpha = Math.min(1, p.swing * 11);
     c.beginPath();
     c.arc(0, 0, 152, -1.25, 1.4);
     c.quadraticCurveTo(181, 12, 43, -146);
-    c.fillStyle = "#fffedd";
-    c.strokeStyle = "#ffc442";
-    c.lineWidth = 6;
+    c.fillStyle = heavy ? "#ffe68a" : "#fffedd";
+    c.strokeStyle = heavy ? "#ff9f2e" : "#ffc442";
+    c.lineWidth = heavy ? 8 : 6;
     c.fill();
     c.stroke();
     c.restore();
+  }
+  if (g.callouts?.length) {
+    for (let i = g.callouts.length - 1; i >= 0; i--) {
+      const o = g.callouts[i];
+      o.age += dt;
+      if (o.age > 0.75) {
+        g.callouts.splice(i, 1);
+        continue;
+      }
+      const sv = screen(o.x, o.y, 2.5 + o.age * 1.9);
+      c.save();
+      c.globalAlpha = 1 - o.age / 0.75;
+      text(o.text, sv.x, sv.y, 22, o.color, "Title");
+      c.restore();
+    }
   }
   for (let a of g.particles) {
     a.life -= dt;
@@ -1978,10 +2150,45 @@ function drawUI() {
       badge("✓ " + a.response.note, v.x, v.y - Math.min(23, q * 26), true);
       c.restore();
     }
-  if (g.vault) return vault.draw();
-  if (!active()) return;
-  if (g.hind) return signs();
-  if (g.lab) return labours.draw();
+  if (g.vault) {
+    vault.draw();
+    _unshake();
+    compass.draw();
+    return;
+  }
+  if (!active()) {
+    _unshake();
+    return;
+  }
+  if (g.hind) {
+    signs();
+    _unshake();
+    compass.draw();
+    return;
+  }
+  if (g.lab) {
+    labours.draw();
+    _unshake();
+    compass.draw();
+    return;
+  }
+  if (g.geryon) {
+    geryon.draw();
+    _unshake();
+    compass.draw();
+    return;
+  }
+  if (g.kind === "dog" && g.foes.length) {
+    const f = g.foes[0];
+    indicator(f, false);
+    if (g.grab) {
+      box(575, 552, 290, 14, 6, dark, gold);
+      box(578, 555, (284 * g.grab) / (save.hard ? 0.9 : 0.68), 8, 4, gold);
+    }
+    _unshake();
+    compass.draw();
+    return;
+  }
   // Diegetic ground rings, compass chevron and guiding dashes toward the active target
   const primary =
     (g.kind === "lots"
@@ -2079,6 +2286,8 @@ function drawUI() {
         badge("Щиты куретов · " + g.count + " / 4", 720, 532);
     }
   }
+  _unshake();
+  compass.draw();
 }
 function startAnimationLoop() {
   // Keep only one animation request alive when WebKit restores a hidden window.
@@ -2130,6 +2339,7 @@ function frame(now) {
       worldLife();
       renderWorld();
       drawUI();
+      kleos.clock();
     }
     if (
       scene &&
@@ -2150,9 +2360,17 @@ function keyAdvance() {
 }
 addEventListener("pointerdown", unlock, { capture: true });
 addEventListener("keydown", (e) => {
-  if (e.metaKey || e.altKey || e.ctrlKey || state === "load") return;
+  if (
+    e.metaKey ||
+    e.altKey ||
+    e.ctrlKey ||
+    state === "load" ||
+    e.target?.id === "kinSearch"
+  )
+    return;
   unlock();
   if (
+    kleos.keyboard(e) ||
     folio.key(e) ||
     itinerary.key(e) ||
     journal.keyDown(e) ||
@@ -2239,6 +2457,7 @@ addEventListener("keydown", (e) => {
     $("sound").click();
     return;
   }
+  if (compass.key(e)) return;
   if (state === "film") {
     // A dodge or rapid E press at the moment of success must not dismiss the reply.
     if (
@@ -2272,7 +2491,7 @@ addEventListener("keydown", (e) => {
   }
   if (e.code === "Enter" || e.code === "KeyE") action();
   if (e.code === "Space" || e.code === "ShiftLeft") dash();
-  if (e.code === "KeyJ" || e.code === "KeyF") attack();
+  if (e.code === "KeyJ" || e.code === "KeyF") attack(true);
 });
 addEventListener("keyup", (e) => {
   keys.delete(e.code);
@@ -2294,9 +2513,14 @@ canvas.onpointerdown = (e) => {
     a = f ? null : item;
   if (g.kind === "bow" && dist(p, g.actors[0]) < 1.65) return attack();
   if (f || (a && ["break", "shield"].includes(g.kind))) {
-    if (dist(p, item) > 3.25) return tip("Подойдите ближе · WASD или стрелки");
+    if (
+      !g.geryon &&
+      !["lightning", "typhon", "birds"].includes(g.kind) &&
+      dist(p, item) > 3.25
+    )
+      return tip("Подойдите ближе · WASD или стрелки");
     held = true;
-    return attack();
+    return attack(true);
   }
   if (a) return action(a);
   tip("Движение · WASD или стрелки　　Действие · E");
@@ -2335,7 +2559,7 @@ addEventListener("blur", () => {
 });
 $("hit").onpointerdown = () => {
   held = true;
-  attack();
+  attack(true);
 };
 $("use").onclick = () => action();
 $("roll").onclick = dash;

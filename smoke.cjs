@@ -56,6 +56,7 @@ const { chromium } = require("playwright"),
         return;
       }
       if (state !== "field") throw Error("State " + state);
+      if (kind === "birds") interact(g.clappers);
       switch (kind) {
         case "beast": {
           const l = g.lab;
@@ -156,6 +157,64 @@ const { chromium } = require("playwright"),
           p.y = 0;
           run();
           break;
+        case "boar": {
+          const l = g.lab;
+          p.x = l.drift.x;
+          p.y = l.drift.y;
+          l.boar.x = l.drift.x;
+          l.boar.y = l.drift.y;
+          l.phase = "bind";
+          keys.add("KeyE");
+          run(34);
+          keys.clear();
+          break;
+        }
+        case "cretanBull": {
+          const l = g.lab;
+          for (let r = 0; r < 2 && active() && stage === g; r++) {
+            l.bull.stun = 3;
+            p.x = l.bull.x;
+            p.y = l.bull.y;
+            keys.add("KeyE");
+            run(30);
+            keys.clear();
+          }
+          break;
+        }
+        case "mares": {
+          const l = g.lab;
+          interact(l.dike);
+          for (const m of l.mares) interact(m);
+          run(155);
+          interact(l.ship);
+          nextLine(true);
+          p.x = l.king.x;
+          p.y = l.king.y;
+          for (let j = 0; j < 220 && active(); j++) {
+            if ((l.king.wind > 0 && l.king.wind < 0.25) || l.king.recover)
+              attack(true);
+            run();
+          }
+          break;
+        }
+        case "hippolyta": {
+          const l = g.lab;
+          interact(l.queen);
+          nextLine(true);
+          for (const f of [...g.foes]) {
+            p.x = f.x;
+            p.y = f.y;
+            for (let j = 0; j < 280 && g.foes.includes(f); j++) {
+              p.x = f.x;
+              p.y = f.y;
+              if ((f.wind > 0 && f.wind < 0.23) || f.recover) attack(true);
+              run();
+            }
+          }
+          interact(l.belt);
+          interact(l.ship);
+          break;
+        }
         case "return":
           walk(a);
           run(81);
@@ -227,6 +286,12 @@ const { chromium } = require("playwright"),
           interact(b);
           break;
         case "herd":
+          for (let n = 0; n < 1200 && g.geryon; n++) {
+            let r = g.geryon;
+            if (r.phase === "warn" && r.left < 0.16 && !p.cd) dash();
+            if (r.phase === "open" && !p.cool) attack();
+            run();
+          }
           for (let x of [a, b]) {
             p.x = x.x - 1;
             p.y = x.y;
@@ -274,6 +339,7 @@ const { chromium } = require("playwright"),
               break;
             }
             if (!a) break;
+            if (kind === "dog") keys.add("KeyE");
             p.x = kind === "bull" ? clamp(a.x - 1.2, 9, 19) : a.x - 1.2;
             p.y = a.y;
             attack();
@@ -338,7 +404,7 @@ const { chromium } = require("playwright"),
   });
   console.log(r, e.slice(0, 8));
   await b.close();
-  assert.equal(r.routes, 85);
+  assert.equal(r.routes, 89);
   assert.equal(r.done.length, 20);
   assert.deepEqual(r.errors, []);
   assert.deepEqual(e, []);

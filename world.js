@@ -77,8 +77,12 @@ function placeTitle() {
       "Немея",
       "Лернейская топь",
       "Погоня за ланью",
+      "Гора Эриманф",
       "Элида",
       "Озеро Стимфал",
+      "Критский двор",
+      "Берег Фракии",
+      "Гавань Фемискиры",
       "Стада Гериона",
       "Сад Гесперид",
       "Врата Аида",
@@ -607,10 +611,14 @@ function greekMeshShader(withWind) {
 }
 const windShader = greekMeshShader(true);
 
+const keel = { value: new Float32Array(4) },
+  seaMotion = { value: new T.Vector2() };
 function waveShader(shader) {
+  shader.uniforms.keel = keel;
+  shader.uniforms.seaMotion = seaMotion;
   shader.uniforms.seaTime = stageClock;
   shader.fragmentShader =
-    "uniform float seaTime;\n" +
+    "uniform float seaTime; uniform vec4 keel; uniform vec2 seaMotion;\n" +
     shader.fragmentShader.replace(
       "#include <map_fragment>",
       `
@@ -623,6 +631,25 @@ function waveShader(shader) {
      float shine = sin(8.7*seaPt.y + 1.8*ripple+phase) * sin(.88*seaPt.x+phase);
      float foam = smoothstep(.868,.995,shine) * smoothstep(.25,1.,ripple);
      water.rgb += vec3(.23,.49,.52) * foam;
+     // Thin breaking wave crests, two arms of the ship wake and the whirlpool.
+     vec2 ocean = vec2(seaPt.x,-seaPt.y);
+     vec2 deltaHull = ocean-keel.xy;
+     float aft = -dot(deltaHull,keel.zw);
+     float beam = abs(dot(deltaHull,vec2(-keel.w,keel.z)));
+     float strip = abs(beam-.63-.35*aft+.11*ripple);
+     float froth = (1.-smoothstep(.02,.48,strip))*smoothstep(-1.2,.1,aft)*(1.-smoothstep(1.6,6.2,aft));
+     froth += .46*(1.-smoothstep(.1,.88,beam))*smoothstep(.45,1.8,aft)*(1.-smoothstep(2.,5.,aft));
+     float tiny = sin(32.*seaPt.y + 2.*phase + ripple*6.)*cos(8.*seaPt.x-2.*phase);
+     float swell = sin(3.6*seaPt.y-phase*1.56+ripple*1.6+.41*sin(seaPt.x+phase));
+     water.rgb+=vec3(.024,.082,.111)*smoothstep(.38,1.,swell);
+     water.rgb+=vec3(.65,.89,.94)*froth*seaMotion.x*(.63+.33*tiny);
+     if(seaMotion.y>.5){
+       float radius=length(ocean);
+       float twist=sin(radius*6.+atan(ocean.y,ocean.x+.0001)*5.+phase*3.+.56*ripple);
+       float curl=smoothstep(.12,.95,twist)*(1.-smoothstep(2.4,5.5,radius));
+       water.rgb*=.27+.73*smoothstep(0.,3.,radius);
+       water.rgb+=vec3(.33,.72,.9)*curl*(.63+.31*tiny)*smoothstep(.38,2.8,radius);
+     }
      diffuseColor *= water;
   `,
     );
@@ -634,6 +661,7 @@ function initWorld() {
     alpha: false,
     powerPreference: "high-performance",
   });
+  renderer.setPixelRatio(save.fine ? 1.5 : 1);
   renderer.setSize(1440, 810, false);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -703,6 +731,94 @@ function initWorld() {
   geo.slab = new T.BoxGeometry(1, 1, 1);
   geo.disc = new T.CircleGeometry(1, 32);
   geo.plane = new T.PlaneGeometry(1, 1);
+  // Helper to merge simple transformed low-poly parts with vertex colors & surf attribute
+  const buildPropGeo = (parts) => {
+    const pos = [],
+      col = [],
+      surf = [];
+    const tmpO = new T.Object3D(),
+      v = new T.Vector3();
+    for (const [
+      g0,
+      tx,
+      ty,
+      tz,
+      sx,
+      sy,
+      sz,
+      rx,
+      ry,
+      rz,
+      hex,
+      sf = [0, 0.14, 0],
+    ] of parts) {
+      const gg = g0.index ? g0.toNonIndexed() : g0;
+      const pa = gg.attributes.position;
+      const c0 = new T.Color(hex);
+      tmpO.position.set(tx, ty, tz);
+      tmpO.rotation.set(rx, ry, rz);
+      tmpO.scale.set(sx, sy, sz);
+      tmpO.updateMatrix();
+      for (let i = 0; i < pa.count; i++) {
+        v.fromBufferAttribute(pa, i).applyMatrix4(tmpO.matrix);
+        pos.push(v.x, v.y, v.z);
+        col.push(c0.r, c0.g, c0.b);
+        surf.push(sf[0], sf[1], sf[2]);
+      }
+      if (g0.index) gg.dispose();
+    }
+    const out = new T.BufferGeometry();
+    out.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+    out.setAttribute("color", new T.Float32BufferAttribute(col, 3));
+    out.setAttribute("surf", new T.Float32BufferAttribute(surf, 3));
+    out.computeVertexNormals();
+    return out;
+  };
+  // Soft rounded alpine snowbank for the Erymanthian boar trap
+  geo.snowBank = buildPropGeo([
+    [
+      new T.SphereGeometry(1, 12, 8),
+      0,
+      -0.12,
+      0,
+      1.65,
+      0.52,
+      1.35,
+      0,
+      0,
+      0,
+      0xe8f4ff,
+      [0, 0.36, 0.08],
+    ],
+    [
+      new T.SphereGeometry(1, 10, 7),
+      -0.9,
+      -0.16,
+      0.35,
+      1.05,
+      0.42,
+      0.95,
+      0,
+      0,
+      0,
+      0xd7ebfc,
+      [0, 0.34, 0.06],
+    ],
+    [
+      new T.SphereGeometry(1, 10, 7),
+      0.85,
+      -0.14,
+      -0.25,
+      1.15,
+      0.44,
+      0.92,
+      0,
+      0,
+      0,
+      0xf2f9ff,
+      [0, 0.38, 0.08],
+    ],
+  ]);
   materials.mesh = new T.MeshLambertMaterial({
     vertexColors: true,
     side: T.DoubleSide,
@@ -1300,6 +1416,15 @@ function renderWorld() {
   sun.target.position.set(x, 0, y);
   for (let a of list) display(a);
   stageClock.value = t;
+  if (g.sea) {
+    keel.value.set([p.x, p.y, p.heading?.x ?? 1, p.heading?.y ?? 0]);
+    seaMotion.value.set(
+      p.id === "ship" ? (p.running ? 1 : 0.18) : 0,
+      g.kind === "whirl" && !g.barrage ? 1 : 0,
+    );
+  }
   animateLandscape();
+  scenery.draw();
+  geryon.pose();
   renderer.render(world, view);
 }

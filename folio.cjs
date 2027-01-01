@@ -31,7 +31,7 @@ const { chromium } = require("playwright"),
         click("leafSave"),
       ]);
       const path =
-        count === 119 && process.env.EDITION
+        count === 123 && process.env.EDITION
           ? "Эллада — книга событий.html"
           : (await d.path()) + ".html";
       await d.saveAs(path);
@@ -52,7 +52,7 @@ const { chromium } = require("playwright"),
       assert.deepEqual(stat, [count, 0, 0, count]);
       if (count === 1)
         assert.ok(!fs.readFileSync(path, "utf8").includes("Звёздный свод"));
-      if (count === 119) {
+      if (count === 123) {
         await file.emulateMedia({ media: "print" });
         const spill = await file.evaluate(() =>
           [...document.querySelectorAll("article")]
@@ -96,10 +96,14 @@ const { chromium } = require("playwright"),
     await page.keyboard.press("Escape");
     assert.ok(
       await page.evaluate(
-        () => state === "album" && album.count() === "1 из 119",
+        () => state === "album" && album.count() === "1 из 123",
       ),
     );
     await page.evaluate(() => {
+      localStorage.setItem(
+        "hellas-plates-1",
+        JSON.stringify(["boar", "cretanbull", "mares", "hippolyta", "vault"]),
+      );
       save.done = chapters.map((_, i) => i);
       save.index = 19;
       save.trails = paths.map(() => ({ passed: [0, 1, 2] }));
@@ -115,7 +119,7 @@ const { chromium } = require("playwright"),
     const spill = await page.evaluate(() => {
       const out = [];
       const items = album.collected();
-      if (items.length !== 119) throw Error("count");
+      if (items.length !== 123) throw Error("count");
       for (const a of items) {
         if (!echoes[a.id]?.reason || !echoes[a.id].speech || !echoes[a.id].name)
           throw Error("missing " + a.id);
@@ -132,7 +136,7 @@ const { chromium } = require("playwright"),
     });
     console.log("Book overflow", spill);
     await page.selectOption("#leafIndex", "35");
-    for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
+    for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowRight");
     await page.waitForTimeout(350);
     await shot("folio");
     assert.ok(
@@ -147,11 +151,11 @@ const { chromium } = require("playwright"),
         $("leaf").innerText.includes("На плечах Геракла"),
       ),
     );
-    await saveFile(119);
+    await saveFile(123);
     assert.deepEqual(errors, []);
     assert.deepEqual(spill, []);
     console.log(
-      "Illustrated book · 1 and 119 events, bookmark, chapter index, ending, export OK",
+      "Illustrated book · 1 and 123 events, bookmark, chapter index, ending, export OK",
     );
   } finally {
     await browser.close();
