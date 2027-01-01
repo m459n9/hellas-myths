@@ -3,7 +3,8 @@
 // creature owns its pose and material. Never change a quest's collision anchor.
 function makeWild(a) {
   let type;
-  if (a.id === "dog") type = "Hound";
+  if (a.id === "hind") type = "Hind";
+  else if (a.id === "dog") type = "Hound";
   else if (a.id === "beast") type = "Lion";
   else if (a.id === "snake")
     type =
@@ -70,6 +71,7 @@ function playWild(a, rig, dim) {
         (wide ? 0.48 : 0.86);
   rig.yaw += (yaw - rig.yaw) * (1 - Math.exp(-delta * 6));
   const fit = {
+    Hind: 1.04,
     Lion: 1.06,
     Hound: 0.96,
     Colchis: 0.93,
@@ -112,6 +114,21 @@ function playWild(a, rig, dim) {
     J.tail.rotation.z = 0.33 * sin(clock * 3);
     J.tail.rotation.x = bow * 0.38;
     if (J.medal) J.medal.rotation.z = 0.34 * pace * sin(rig.timer);
+  }
+  if (type === "Hind") {
+    const h = g.hind,
+      alert = h.flee || !h.drink;
+    mat.emissive.setRGB(0.112, 0.056, 0.007);
+    const dip = alert ? 0.01 : 1.47;
+    J.neck0.rotation.x +=
+      (dip + 0.047 * breath - J.neck0.rotation.x) * (1 - Math.exp(-delta * 9));
+    J.head0.rotation.x =
+      0.18 + 0.026 * sin(clock * 2.1) - 0.64 * J.neck0.rotation.x;
+    J.head0.rotation.y = alert ? 0.21 * sin(clock * 2.2) : 0.043 * breath;
+    base.rotation.y = h.flee
+      ? Math.atan2(h.to.x - h.from.x, h.to.y - h.from.y)
+      : -1.04 + 0.12 * sin(clock);
+    return;
   }
   if (a.id === "bird") {
     const q = clock * (type === "Dove" ? 13 : type === "Siren" ? 4.8 : 8.1);

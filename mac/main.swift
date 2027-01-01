@@ -1,3 +1,4 @@
+import UniformTypeIdentifiers
 import AppKit
 @preconcurrency import WebKit
 
@@ -30,7 +31,10 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
         win.title = title
         win.minSize = NSSize(width: 720, height: 450)
         let config = WKWebViewConfiguration()
-        if resource == "game" { config.userContentController.add(self, name: "quitHellas") }
+        if resource == "game" {
+            config.userContentController.add(self, name: "quitHellas")
+            config.userContentController.add(self, name: "saveEdition")
+        }
         config.mediaTypesRequiringUserActionForPlayback = []
         if smoke { config.websiteDataStore = .nonPersistent() }
         let view = WKWebView(frame: frame, configuration: config)
@@ -44,9 +48,20 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
         return win
     }
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.name == "quitHellas", message.frameInfo.isMainFrame,
-              message.webView?.url?.standardizedFileURL == Bundle.main.url(forResource: "game", withExtension: "html")?.standardizedFileURL,
-              message.body as? String == "exit" else { return }
+        guard message.frameInfo.isMainFrame,
+              message.webView?.url?.standardizedFileURL == Bundle.main.url(forResource: "game", withExtension: "html")?.standardizedFileURL else { return }
+        if message.name == "saveEdition", let html = message.body as? String, html.hasPrefix("<!DOCTYPE html>") {
+            let panel = NSSavePanel()
+            panel.allowedContentTypes = [.html]
+            panel.nameFieldStringValue = "Эллада — книга событий.html"
+            panel.beginSheetModal(for: main) { response in
+                guard response == .OK, let url = panel.url else { return }
+                do { try html.write(to: url, atomically: true, encoding: .utf8) }
+                catch { NSAlert(error: error).runModal() }
+            }
+            return
+        }
+        guard message.name == "quitHellas", message.body as? String == "exit" else { return }
         NSApp.terminate(nil)
     }
     @objc func book() {
@@ -71,6 +86,11 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
         (()=>{try{
           if (state!=="menu")return "loading";
           if(!studio.roles.atlasTitan||Object.keys(riddles.catalog).length!==20||!album.count().endsWith("119"))return "missing album or challenges";
+          if(!window.webkit.messageHandlers.saveEdition)return "missing export";
+          localStorage.setItem("hellas-plates-1",JSON.stringify(["origins0"]));
+          album.open();$("makeBook").click();
+          if(state!=="folio"||!$("leafSave")||!$("leaf").innerText.includes(echoes.origins0.speech))return "missing book";
+          $("leafClose").click();titleScreen();
           itinerary.open(1);if(document.querySelectorAll("[data-night-path]").length!==12)return "missing itinerary";
           options();journal.open();if(!$("slotsBack"))return "missing saves";titleScreen();
           roads.open(0);roads.begin(0);roads.play();roads.frame();

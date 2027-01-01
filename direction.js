@@ -6,7 +6,7 @@ const acts = [
     "kron",
     "zeus",
     "Кто будет править миром?",
-    "Из Хаоса возникнет мир. Три поколения богов вступят в борьбу за власть. Сначала вы увидите всё глазами самой Земли.",
+    "Из Хаоса возникнет мир. Три поколения богов будут делить власть. Начнём с Земли.",
   ],
   [
     "olympus",
@@ -130,6 +130,11 @@ function setShot() {
 function trackShot() {
   if (g.vault?.support)
     return cameraCenter(g.vault.fruit === 3 ? 0.3 : 1.7, 1.75);
+  if (g.hind && g.count === 2 && state === "field") {
+    const a = g.actors[0],
+      weight = 0.42 * clamp((12 - dist(p, a)) / 5, 0, 1);
+    return cameraCenter(p.x + (a.x - p.x) * weight, p.y + (a.y - p.y) * weight);
+  }
   let focus = scene?.focus;
   if (
     g.kind === "hydra" &&
@@ -164,6 +169,10 @@ function dressStage() {
     "7.0": ["flower"],
     7.1: ["sun"],
     8.1: ["sunGate"],
+    10.2: ["hoofprints", "snappedBough", "hind"],
+    11.2: ["seedFurrow", "seedFurrow", "seedFurrow"],
+    17.1: ["maronSkin"],
+    19.3: ["oliveBed"],
     10.3: ["spring", "spring"],
     "11.0": ["islet"],
     12.3: ["sunGate"],
@@ -171,12 +180,12 @@ function dressStage() {
     "13.0": ["crossroads"],
     13.2: ["old", "hero"],
     "14.0": ["apple"],
-    15.1: ["breastplate"],
+    15.1: ["cosmosShield"],
     16.2: ["bolt"],
     "17.0": ["islet"],
     17.4: ["hollow"],
     "18.0": ["islet"],
-    18.1: ["flower"],
+    18.1: ["molyRoot"],
     18.2: ["old"],
     18.4: ["islet"],
     18.5: ["islet"],
@@ -190,6 +199,14 @@ function dressStage() {
       a.scale = 1;
     }
     const size = {
+      hoofprints: 0.8,
+      snappedBough: 1.86,
+      hind: 3.28,
+      maronSkin: 1.78,
+      molyRoot: 1.93,
+      oliveBed: 2.23,
+      cosmosShield: 2.76,
+      seedFurrow: 0.91,
       sunGate: 3.7,
       cyprus: 2.8,
       islet: 3,
@@ -211,6 +228,7 @@ function dressStage() {
     if (a.id === "horse") a.h = 4.2;
     if (a.id === "ship") a.h = 4;
     if (a.id === "olive") a.h = 3.9;
+    if (a.id === "oliveBed") a.angle = -0.32;
     if (g.kind === "witness" || instance === "18.2") a.isWitness = true;
   });
   if (
@@ -226,6 +244,28 @@ function dressStage() {
   )
     g.memory = null;
 
+  if (g.kind === "tracks") {
+    g.hind = { alert: 0, drink: true, time: 0, flee: 0 };
+    g.decor.push(
+      { ...pointAt(13.1, -5.85, "reedPool"), scale: 1.25, lift: 0.08 },
+      {
+        ...pointAt(5.38, -4.83, "reedPool"),
+        scale: 0.88,
+        lift: 0.11,
+        angle: -0.45,
+      },
+    );
+  }
+  if (instance === "2.3")
+    g.decor.push({ ...pointAt(13.16, -7.19, "creteBundle"), scale: 1.03 });
+  if (instance === "19.0") {
+    g.decor.push(
+      pointAt(13, -6.8, "oracleLoom"),
+      pointAt(9.1, -5.7, "oilLamp"),
+    );
+  }
+  if (instance === "19.3") g.decor.push(pointAt(9.5, -8.4, "oilLamp"));
+  if (instance === "18.5") g.decor.push(pointAt(17.8, 2.5, "shoreBeacon"));
   if (g.kind === "shield")
     g.decor = g.decor.map((a) => ({ ...a, id: "rock", scale: 1.3 }));
   if (g.kind === "sail" && p.id === "love") g.foam = true;

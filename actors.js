@@ -299,6 +299,17 @@ function poseFigure(a, r, h) {
     yaw = (a.face || 1) * 0.32;
     if (state === "film" && g.kind === "follow" && g.completed) yaw = -1.28;
   }
+  if (
+    hero &&
+    g?.hind &&
+    g.count === 2 &&
+    !moving &&
+    g.actors[0] &&
+    dist(a, g.actors[0]) < 9
+  ) {
+    const deer = g.actors[0];
+    yaw = Math.atan2(deer.x - a.x, deer.y - a.y);
+  }
   if (hero && swing > 0.1) yaw = (a.face || 1) * 1.18;
   if (hero && g?.kind === "bull" && g.foes.length && (swing > 0 || !moving)) {
     const opponent = g.foes[0];

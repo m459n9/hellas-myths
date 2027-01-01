@@ -742,7 +742,7 @@ const album = (() => {
     const a = current(),
       note = document.createElement("aside");
     note.id = "plateNote";
-    const line = dialogueOf(index, beatNo)[0];
+    const line = scene.original || dialogueOf(index, beatNo)[0];
     note.innerHTML =
       "<button aria-label='Закрыть'>×</button><h3>" +
       a.title +
@@ -754,6 +754,9 @@ const album = (() => {
       quote.textContent = lineName(line) + "　·　" + line.text;
       note.append(quote);
     }
+    const cause = document.createElement("p");
+    cause.textContent = echoes[a.id].reason;
+    note.append(cause);
     const source = document.createElement("small");
     source.textContent = insertScenes[step.kind]?.source || ch.source;
     note.append(source);
@@ -767,7 +770,12 @@ const album = (() => {
   }
   function display(line) {
     const a = current();
-    scene = { plate: true, start: t, line: line || { id: "n", text: a.body } };
+    const e = echoes[a.id];
+    scene = {
+      plate: true,
+      start: t,
+      line: line || { id: "n", text: e.name + " — " + e.speech },
+    };
     $("film").className = "illustrated";
     $("script").classList.remove("live");
     $("bust").replaceChildren();
@@ -836,7 +844,7 @@ const album = (() => {
     page = clamp(page, 0, max - 1);
     $("overlay").innerHTML = `<div class="albumPage"><div class="albumHead">
     <div><div class="cap">Книга Эллады　 /　 Открыто ${count()}</div><h2>Альбом событий</h2></div>
-    <button id="albumBack">‹　${origin === "pause" ? "К паузе" : origin === "finish" ? "К финалу" : "К оглавлению"}</button></div>
+    <button class="primary" id="makeBook" onclick="folio.open()" ${all.some(unlocked) ? "" : "disabled"}>Собрать книгу</button><button id="albumBack">‹　${origin === "pause" ? "К паузе" : origin === "finish" ? "К финалу" : "К оглавлению"}</button></div>
     <div class="albumBar"><select id="albumFilter" aria-label="Глава"><option value="-1">Все события</option>${[...chapters, ...extraNames].map((_, i) => `<option value="${i}">${groupName(i)} (${all.filter((a) => a.chapter === i && unlocked(a)).length}/${all.filter((a) => a.chapter === i).length})</option>`).join("")}</select>
     <button id="albumOnly" aria-pressed="${only}">${only ? "✓　" : ""}Только открытые</button>
     <span>${stored ? "Новые иллюстрации открываются по ходу игры" : "Прогресс альбома хранится только до закрытия игры"}</span></div>
@@ -907,9 +915,13 @@ const album = (() => {
     panel.innerHTML =
       '<button id="albumDismiss" aria-label="Закрыть реплики">×</button><h3>Реплики эпизода</h3>';
     const intro = document.createElement("p");
-    intro.textContent = a.body;
+    intro.textContent = a.body + " " + echoes[a.id].reason;
     panel.append(intro);
-    for (const l of rows) {
+    const e = echoes[a.id];
+    for (const l of [
+      ...rows,
+      { heading: e.name + " · к иллюстрации", text: e.speech },
+    ]) {
       const p = document.createElement("p"),
         speaker = document.createElement("b");
       speaker.textContent = l.heading || lineName(l);
@@ -1012,6 +1024,11 @@ const album = (() => {
   }
   return {
     count,
+    asset,
+    groupName,
+    art,
+    collected: () => all.filter(unlocked),
+    redraw: () => grid(),
     open,
     explain,
     prepare,

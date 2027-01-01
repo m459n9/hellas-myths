@@ -12,7 +12,7 @@ const riddles = (() => {
       "trail",
       title,
       story,
-      "Проложите путь от ◆ к выходу ✦ через каждую плиту ровно один раз. Числа проходите по порядку. Шагать можно только по стороне.",
+      "От ◆ до ✦. Каждую плиту пройдите один раз, числа — по порядку. Без диагоналей.",
       clue,
       path,
       ending,
@@ -23,7 +23,7 @@ const riddles = (() => {
       "flow",
       title,
       story,
-      "Нажимайте на секции, чтобы повернуть их. Соедините золотой исток с белой звездой через все три кольца. Лишние секции можно оставить в стороне.",
+      "Поверните секции щелчком. Проведите линию от солнца до звезды через три кольца.",
       clue,
       path,
       ending,
@@ -34,7 +34,7 @@ const riddles = (() => {
       "pour",
       title,
       story,
-      "Разделите содержимое поровну между двумя большими сосудами. Выберите сначала откуда лить, затем куда. Лейте до края или до последней капли.",
+      "Поделите поровну между большими кувшинами. Выберите откуда и куда лить. Поток остановится у края.",
       clue,
       caps,
       ending,
@@ -45,7 +45,7 @@ const riddles = (() => {
       "seals",
       title,
       story,
-      "Соберите узор справа. Нажатие меняет знак на плитке и у всех её соседей по стороне. Второе нажатие отменяет первое.",
+      "Повторите узор справа. Нажатие меняет знак и его соседей по стороне.",
       clue,
       { n, goal, presses },
       ending,
@@ -56,7 +56,7 @@ const riddles = (() => {
       "order",
       title,
       story,
-      "Восстановите порядок сверху вниз. Нажмите на две строки, чтобы поменять их местами.",
+      "Соберите по порядку. Нажмите на две строки для обмена.",
       clue,
       words.split("|"),
       ending,
@@ -413,6 +413,10 @@ const riddles = (() => {
           if (puzzle.type === "pour" && !b[i])
             return notify("Этот сосуд пуст.");
           selected = selected === i ? -1 : i;
+          if (s.guide && selected >= 0 && s.guide[0][0] !== selected) {
+            delete s.guide;
+            commit();
+          }
           message = "";
           return draw();
         }
@@ -427,6 +431,7 @@ const riddles = (() => {
         break;
       }
     }
+    delete s.guide;
     s.past.push(s.board);
     if (s.past.length > 120) s.past.shift();
     s.board = next;
@@ -440,6 +445,7 @@ const riddles = (() => {
     if (state !== "riddle") return;
     selected = -1;
     message = "";
+    delete s.guide;
     s.board = reset ? initial() : s.past.pop() || s.board;
     if (reset) {
       s.past = [];
@@ -448,26 +454,114 @@ const riddles = (() => {
     commit();
     draw();
   }
+  // Suggest one legal move from the board the player actually sees.
+  // Pair moves retain the suggested second endpoint while a vessel/row is held.
+  function advice(b) {
+    const d = puzzle.data;
+    const cell = (i, n = 5) => "АБВГД"[i % n] + (Math.floor(i / n) + 1);
+    switch (puzzle.type) {
+      case "seals": {
+        // A choice of first row forces every press below it.
+        const n = d.n,
+          goal = pattern();
+        let best;
+        for (let mask = 0; mask < 1 << n; mask++) {
+          const moves = [];
+          let work = b;
+          for (let i = 0; i < b.length; i++) {
+            if (i < n ? mask & (1 << i) : work[i - n] !== goal[i - n]) {
+              work = flip(work, i);
+              moves.push(i);
+            }
+          }
+          if (solved(work) && (!best || best.length > moves.length))
+            best = moves;
+        }
+        const i = best[0];
+        return [
+          [i],
+          "Нажмите " + cell(i, n) + ". Поменяются и соседние знаки.",
+        ];
+      }
+      case "order": {
+        const i = b.findIndex((k, n) => k !== n),
+          j = b.indexOf(i);
+        return [
+          [i, j],
+          "Смените местами строки " + (i + 1) + " и " + (j + 1) + ".",
+        ];
+      }
+      case "pour": {
+        const queue = [[b, null]],
+          seen = new Set([b.join()]);
+        for (const [at, first] of queue) {
+          if (solved(at)) {
+            const [i, j] = first;
+            return [
+              first,
+              "Из сосуда " + (i + 1) + " в сосуд " + (j + 1) + " до упора.",
+            ];
+          }
+          for (let i = 0; i < 3; i++)
+            for (let j = 0; j < 3; j++) {
+              const amount = Math.min(at[i], d[j] - at[j]);
+              if (!amount || i === j) continue;
+              const next = at.slice();
+              next[i] -= amount;
+              next[j] += amount;
+              if (!seen.has(next.join())) {
+                seen.add(next.join());
+                queue.push([next, first || [i, j]]);
+              }
+            }
+        }
+        break;
+      }
+      case "flow": {
+        const i = d.find((k) => pipe(k) !== b[k]);
+        return [[i], "Поверните секцию " + cell(i) + " на четверть оборота."];
+      }
+      case "trail": {
+        // Search all remaining routes, including alternatives to the design path.
+        const marks = nodes(),
+          end = d.at(-1),
+          dead = new Set();
+        const links = d.map(() => []);
+        for (const i of d) links[i] = d.filter((j) => adjacent(i, j, 5));
+        function walk(i, used, left) {
+          if (i === end) return left === 0 ? end : null;
+          const key = used * 25 + i;
+          if (dead.has(key)) return null;
+          const due = marks.find((k) => !(used & (1 << k)));
+          for (const j of links[i]) {
+            if (used & (1 << j) || (marks.includes(j) && j !== due)) continue;
+            if (walk(j, used | (1 << j), left - 1) !== null) return j;
+          }
+          dead.add(key);
+          return null;
+        }
+        const j = walk(
+          b.at(-1),
+          b.reduce((mask, i) => mask | (1 << i), 0),
+          d.length - b.length,
+        );
+        if (j === null)
+          return [[], "Отсюда все плиты не обойти. Отмените последний шаг."];
+        return [[j], "Следующая свободная плита — " + cell(j) + "."];
+      }
+    }
+    return [[], "Вернитесь на шаг назад."];
+  }
   function hint() {
-    s.hints = Math.min(s.hints + 1, 2);
+    if (solved(s.board)) return;
+    if (!s.hints) s.hints = 1;
+    else {
+      s.hints = 2;
+      selected = -1;
+      s.guide = advice(s.board);
+    }
     commit();
     draw();
-  }
-  // A second hint explains a possible opening, leaving the remainder to the player.
-  function lead() {
-    const d = puzzle.data;
-    if (puzzle.type === "pour")
-      return "Сначала перелейте из первого во второй, из второго в третий, из третьего обратно в первый.";
-    if (puzzle.type === "order")
-      return "В начале идут «" + d[0] + "» и «" + d[1] + "».";
-    const size = d.n || 5;
-    const cell = (i) => "АБВГД"[i % size] + (Math.floor(i / size) + 1);
-    return (
-      "От начала задачи　" +
-      (puzzle.type === "seals" ? d.presses.slice(0, 3) : d.slice(0, 6))
-        .map(cell)
-        .join(" → ")
-    );
   }
   function grid(n, content, micro = false) {
     let html =
@@ -623,11 +717,27 @@ const riddles = (() => {
       .forEach((el) => (el.onclick = () => play(+el.dataset.piece)));
     $("puzzleNotice").textContent = ok ? puzzle.ending : message || note;
     $("puzzleMoves").textContent = "Ходов　" + s.moves;
-    $("puzzleHint").hidden = ok || s.hints === 2;
-    $("puzzleHint").textContent = s.hints ? "Первые ходы" : "Подсказка";
-    $("puzzleTip").textContent = s.hints
-      ? [puzzle.clue, s.hints === 2 ? lead() : ""].join(" ")
-      : "";
+    $("puzzleHint").hidden = ok;
+    $("puzzleHint").textContent = s.hints
+      ? "Подсветить ход · Q"
+      : "Подсказка · Q";
+    $("puzzleUndo").classList.remove("guideMove");
+    $("puzzleTip").textContent = ok
+      ? ""
+      : s.guide?.[1] || (s.hints === 1 ? puzzle.clue : "");
+    if (s.guide && !ok) {
+      const [moves] = s.guide;
+      const target = moves.length
+        ? document.querySelector(
+            '[data-piece="' +
+              (selected === moves[0] && moves.length === 2
+                ? moves[1]
+                : moves[0]) +
+              '"]',
+          )
+        : $("puzzleUndo");
+      target.classList.add("guideMove");
+    }
     $("puzzleOK").hidden = !ok && puzzle.type !== "order";
     $("puzzleOK").textContent = ok ? "Продолжить　›" : "Проверить";
     $("puzzleCard").classList.toggle("solved", ok);

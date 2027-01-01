@@ -60,6 +60,12 @@ const posSave = () => {
   save.stages[index] = {
     step: beatNo,
     vault: vault.snapshot(),
+    hunt: g.hind
+      ? {
+          found: g.count,
+          west: g.count === 2 && (g.hind.to || g.actors[0]).x < 11,
+        }
+      : undefined,
     x: p.x,
     y: p.y,
     hp: p.hp,
@@ -83,19 +89,22 @@ function enter(i, restore = false, standalone = false) {
   holding = false;
   let prev = restore && save.stages[i];
   beatNo =
-    standalone === "vault"
-      ? 6
-      : standalone === "knossos" || standalone === "labours"
-        ? 0
-        : standalone
-          ? journeys[i].length - 1
-          : prev?.step || 0;
+    standalone === "hind"
+      ? 2
+      : standalone === "vault"
+        ? 6
+        : standalone === "knossos" || standalone === "labours"
+          ? 0
+          : standalone
+            ? journeys[i].length - 1
+            : prev?.step || 0;
   if (!journeys[i][beatNo]) beatNo = 0;
   let loc = prev ? [prev.x, prev.y] : journeys[i][beatNo].start;
   p = { x: loc[0], y: loc[1], hp: prev?.hp || 5 };
   g = {
     savedRiddle: prev?.riddle,
     savedVault: prev?.vault,
+    savedHunt: prev?.hunt,
     thread: prev?.thread?.slice() || [],
     knot: prev?.knot ? JSON.parse(JSON.stringify(prev.knot)) : undefined,
   };
@@ -259,6 +268,15 @@ function loadStage(restore = false, savedTurn = null) {
           label: "Предание",
         };
   dressStage();
+  if (g.hind && old.savedHunt) {
+    const { found, west } = old.savedHunt;
+    if (found === 1 || found === 2) {
+      g.count = found;
+      g.decor.push(...g.actors.splice(0, found));
+      if (found === 2 && west) Object.assign(g.actors[0], pos(7.1, -6));
+      huntObjective();
+    }
+  }
   setupLegend();
   knossos.prepare(old);
   labours.prepare();
@@ -303,7 +321,7 @@ function loadStage(restore = false, savedTurn = null) {
     g.lock = true;
     return mythTurn(savedTurn);
   }
-  if (g.vault?.support) return ready();
+  if (g.vault?.support || (g.hind && g.count > 0)) return ready();
   if (restore && g.kind === "maze" && g.knot.tied) return ready();
   let intro = opening();
   if (intro) tell(intro, ready);
@@ -332,7 +350,8 @@ function succeed(after = step.after) {
   else proceed();
 }
 function advanceBeat() {
-  if (standaloneScene === "vault") return storySelection();
+  if (standaloneScene === "vault" || standaloneScene === "hind")
+    return storySelection();
   if (standaloneScene === "labours" && g.kind === "hydra")
     return storySelection();
   if (standaloneScene === "knossos" && g.kind === "sail")
@@ -436,7 +455,7 @@ function ending() {
       save.done.length +
       " / 20　 Преданий · " +
       save.lore.length +
-      ' / 20</p><div class="row"><button onclick="album.open()">Альбом</button><button onclick="library()">Книга мифов</button><button onclick="library(6,0)">Повторить мифы</button><button class="primary" onclick="enter(0)">К истокам</button></div>',
+      ' / 20</p><div class="row"><button id="finishBook" class="primary" onclick="folio.open()">Собрать книгу</button><button onclick="album.open()">Альбом</button><button onclick="library()">Книга мифов</button><button onclick="library(6,0)">Повторить мифы</button><button class="primary" onclick="enter(0)">К истокам</button></div>',
   );
 }
 function stopFilm() {
@@ -655,7 +674,7 @@ function pause() {
   if (state === "pause" || state === "map" || state === "info") return resume();
   if (!active()) return;
   if (g.biome === "maze" && g.kind !== "bull" && !(g.timer > 0)) posSave();
-  if (g.vault?.support) posSave();
+  if (g.vault?.support || g.hind) posSave();
   back = "field";
   setState("pause");
   panel(
@@ -689,6 +708,10 @@ function pause() {
   easy(false);
 }
 function restart() {
+  if (g.hind) {
+    p.hp = 5;
+    return loadStage(false);
+  }
   if (g.biome === "maze" && !standaloneScene) {
     save.stages[index].hp = 5;
     return enter(index, true);
@@ -985,6 +1008,111 @@ function closest() {
 function meter() {
   return Math.sin(g.age * (g.kind === "rhythm" ? 3.3 : 2.2));
 }
+// The hind lowers her head to drink. Quick movements startle her. Let the
+// player hold still during the warning and walk only when her head is down.
+function stalk() {
+  const h = g.hind,
+    a = g.actors[0];
+  if (g.count !== 2) return;
+  const d = dist(p, a);
+  const close = d < 7;
+  if (h.flee > 0) {
+    h.flee = Math.max(0, h.flee - dt);
+    const f = 1 - h.flee / 0.94;
+    a.x = h.from.x + (h.to.x - h.from.x) * f;
+    a.y = h.from.y + (h.to.y - h.from.y) * f;
+    if (!h.flee) {
+      h.time = 0;
+      h.alert = 0;
+    }
+    return;
+  }
+  h.time += dt;
+  h.drink = h.time % 4.9 < 2.96;
+  if (!close) return;
+  if ((p.running && !h.drink) || p.roll || p.swing)
+    h.alert += dt * (p.roll || p.swing ? 3.2 : 1.68);
+  else h.alert = Math.max(0, h.alert - dt * 0.8);
+  if (h.alert >= 1) {
+    h.flee = 0.94;
+    h.from = pos(a.x, a.y);
+    h.to = a.x > 11 ? pos(7.1, -6) : pos(14.2, -6.7);
+    fx("low");
+    tip("Лань вспугнули. Остановитесь, когда она поднимет голову.");
+  }
+}
+function track(a) {
+  const h = g.hind;
+  if (a !== g.actors[0])
+    return tip(
+      g.count ? "Сначала осмотрите сломанную ветку" : "Найдите следы копыт.",
+    );
+  if (g.count === 2) {
+    if (h.flee || !h.drink || p.running)
+      return tip("Остановитесь и подождите, пока лань начнёт пить.");
+    castGesture(p, a);
+    return succeed();
+  }
+  remove(a);
+  g.decor.push(a);
+  g.count++;
+  settle(a, g.count === 1 ? "Свежие следы" : "Золотой волосок");
+  huntObjective();
+  goal(g.stageTitle);
+  posSave();
+}
+function huntObjective() {
+  g.stageTitle =
+    g.count === 1
+      ? "Следы ведут к сломанной ветке · E"
+      : "Идите, пока лань пьёт. Рядом остановитесь и нажмите E";
+  if (g.count === 2) g.actors[0].label = "Лань";
+}
+function signs() {
+  const a = g.actors[0],
+    h = g.hind;
+  if (!a) return;
+  if (g.count === 2 && h.drink && !h.flee) {
+    const water = screen(a.x - 1.83, a.y + 1.42, 0.22);
+    c.save();
+    for (let j = 0; j < 2; j++) {
+      const k = (t * 0.76 + j / 2) % 1;
+      c.globalAlpha = (1 - k) * 0.9;
+      dot(
+        water.x,
+        water.y,
+        (0.1 + k * 0.75) * zoom * 54,
+        "transparent",
+        "#afffeb",
+        2,
+        0.44,
+      );
+    }
+    c.restore();
+  }
+  if (g.count < 2 || dist(p, a) > 8) return indicator(a, true);
+  const ready = h.drink && !h.flee;
+  const txt = h.flee
+    ? "Спугнули"
+    : !ready
+      ? "Замрите"
+      : dist(p, a) < 2.55
+        ? "Стойте на месте · E"
+        : "Лань пьёт · идите";
+  const col = ready ? "#82e6da" : "#ffa678";
+  box(521, 540, 398, 79, 21, "#130e26e8", col);
+  text(txt, 720, 566, 23, col);
+  box(553, 593, 334, 8, 4, "#604561");
+  const left = h.time % 4.9;
+  const width = h.flee
+    ? h.flee / 0.94
+    : ready
+      ? 1 - left / 2.96
+      : (4.9 - left) / 1.94;
+  box(553, 593, 334 * clamp(width, 0, 1), 8, 4, col);
+  if (h.alert > 0) box(553, 606, 334 * Math.min(h.alert, 1), 4, 2, "#ff5550");
+}
+
 function action(a = closest()) {
   if (!active() || g.lock) return;
   if (g.vault) return vault.use();
@@ -1107,12 +1235,13 @@ function action(a = closest()) {
       if (!g.raised) return tip("Удерживайте E");
       return attack();
     case "tracks":
+      return track(a);
     case "plow":
       if (i !== g.count)
         return tip("Сейчас нужна цель «" + step.objects[g.count].label + "»");
       g.count++;
       remove(a);
-      if (g.kind === "plow") g.decor.push({ ...a, id: "herbs" });
+      g.decor.push(a, { ...a, id: "seedSprouts", lift: 0.17 });
       if (g.actors.length) return;
       break;
     case "river":
@@ -1421,7 +1550,13 @@ function updateGame() {
     if (Math.abs(v.x) > 0.04) p.face = Math.sign(v.x);
     if (p.id === "ship") p.angle = Math.atan2(-v.y, v.x);
   }
-  let speed = p.roll ? 24 : g.sea ? 8.2 : 6.65;
+  let speed = p.roll
+    ? 24
+    : g.sea
+      ? 8.2
+      : g.hind && g.count === 2 && dist(p, g.actors[0]) < 7
+        ? 2.95
+        : 6.65;
   let nx = p.x + v.x * speed * dt,
     ny = p.y + v.y * speed * dt;
   if (g.kind === "siren" && p.x > -12 && p.x < 13 && ny > -9) ny -= dt * 3.6;
@@ -1436,6 +1571,7 @@ function updateGame() {
   if (p.roll) explode(p, "#9cffff", 1);
   if (held || keys.has("KeyJ") || keys.has("KeyF")) attack();
   if (before !== g || !active()) return;
+  if (g.hind) return stalk();
   if (g.vault) return vault.tick();
   if (g.lab) return labours.tick();
   if (g.foes.length || g.shots.length) fight(dt);
@@ -1844,6 +1980,7 @@ function drawUI() {
     }
   if (g.vault) return vault.draw();
   if (!active()) return;
+  if (g.hind) return signs();
   if (g.lab) return labours.draw();
   // Diegetic ground rings, compass chevron and guiding dashes toward the active target
   const primary =
@@ -2016,6 +2153,7 @@ addEventListener("keydown", (e) => {
   if (e.metaKey || e.altKey || e.ctrlKey || state === "load") return;
   unlock();
   if (
+    folio.key(e) ||
     itinerary.key(e) ||
     journal.keyDown(e) ||
     riddles.key(e) ||
@@ -2189,7 +2327,10 @@ addEventListener("blur", () => {
   held = false;
   holding = false;
   if (state === "roads") roads.pause();
-  if (active() && (g.vault?.support || g.foes.length || g.kind === "stealth"))
+  if (
+    active() &&
+    (g.vault?.support || g.hind || g.foes.length || g.kind === "stealth")
+  )
     pause();
 });
 $("hit").onpointerdown = () => {

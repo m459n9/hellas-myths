@@ -405,6 +405,13 @@ const { resolve } = require("node:path");
             (kind === "teeth" && g.count === 1)
           ) {
             stop();
+          } else if (kind === "tracks" && g.count === 2) {
+            const d = dist(a, p);
+            if (d > 7 || (g.hind.drink && !g.hind.flee && d > 1.88)) moveTo(a);
+            else {
+              stop();
+              if (d < 2.12 && g.hind.drink && !p.running) tap("KeyE");
+            }
           } else if (kind === "herd") {
             if (p.x > a.x - 1 && Math.abs(a.y - p.y) > 2.5)
               moveTo({ x: a.x - 4, y: p.y });
@@ -519,8 +526,17 @@ const { resolve } = require("node:path");
         state === "selection" && JSON.stringify(save) === mainSave,
         "Standalone Heracles and save isolation",
       );
+      $("hindPlay").click();
+      read();
+      paint();
+      await play();
+      read();
+      assertAt(
+        state === "selection" && JSON.stringify(save) === mainSave,
+        "Standalone hind and save isolation",
+      );
       return {
-        standalone: scenes + 2,
+        standalone: scenes + 3,
         scriptLines,
         midCount,
         stages,

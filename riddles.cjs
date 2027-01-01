@@ -136,6 +136,39 @@ const { chromium } = require("playwright"),
           data,
         );
       }
+      await page.evaluate((key) => {
+        const piece = (i) =>
+          document.querySelector('[data-piece="' + i + '"]').click();
+        const { type, data } = riddles.catalog[key];
+        $("puzzleReset").click();
+        if (type === "seals") [0, 1, 4].forEach(piece);
+        if (type === "flow") [data[3], data[5]].forEach(piece);
+        if (type === "order") [1, 3].forEach(piece);
+        if (type === "pour") [0, 2].forEach(piece);
+        if (type === "trail")
+          (key === "1:1" ? [1, 6, 7, 2, 3, 8] : data.slice(1, 4)).forEach(
+            piece,
+          );
+        let backtracked = false;
+        for (
+          let n = 0;
+          n < 155 && !$("puzzleCard").classList.contains("solved");
+          n++
+        ) {
+          if (!document.querySelector(".guideMove")) $("puzzleHint").click();
+          const button = document.querySelector(".guideMove");
+          if (!button || button.disabled)
+            throw Error(
+              "No guidance " + key + " " + $("puzzleTip").textContent,
+            );
+          if (button.id === "puzzleUndo") backtracked = true;
+          button.click();
+        }
+        if (key === "1:1" && !backtracked) throw Error("Dead end ignored");
+        if (!$("puzzleCard").classList.contains("solved"))
+          throw Error("Unsolved " + key);
+        $("puzzleReset").click();
+      }, key);
       await page.evaluate(() => solvePanel());
     }
     assert.deepEqual(errors, []);

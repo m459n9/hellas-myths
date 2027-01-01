@@ -515,4 +515,5 @@ for i in range(5):
 tube((0,0,.52),.37,1.06,7)
 for z in [.08,.9,1.04]:tube((0,0,z),.398,.07,5)
 end()
+exec(Path(__file__).with_name("keepsakes.py").read_text())
 exec('bpy.context.view_layer.update()'+Path(__file__).with_name("relics.py").read_text().split("bpy.context.view_layer.update()")[1].replace("relics.js","monuments.js").replace("Реликвии.blend","Святилища.blend"))

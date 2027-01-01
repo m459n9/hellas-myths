@@ -284,6 +284,49 @@ for k,(name,coat,plume,trim) in enumerate([('Stymphalus',6,24,12),('Dove',13,0,2
   attach('wing'+str(j),name+'Wing',(d*.268,.493 if siren else .09,0),'body',(0,0,.219*d))
   attach('tip'+str(j),name+'Feather',(1.049,.004,0),'wing'+str(j),(0,.13,-.38))
   if d==-1:parts['wing0'].scale.x=-1
+# Ceryneian hind. The antlers belong to the head so they dip as she drinks.
+piece('HindBody')
+skin([(0,0,-.91,.08,.14),(0,.06,-.69,.32,.46),(0,0,-.16,.33,.44),(0,.04,.43,.34,.51),(0,.09,.71,.25,.35),(0,.19,.81,.17,.21)],[13,12,30,30,12,13],16)
+for side in [-1,1]:
+ for j in range(5):oval((.296*side,.17+.082*(j%2),-.62+j*.23),(.038,.042,.061),13,sub=1)
+finish()
+piece("HindNeck")
+skin([(0,0,0,.29,.34),(0,.34,.19,.226,.229),(0,.79,.34,.162,.175),(0,.88,.37,.15,.13)],[12,30,30,12,13],14)
+finish()
+piece("HindHead")
+oval((0,0,.08),(.245,.244,.314),12)
+oval((0,-.081,.298),(.176,.152,.248),12)
+oval((0,-.155,.37),(.132,.083,.175),13)
+oval((0,-.066,.525),(.119,.074,.061),4)
+for s in [-1,1]:
+ oval((s*.188,.044,.214),(.068,.081,.065),4)
+ oval((s*.217,.067,.249),(.024,.025,.021),13)
+ oval((s*.278,.208,-.093),(.081,.228,.064),30,-s*.9)
+ oval((s*.291,.224,-.039),(.047,.174,.031),1,-s*.9)
+ p=(s*.105,.145,0)
+ for i in range(5):
+  q=(s*(.143+i*.117+.06*sin(i)),.285+i*.174,-.051-i*.124)
+  thorn(p,q,.068-.009*i,5,.061-i*.012)
+  if i in [1,2,3]:thorn(p,(s*(.126+.1*i),.41+i*.177,.14-i*.06),.04,5)
+  p=q
+finish()
+piece("HindLeg")
+oval((0,-.184,0),(.154,.36,.174),12)
+thorn((0,-.36,0),(0,-.722,-.051),.096,30,.061)
+oval((0,-.714,-.05),(.065,.083,.085),30)
+thorn((0,-.75,-.051),(0,-1.155,.05),.052,12,.046)
+oval((0,-1.2,.078),(.079,.085,.137),6)
+finish()
+piece("HindTail")
+oval((0,.07,-.09),(.124,.141,.21),13)
+finish()
+construct("Hind",13,-5)
+attach('body','HindBody',(0,1.48,0))
+attach('neck0','HindNeck',(0,.22,.56),'body')
+attach('head0','HindHead',(0,.84,.33),'neck0')
+attach('tail','HindTail',(0,.19,-.79),'body')
+for k in range(4):attach('leg'+str(k),'HindLeg',(.165*(-1 if k%2 else 1),-.195,.48 if k<2 else -.568),'body')
+
 # Serialize shared local meshes, then retain assembled hierarchies in the editable library.
 lib={}
 for label,src in objects.items():
