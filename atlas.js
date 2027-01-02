@@ -663,6 +663,7 @@ function atlasEntries() {
     ...atlasAdditions,
     ...scrollRecords(),
     ...nightRecords(),
+    ...fateRecords(),
   ];
 }
 
@@ -759,6 +760,14 @@ function atlasView(host, chapter = 0, findTitle = null) {
       banner(i, title) +
       `<div class="aBody"><p>${story}</p><div id="aPrompt"></div><small>${src}</small>
        <div class="aNav"><button id="aNext">Следующее предание　›</button>${a !== b ? `<button id="aRelated">К главе ${roman(b - 1)} · ${chapters[b - 1].title}　↗</button>` : ""}</div></div>`;
+    const tale = fates.find(f=>f.hero+" · "+f.title===title);
+    if (tale) {
+      const link = document.createElement("button");
+      link.id = "aFate";
+      link.textContent = "Сыграть · " + tale.hero;
+      link.onclick = () => fatePlay.open(tale.id);
+      page.querySelector(".aNav").prepend(link);
+    }
     if ($("aRelated")) $("aRelated").onclick = () => atlasView(host, b);
     $("aNext").onclick = () =>
       render(visible[(visible.indexOf(i) + 1) % visible.length]);

@@ -8,7 +8,7 @@ const {
   extras,
   chapters,
   eras,
-  nightTales, pantheon, afterStories, afterPortrait, afterName, afterChaptersFor,
+  fates, fateCycles, fateFor, nightTales, pantheon, afterStories, afterPortrait, afterName, afterChaptersFor,
   bridges,
   names,
   fullStory,
@@ -43,9 +43,10 @@ const {
     read("genealogy.js") + "\n" +
     read("pantheon.js") + "\n" +
     read("aftermaths.js") + "\n" +
+    read("fates.js") + "\n" +
     read("nights.js") + "\n" +
     read("regions.js") +
-    ";({dramas,regions,forks,duets,records:atlasEntries(),paths,annals,extras,chapters,eras,nightTales,pantheon,afterStories,afterPortrait,afterName,afterChaptersFor,bridges,names,fullStory,branches,dialogueOf,readerReview,lineName})",
+    ";({fates,fateCycles,fateFor,dramas,regions,forks,duets,records:atlasEntries(),paths,annals,extras,chapters,eras,nightTales,pantheon,afterStories,afterPortrait,afterName,afterChaptersFor,bridges,names,fullStory,branches,dialogueOf,readerReview,lineName})",
 );
 const assets = {};
 const file = (id) => {
@@ -124,7 +125,7 @@ small a{margin-left:10px}.quote{font-size:1.21em;color:#70402a;font-style:italic
 .nightRead h3,.storyEnd h3,.divine .related{clear:both}.storyEnd summary{color:#734a24}
 @media(max-width:550px){.godIcon{width:118px;float:none;margin:14px auto;display:block}}
 </style></head><body><header>${image("cover", "Гея и Эгейское море")}<div><h1>Эллада</h1><small>Нити мифов</small></div></header><main>
-<h2>От Хаоса до Итаки</h2><p>Начните с рождения Земли или выберите героя в оглавлении. Ссылки под главами ведут к событиям, которые объясняют друг друга. В конце книги есть <a href="#nights">двенадцать вечеров</a>, <a href="#endings">развязки всех глав</a>, <a href="#places">девять историй из прогулки</a>, <a href="#who">справочник богов</a> и <a href="#other">указатель преданий</a>.</p>
+<h2>От Хаоса до Итаки</h2><p>Начните с рождения Земли или выберите героя в оглавлении. Ссылки под главами ведут к событиям, которые объясняют друг друга. В конце книги есть <a href="#fates">двадцать судеб</a>, <a href="#nights">двенадцать вечеров</a>, <a href="#endings">развязки всех глав</a>, <a href="#places">девять историй из прогулки</a>, <a href="#who">справочник богов</a> и <a href="#other">указатель преданий</a>.</p>
 <p>В этом пересказе встречаются греческие поэмы, гимны и трагедии, позднейшие сборники и римские версии. Они не всегда согласны друг с другом. Поэтому рядом с каждой историей приведены её источники. Главы идут по смысловым связям. Поколения героев могут пересекаться во времени.</p>
 <h3 id="menu">Оглавление</h3><nav>${links}</nav>
 ${chapters
@@ -150,7 +151,7 @@ ${fullStory(i, true)}<aside><h3>${extras[i][0]}</h3>${extras[i][2]}<br><small>${
 <p class="leads">${ch.note}</p>
 ${inBook(i)}
 ${readerReview(i)}
-<div class="related">${regions.map((r, j) => (r.chapters.includes(i + 1) ? `<a href="#region${j}">Дороги Эллады · ${r.name}　↗<br><small>${r.connections[i + 1]}</small></a>` : "")).join("")}</div>
+<div class="related">${fates.filter(f=>f.ch===i+1).map(f=>`<a href="#fate-${f.id}">Судьбы · ${f.hero}　↗</a>`).join("")}${regions.map((r, j) => (r.chapters.includes(i + 1) ? `<a href="#region${j}">Дороги Эллады · ${r.name}　↗<br><small>${r.connections[i + 1]}</small></a>` : "")).join("")}</div>
 <details class="pair"><summary>Два голоса · ${duets[i][0]}</summary><small>Монологи написаны для игры</small><p><b>${duets[i][2]}</b>　${duets[i][3]}</p><p><b>${duets[i][5]}</b>　${duets[i][6]}</p><aside>${duets[i][7]}</aside></details>
 ${forks
   .filter((f) => f.ch === i + 1)
@@ -205,6 +206,15 @@ ${r.sites.map(([, title, , body, ref]) => `<h3>${title}</h3><p>${body}</p><small
 <div class="related">${r.chapters.map((n) => `<a href="#ch${n}">${n} · ${chapters[n - 1].title}</a>`).join("")}</div></details>`,
   )
   .join("")}
+<h2 id="fates">Судьбы</h2>
+<p>Семь цепочек преданий. Реплики персонажей написаны для игры. Номера книг и стихов указаны под развязками.</p>
+<nav>${fates.map(f=>`<a href="#fate-${f.id}">${f.hero} · ${f.title}</a>`).join("")}</nav>
+${fateCycles.map(([cycle],i)=>`<h3>${cycle}</h3>`+fates.filter(f=>f.cycle===i).map(f=>`
+<details class="fateRead" id="fate-${f.id}"><summary>${f.hero} · ${f.title}</summary>
+<p>${image(f.art,f.hero,"godIcon")}${f.lead}</p>
+<p><b>${f.voice[0]}</b>　${f.voice[1]}</p><p>${f.end}</p><p>${f.echo}</p>
+<small>${f.source}</small><div class="related" style="clear:both">${[f.ch,f.to].map(ch=>`<a href="#ch${ch}">${ch} · ${chapters[ch-1].title}</a>`).join("")}</div>
+</details>`).join("")).join("")}
 <h2 id="nights">Двенадцать вечеров</h2><nav>${nightTales.map(t=>`<a href="#night-${t.i}">${t.i+1} · ${t.title}</a>`).join("")}</nav>
 ${nightTales.map(t=>`<details class="nightRead" id="night-${t.i}"><summary>${t.title} · ${t.name}</summary>${image(t.art,t.name,"godIcon")}${t.lines.map(x=>`<p>${x}</p>`).join("")}<h3>${t.ending[0]}</h3><p>${t.ending[1]}</p><small>${t.source}</small><h3>${t.echo[0]}</h3><p>${t.echo[1]}</p><small>${t.echo[2]}</small><p><a href="#ch${t.ch}">Глава ${t.ch} · ${chapters[t.ch-1].title}</a></p></details>`).join("")}
 <h2 id="endings">Развязки</h2><nav>${afterStories.map((a,i)=>`<a href="#end-${i+1}">${i+1} · ${a.title}</a>`).join("")}</nav>
@@ -214,12 +224,13 @@ ${pantheon.cards.map(a=>`<details class="divine" id="god-${a.id}"><summary>${a.n
 <p>${image(a.portrait,a.short,"godIcon")}${a.story}</p>
 ${a.note?`<p>${a.note}</p>`:""}
 ${a.question?`<p><b>${a.question}</b> ${a.answer}</p>`:""}
-<small>${a.source}</small><p class="related"><a href="#ch${a.chapter+1}">${chapters[a.chapter].title}</a>${afterChaptersFor(a).map(i=>`<a href="#end-${i+1}">${afterStories[i].title}</a>`).join("")}${a.other.map(id=>`<a href="#god-${id}">${pantheon.by[id].short}</a>`).join("")}</p></details>`).join("")}
+<small>${a.source}</small><p class="related">${fateFor(a.id)?`<a href="#fate-${fateFor(a.id).id}">Судьбы · ${fateFor(a.id).title}</a>`:""}<a href="#ch${a.chapter+1}">${chapters[a.chapter].title}</a>${afterChaptersFor(a).map(i=>`<a href="#end-${i+1}">${afterStories[i].title}</a>`).join("")}${a.other.map(id=>`<a href="#god-${id}">${pantheon.by[id].short}</a>`).join("")}</p></details>`).join("")}
 <h2 id="other">Указатель преданий</h2><nav>${[
   ...regions.flatMap((r, j) =>
     r.sites.map((a) => [r.name + " · " + a[1], "region" + j]),
   ),
-  ...records.map((a) => [a[2], a[0]]),
+  ...fates.map(f=>[f.hero+" · "+f.title,"fate-"+f.id]),
+  ...records.slice(0,records.length-fates.length).map((a) => [a[2], a[0]]),
   ...paths.map((p) => [p.title, p.chapter]),
   ...branches.map((a) => [a[0], a[3]]),
   ...extras.map((a, i) => [a[0], i + 1]),
@@ -235,5 +246,5 @@ ${a.question?`<p><b>${a.question}</b> ${a.answer}</p>`:""}
   )
   .join("")}</nav>
 <p class="leads">Цитаты даны в переводах В. Вересаева, Н. Гнедича и В. Жуковского. Указания на тексты находятся в главах. Для открытия внешних ссылок нужен интернет. В самой книге можно читать и переходить между главами без сети.</p>
-</main><a class="top" href="#menu">↑ К главам</a><script>function openPlace(){const el=document.getElementById(location.hash.slice(1));if(el?.matches("details.region,details.divine,details.storyEnd,details.nightRead")){el.open=true;el.scrollIntoView()}}addEventListener("hashchange",openPlace);addEventListener("load",openPlace);const pictures=${JSON.stringify(assets)};for(let img of document.images)img.src=pictures[img.dataset.src]</script><template>${read("assets/alegreya-sc-license.txt")}</template></body></html>`;
+</main><a class="top" href="#menu">↑ К главам</a><script>function openPlace(){const el=document.getElementById(location.hash.slice(1));if(el?.matches("details.region,details.divine,details.storyEnd,details.nightRead,details.fateRead")){el.open=true;el.scrollIntoView()}}addEventListener("hashchange",openPlace);addEventListener("load",openPlace);const pictures=${JSON.stringify(assets)};for(let img of document.images)img.src=pictures[img.dataset.src]</script><template>${read("assets/alegreya-sc-license.txt")}</template></body></html>`;
 writeFileSync("Книга Эллады.html", html);

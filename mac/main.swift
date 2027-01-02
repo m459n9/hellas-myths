@@ -85,8 +85,8 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
         if !smoke { return }
         if benchmark { measure(view); return }
         if view.url?.lastPathComponent == "book.html" {
-            view.evaluateJavaScript("document.querySelectorAll('details.divine').length===95 && document.querySelectorAll('details.storyEnd').length===20 && document.querySelectorAll('details.atlas').length") { result, err in
-                print("Reader", result ?? "error"); exit((result as? Int) == 203 ? 0 : 3)
+            view.evaluateJavaScript("document.querySelectorAll('details.divine').length===117 && document.querySelectorAll('details.storyEnd').length===20 && document.querySelectorAll('details.atlas').length") { result, err in
+                print("Reader", result ?? "error"); exit((result as? Int) == 223 ? 0 : 3)
             }
         } else { check(view) }
     }
@@ -150,12 +150,12 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
         let js = """
         (()=>{try{
           if (state!=="menu")return "loading";
-          if(!studio.roles.atlasTitan||!studio.roles.hippolyta||journeys[10].length!==12||genealogy.count()!==200||Object.keys(riddles.catalog).length!==20||!album.count().endsWith("143"))return "missing album or challenges";
-          if(atlasEntries().length!==203||!wildGraphs.ForgeBull||!wildGraphs.Erythia)return "missing new chapter assets";
+          if(!studio.roles.atlasTitan||!studio.roles.hippolyta||journeys[10].length!==12||genealogy.count()!==220||Object.keys(riddles.catalog).length!==20||!album.count().endsWith("143"))return "missing album or challenges";
+          if(atlasEntries().length!==223||!wildGraphs.ForgeBull||!wildGraphs.Erythia)return "missing new chapter assets";
           save.fine=true; renderer.setPixelRatio(1.5);
           if(!window.webkit.messageHandlers.saveEdition)return "missing export";
           contents();library(4,pantheon.by.ares.index);
-          if(document.querySelectorAll("[data-god-id]").length!==95||!document.querySelector(".godBust img")?.src.startsWith("data:image/webp"))return "missing pantheon";
+          if(document.querySelectorAll("[data-god-id]").length!==117||!document.querySelector(".godBust img")?.src.startsWith("data:image/webp"))return "missing pantheon";
           library(0,3);$("readAfter").click();
           if(state!=="after"||document.querySelectorAll("[data-end]").length!==20)return "missing chapter endings";
           document.querySelector("[data-part]").click();$("afterOther").click();$("afterSort").click();
@@ -167,7 +167,11 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
             const b=nightBoard(n,j),sol=b.solve(b.start);
             if(!sol.length||!b.won(sol.reduce(b.change,b.start)))return "night puzzle "+n+"."+j;
           }
-          $("nightExit").click();titleScreen();
+          $("nightExit").click();contents();$("openFates").click();
+          if(state!=="fates" || document.querySelectorAll("[data-fate]").length!==20)return "missing fates";
+          document.querySelector('[data-fate="daphne"]').click();
+          if(!document.querySelector("[data-move]"))return "missing arrows";
+          $("fateExit").click();titleScreen();
           localStorage.setItem("hellas-plates-1",JSON.stringify(["origins0"]));
           album.open();$("makeBook").click();
           if(state!=="folio"||!$("leafSave")||!$("leaf").innerText.includes(echoes.origins0.speech))return "missing book";

@@ -7,12 +7,12 @@ const fs = require("node:fs"),
 const raw = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 assert.equal(raw.length, 20);
 const scripts =
-  "story myths remembrance voyage dramas epochs scrolls atlas forks voices genealogy pantheon aftermaths nights regions".split(
+  "story myths remembrance voyage dramas epochs scrolls atlas forks voices genealogy pantheon aftermaths nights fates regions".split(
     " ",
   );
 const data = vm.runInNewContext(
   scripts.map((k) => fs.readFileSync(k + ".js", "utf8")).join("\n") +
-    ";({atlas:atlasEntries(),duets,paths,forks,afterStories,nightTales,pantheon,regions})",
+    ";({atlas:atlasEntries(),duets,paths,forks,afterStories,nightTales,fates,pantheon,regions})",
 );
 const sum = (f) => raw.reduce((n, r) => n + r[f], 0);
 const seen = new Set();
@@ -38,6 +38,7 @@ const parts = {
     data.forks.map((f) => [f.intro, f.branches.map((b) => b.slice(6, 9))]),
   ),
   regions: words(data.regions.map((r) => r.sites.map((s) => s[3]))),
+  fates: words(data.fates.map(f => [f.lead,f.voice[1],f.end,f.echo])),
   nights: words(data.nightTales.map((t) => [t.lines, t.ending[1], t.echo[1]])),
   endings: words(
     data.afterStories.map((a) => [a.intro, a.parts.map((p) => p[2])]),

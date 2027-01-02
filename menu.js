@@ -91,6 +91,7 @@ function contents() {
   setState("contents");
   $("overlay").innerHTML =
     `<div class="bookContents"><div class="cap">Книга Эллады</div><h2>Оглавление</h2>
+ <button id="openFates" onclick="fatePlay.open(null,contents)">Судьбы · ${fatePlay.total()} / ${fates.length}　›</button>
  <button id="openNights" onclick="nightPlay.open(Math.max(0,nightTales.findIndex(t=>nightPlay.count(t.i)<3)))">Приключения · ${nightTales.reduce((sum,t)=>sum+nightPlay.count(t.i),0)} / 36　›</button>
  <div class="contentsGrid">
  <button id="filmLibrary" onclick="prologue.library()">Кинозал<small>Фильмы всех глав и финал　›</small></button>

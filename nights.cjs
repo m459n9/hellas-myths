@@ -174,7 +174,7 @@ const assert = require("node:assert/strict");
     );
     await p.waitForSelector("#night-11[open]");
     assert.equal(await p.locator("details.nightRead").count(), 12);
-    assert.equal(await p.locator(".atlas").count(), 203);
+    assert.equal(await p.locator(".atlas").count(), 223);
     console.log(
       "36 trials, 12 conclusions, undo, input, real-time movement, timer, save, replay, recap and reader OK",
     );

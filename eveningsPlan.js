@@ -78,6 +78,10 @@ const itinerary = (() => {
           wander.map(area);
         },
       ]);
+    for (const f of fates) if(f.evening===k) rows.push([
+      "Судьбы · "+f.hero, f.title, fatePlay.done(f.id),
+      () => fatePlay.open(f.id, () => open(k)),
+    ]);
     const tale = nightTales[k];
     rows.push([
       "Приключение · " + nightPlay.count(k) + " / 3",
@@ -95,7 +99,7 @@ const itinerary = (() => {
     const rows = tasks(night);
     setState("itinerary");
     $("overlay").innerHTML =
-      `<div class="itinerary${rows.length>=9?" packedItinerary":""}"><div class="cap">Полный маршрут　·　В игре ` +
+      `<div class="itinerary${rows.length>=9?" packedItinerary":""}${rows.length>10?" longItinerary":""}"><div class="cap">Полный маршрут　·　В игре ` +
       journal.duration({played:pace.summary().active}) +
       "</div><h2>" +
       titles[night] +

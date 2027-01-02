@@ -39,6 +39,7 @@ const pace = (() => {
       prologue.waiting()
     )
       return null;
+    if (state === "fates") return fatePlay.current() ? "fate-"+fatePlay.current() : null;
     if (state === "night") return "night-"+nightPlay.index;
     if (!hasJourney() && !inHellas()) return null;
     if (["roads", "laurels", "library", "variants", "after"].includes(state))
@@ -87,6 +88,11 @@ const pace = (() => {
     else if (bucket.startsWith("night-")) {
       const times = ledger.nights ??= Array(12).fill(0);
       times[nightPlay.index] += sec;
+      ledger.extra += sec;
+    } else if (bucket.startsWith("fate-")) {
+      const times = ledger.fates ??= {};
+      const id = bucket.slice(5);
+      times[id] = (times[id] || 0) + sec;
       ledger.extra += sec;
     } else ledger[bucket] += sec;
     save.played = (save.played || 0) + sec;
@@ -180,6 +186,10 @@ const pace = (() => {
     if(data.nights) {
       report.push("", "В том числе в дополнениях");
       data.nights.forEach((sec,i) => report.push(nightTales[i].title+"　·　"+stamp(sec)));
+    }
+    if (data.fates) {
+      report.push("", "Судьбы · в составе дополнений");
+      for(const f of fates) if(data.fates[f.id]) report.push(f.hero+"　·　"+stamp(data.fates[f.id]));
     }
     const finishLine=data.finish?
       "До первого финала　"+stamp(data.finish.active)+"　·　из них сюжет　"+stamp(data.finish.first):"";

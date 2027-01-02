@@ -182,12 +182,12 @@ const target = (name) =>
     assert.equal(decoded.clips, 5);
     assert.ok(decoded.images >= 148);
     await p.goto(target("book"));
-    assert.equal(await p.locator("details.atlas").count(), 203);
+    assert.equal(await p.locator("details.atlas").count(), 223);
     assert.equal(await p.evaluate(() => navigator.onLine), false);
     assert.deepEqual(errors, []);
     assert.deepEqual(result, []);
     console.log(
-      "Offline · 12 scrolls, saved order, mistakes and solution, 203 reader entries, no remote requests",
+      "Offline · 12 scrolls, saved order, mistakes and solution, 223 reader entries, no remote requests",
     );
   } finally {
     await b.close();

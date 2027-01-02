@@ -129,6 +129,7 @@ const pantheon = (() => {
       "nike muses calliope horae charites hesperides pan asclepius harmonia",
     ],
     ["Между двумя мирами", "circe pasiphae ariadne semele heracles"],
+    ["Герои и героини судеб", "hyacinth daphne lycurgus agave pentheus cecrops erichthonius pandion erechtheus hypsipyle absyrtus glauce eriphyle amphiaraus alcmaeon callirrhoe memnon philoctetes idomeneus menelaus cassandra medea"],
   ];
   const answers = {
     zeus: [
@@ -336,6 +337,7 @@ const pantheon = (() => {
     helios: "Гомеровский гимн II, 51–87",
   };
   const related = {
+    hypsipyle:"medea", callirrhoe:"alcmaeon", cassandra:"apollo", eriphyle:"harmonia",
     ares: "phobos deimos aphrodite athena",
     tartarus: "gaia cronus",
     cyrene: "ares heracles",
@@ -425,7 +427,7 @@ const pantheon = (() => {
         answer: answers[id]?.[0],
         note: notes[id],
         other,
-        portrait: "god-" + id,
+        portrait: group === "Герои и героини судеб" ? "tale-" + (id==="medea" ? "witch" : id) : "god-" + id,
         index: cards.length,
         alias: aliases[id] || "",
       };
@@ -519,6 +521,7 @@ function godIndex(list, page, selection) {
     <small class="godText">${source}</small>
     <div class="godActions"><button id="godChapter" class="primary">Глава ${roman(chapter)} · ${chapters[chapter].title} ›</button>
     ${endings.map((ending, i) => `<button ${i === 0 ? 'id="godAfter"' : ""} data-story-end="${ending}" title="${afterStories[ending].title}">Развязки · ${roman(ending)}</button>`).join("")}
+    ${fateButton(id)}
     ${kin ? '<button id="godKin">Родословная</button>' : ""}
     ${figure >= 0 && back === "contents" ? '<button id="godPose">В 3D</button>' : ""}</div>`;
     for (const b of page.querySelectorAll("[data-story-end]"))

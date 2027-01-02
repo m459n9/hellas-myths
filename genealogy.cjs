@@ -72,8 +72,9 @@ const { chromium } = require("playwright"),
         new Set(Object.values(people).map((row) => row[2])).size,
       ];
     });
-    assert.equal(check[0], 12);
+    assert.equal(check[0], 14);
     assert.equal(check[1], check[2]);
+    assert.equal(check[2],220);
     assert.equal(check[3], 20);
     const card = () =>
       page.locator("[data-selected]").getAttribute("data-selected");

@@ -670,6 +670,18 @@ function nextLine(skip = false) {
       };
       menu.append(extra);
     }
+    const tied = fates.filter(f=>f.ch===index+1);
+    if (tied.length) {
+      const link=document.createElement("button");
+      link.id="toFates";
+      const label=()=>link.textContent="Судьбы · "+tied.filter(f=>fatePlay.done(f.id)).length+"/"+tied.length;
+      link.onclick=e=>{
+        e.stopPropagation();
+        fatePlay.open((tied.find(f=>!fatePlay.done(f.id)) || tied[0]).id,label,tied);
+      };
+      label();
+      menu.append(link);
+    }
     $("film").append(menu);
     const toggle = document.createElement("button");
     toggle.id = "quizToggle";
@@ -2482,6 +2494,7 @@ function frame(now) {
   waymark.frame();
   if (prologue.active()) return prologue.tick();
   score.mix();
+  if (state === "fates") return;
   if (state === "night") return nightPlay.frame();
   if (state === "arena") return arena.frame();
   if (active()) updateGame();
@@ -2549,6 +2562,7 @@ addEventListener("keydown", (e) => {
   )
     return;
   unlock();
+  if (state === "fates") return fatePlay.key(e);
   if (state === "night") return nightPlay.key(e);
   if (state === "after") return afterwords.key(e);
   if (state === "arena") return arena.key(e);

@@ -505,6 +505,7 @@ function library(tab = 0, sel = index, round = 0) {
       sel +
       ',0)">Проверить себя</button>' +
       `<button id="readAfter" data-chapter="${sel}" onclick="afterwords.open(${sel})">${afterwords.label(sel)}　›</button>` +
+      fates.filter(f=>f.ch===sel+1).map(f=>`<button class="fateLink" onclick="fatePlay.open('${f.id}')">Судьбы · ${f.hero}　›</button>`).join("") +
       nightTales.filter(v=>v.ch===sel+1).map(v=>`<button class="nightLink" onclick="nightPlay.open(${v.i})">${v.title}　›</button>`).join("") +
       (paths.some((o) => o.chapter === sel + 1)
         ? '<button onclick="roads.open(' +

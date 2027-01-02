@@ -28,8 +28,8 @@ const assert = require("node:assert/strict");
       const q = (s) => document.querySelector(s);
       const cards = pantheon.cards;
       if (
-        cards.length !== 95 ||
-        new Set(cards.map((a) => file(a.portrait + ".webp"))).size !== 95
+        cards.length !== 117 ||
+        new Set(cards.map((a) => file(a.portrait + ".webp"))).size !== 117
       )
         issues.push("portraits");
       for (const a of cards) {
@@ -38,7 +38,7 @@ const assert = require("node:assert/strict");
         q(selector).click();
         const img = q(".godBust img");
         await img.decode();
-        if (img.naturalWidth < 300 || img.src !== file("god-" + id + ".webp"))
+        if (img.naturalWidth < 300 || img.src !== file(a.portrait + ".webp"))
           issues.push(id + " picture");
         if (
           !a.role ||
@@ -210,10 +210,10 @@ const assert = require("node:assert/strict");
         document.body.textContent.split("undefined").length === 1,
       ];
     });
-    assert.deepEqual(results, [95, 20, 0, true, true]);
+    assert.deepEqual(results, [117, 20, 0, true, true]);
     assert.deepEqual(errors, []);
     console.log(
-      "95 biographies, 40 stories, 20 event chains, autosave, recap, standalone reader OK",
+      "117 biographies, 40 stories, 20 event chains, autosave, recap, standalone reader OK",
     );
   } finally {
     await browser.close();

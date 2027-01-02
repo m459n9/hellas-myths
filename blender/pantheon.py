@@ -116,6 +116,28 @@ done()
 for asset in ["pipes","thyrsus","poppies","grapevine"]:
  for code in P:library[asset].materials.append(pigment(code))
 journey_roles="""
+pandion elder wave crown fork seafarer long staff - 66543f a7743a 347895 251c4b d5b56c
+amphiaraus elder mane laurel sage scale plate spear - 807366 e7a672 665585 5e3b49 ecbd7a
+absyrtus warrior short tide trim armor split blade - 321b30 7e2a1f 257780 453e76 f6cc7b
+hyacinth boy wave runnerBand - hunter short - - 542332 a35730 83427e 335b80 ffc065
+daphne maiden windswept laurel - verdure long branch - 693626 d67c36 60864c 15545c f8e896
+semele maiden bun tiara - chiton long - - 302034 773a40 b1562a 592c50 fff1b0
+lycurgus warrior short war sage armor plate blade - 381a13 713134 743141 401d22 d58b5a
+pentheus boy short crown - scale plate - - 402027 682924 4b3f6a 962d2e f3c265
+agave matron mane grapevine - hide long thyrsus - 401832 993331 b54634 663557 f2b273
+cecrops elder wave crown sage scale long staff - 43392b 86745a 447464 203a4a f4da8d
+erichthonius boy curly laurel - armor short spear shield 272330 965029 217679 384684 e4bc64
+erechtheus warrior underhelm guard fork scale plate spear - 4f2d28 b68256 7c464f 34304c e7b859
+hypsipyle girl braid crown - robe long - - 382130 7c412a 78304e 1a6976 fac35d
+glauce girl braids roses - peplos long rose - 976232 edb65a c77b5b 943759 fff3b8
+eriphyle matron royal tiara - robe long - - 2a1b31 9d5743 532560 882754 e9bd63
+alcmaeon warrior windswept runnerBand trim hunter split blade - 522623 9b4625 3e585c 654245 f6c46b
+callirrhoe maiden golden tide - musician long - - 19465b 42898c 369d9d 4c4c90 d8fada
+memnon warrior curly sun trim armor plate spear shield 251628 593131 7b2450 281b3b ffb83c
+philoctetes warrior mane vine fork hide short bow - 3b211e 79352b 944933 3e3e35 e0ab67
+cassandra maiden braid veil - robe long torch - 282333 6d3931 b43828 7e333d ecc477
+idomeneus elder short guard sage scale plate blade - 4b3839 a28b7d 1c476e 326f84 d5a557
+menelaus warrior wave crown trim seafarer long - - 982e17 e07231 324069 6a2f29 f3c556
 callisto maiden braid runnerBand - hunter short bow - 402433 a84335 28696e 96384a eabb64
 psyche girl golden roses - chiton long vial - 803e2c e7a45b 58b9c1 662d58 d4ade3
 triptolemus boy wave orchard - verdure long sheaf - 4f2114 a55323 315a45 ecc882 f8995b
@@ -133,7 +155,7 @@ for item in journey_roles.strip().splitlines():
  name=item.split()[0]
  definitions[name]=item
  epilogue_cast.append(name)
-pale={"chaos":"575187","tartarus":"743735","erebus":"505079","aether":"e7c39c","hypnos":"ceacb2","hyperion":"b25225","pontus":"7c969e","styx":"a0adc3","thetis":"c8b6b4","iris":"bf7945","triton":"968971","boreas":"a6adbc","moirae":"b47c70","asclepius":"b77451","ceto":"82a196","dionysus":"dd8d63"}
+pale={"memnon":"713924","philoctetes":"b36b43","idomeneus":"c68f6c","chaos":"575187","tartarus":"743735","erebus":"505079","aether":"e7c39c","hypnos":"ceacb2","hyperion":"b25225","pontus":"7c969e","styx":"a0adc3","thetis":"c8b6b4","iris":"bf7945","triton":"968971","boreas":"a6adbc","moirae":"b47c70","asclepius":"b77451","ceto":"82a196","dionysus":"dd8d63"}
 body=source[source.index('for ix,role in enumerate('):source.index(" bones['root'].location=((")]
 body=body.replace('roles.strip().splitlines()', '[definition]').replace("colors=[skin0,", "colors=[pale.get(idol,skin0),")
 body=body.replace("if key=='sphinx':","if key in ['nike','iris','eros','boreas','zephyrus','notus','hypnos','eos']:")

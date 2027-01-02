@@ -1,0 +1,652 @@
+#openFates {
+  position: absolute;
+  left: 0;
+  top: 29px;
+  font: 20px Text;
+  padding: 12px 18px;
+  border-color: #74cabc;
+  color: #a9f7e3;
+}
+.fateLink,
+#toFates {
+  color: #a9f7e3;
+}
+.itinerary.longItinerary {
+  padding: 10px 40px;
+}
+.longItinerary .nightTasks {
+  gap: 5px;
+}
+.longItinerary .nightTasks button {
+  font-size: 19px;
+  padding: 4px 12px;
+}
+.longItinerary .nightPath {
+  margin: 9px auto;
+}
+.longItinerary .nightTasks small {
+  font-size: 15px;
+}
+#fateStage {
+  z-index: 39;
+  isolation: isolate;
+  outline: none;
+  color: #ffefdc;
+  background: #180f28;
+  font: 21px/1.32 Text;
+  --jade: #99efdc;
+  --honey: #ffda91;
+  --line: #e0b56a75;
+}
+.fScenery,
+#fateStage:before {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-position: center;
+  background-size: cover;
+}
+#fateStage:before {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(#100d20ee, #181129ab 40%, #110e23f5);
+}
+#fateStage header {
+  display: grid;
+  grid-template-columns: 1fr 3fr 1fr;
+  align-items: center;
+  height: 83px;
+  padding: 0 46px;
+  text-align: center;
+}
+#fateStage header button {
+  justify-self: start;
+}
+#fateCaption {
+  font: 36px Title;
+  letter-spacing: 1px;
+  color: var(--honey);
+}
+#fateStatus {
+  justify-self: end;
+  color: var(--jade);
+  font-size: 19px;
+}
+#fateStage button {
+  font: 20px/1.19 Text;
+  padding: 11px 18px;
+  white-space: normal;
+  box-shadow: none;
+}
+#fateStage button:not(.primary) {
+  background-color: #281d36;
+}
+#fateStage button:focus-visible {
+  outline: 3px solid var(--jade);
+  outline-offset: 2px;
+}
+#fateStage button:disabled {
+  opacity: 0.54;
+  cursor: default;
+  transform: none;
+}
+#fateStage button:not(:disabled):hover {
+  border-color: #fff1ce;
+  filter: brightness(1.2);
+}
+.fIntro,
+.fFoot {
+  text-align: center;
+  font-size: 20px;
+}
+.fIntro {
+  margin: 0 0 19px;
+}
+.fFoot {
+  font-size: 17px;
+  color: #ead3bb;
+  margin-top: 18px;
+}
+.fShelf {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 11px;
+  width: 1352px;
+  margin: auto;
+  animation: nReveal 0.3s both;
+}
+.fc0 {
+  --tone: #ab6c9f;
+}
+.fc1 {
+  --tone: #c36950;
+}
+.fc2 {
+  --tone: #438e97;
+}
+.fc3 {
+  --tone: #506ec7;
+}
+.fc4 {
+  --tone: #ac773d;
+}
+.fc5 {
+  --tone: #a5515a;
+}
+.fc6 {
+  --tone: #498669;
+}
+#fateStage .fShelf button {
+  display: flex;
+  align-items: center;
+  border-radius: 16px;
+  padding: 0 7px 0 0;
+  gap: 7px;
+  overflow: hidden;
+  background: radial-gradient(
+    circle at 5% 45%,
+    var(--tone),
+    #2e2137 46%,
+    #181126
+  );
+  text-align: left;
+  border: 1px solid var(--line);
+  height: 113px;
+  font-size: 17px;
+  color: #f0dccc;
+}
+#fateStage .fShelf .read {
+  border-color: var(--jade);
+}
+.fShelf img {
+  height: 110px;
+  width: 99px;
+  object-fit: contain;
+  filter: drop-shadow(0 7px 5px #130b1daa);
+}
+.fShelf small {
+  display: block;
+  color: var(--honey);
+  font-size: 15px;
+}
+.fShelf b {
+  display: block;
+  font: 26px Title;
+  color: #fff5e6;
+  margin: 4px 0;
+}
+.fShelf .read small {
+  color: var(--jade);
+}
+.fSpread {
+  display: grid;
+  grid-template-columns: 480px 840px;
+  gap: 22px;
+  width: 1342px;
+  margin: auto;
+  height: 610px;
+}
+.fSpread aside,
+#fTable {
+  background: linear-gradient(130deg, #382840fa, #19122bfc 85%);
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow:
+    inset 0 0 0 5px #120c1d55,
+    0 20px 29px #0d061c55;
+  border: 1px solid var(--line);
+  animation: nReveal 0.25s both;
+  min-height: 0;
+}
+.fSpread aside {
+  display: flex;
+  flex-direction: column;
+}
+.fLandscape {
+  position: relative;
+  height: 186px;
+  flex: none;
+  background-size: cover;
+  background-position: center 48%;
+  border-bottom: 1px solid var(--line);
+}
+.fLandscape:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, #180d2ada, transparent 60%),
+    linear-gradient(90deg, #1a112979, transparent 60%);
+}
+.fLandscape img {
+  position: absolute;
+  right: 8px;
+  bottom: 0;
+  height: 188px;
+  filter: drop-shadow(0 3px 10px #210c21a8);
+  animation: nReveal 0.5s both;
+}
+.fLandscape span {
+  position: absolute;
+  left: 23px;
+  bottom: 15px;
+  color: #ffe9b6;
+  text-shadow: 0 2px 4px #180d2a;
+  font-size: 19px;
+}
+.fIntroText {
+  padding: 19px 25px 16px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.fIntroText h2 {
+  font: 33px/1.1 Title;
+  color: var(--honey);
+  margin: 0;
+}
+.fIntroText p {
+  margin: 12px 0;
+  font-size: 20px;
+  line-height: 1.31;
+}
+.fIntroText blockquote {
+  margin: 13px 0 0;
+  padding: 0 0 0 17px;
+  font-size: 19px;
+  border-left: 3px solid #74bcae;
+  color: #d6f4ea;
+}
+.fIntroText blockquote b {
+  display: block;
+  color: var(--jade);
+  margin-bottom: 4px;
+}
+#fTable {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 32px 17px;
+  text-align: center;
+  align-items: center;
+}
+.fType {
+  font: 20px Title;
+  text-transform: uppercase;
+  color: var(--honey);
+  letter-spacing: 2px;
+}
+.fPrompt {
+  font-size: 21px;
+  line-height: 1.22;
+  margin: 9px 0 5px;
+  max-width: 748px;
+}
+#fBoard {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 0;
+  width: 100%;
+}
+#fHint {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 48px;
+  font-size: 18px;
+  color: var(--honey);
+  padding: 0 12px;
+}
+#fTools,
+.fRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+#fTools {
+  border-top: 1px solid #e3b7724d;
+  padding-top: 13px;
+  width: 100%;
+}
+#fTools button {
+  font-size: 18px;
+}
+#fHelp,
+.fRow {
+  color: var(--jade);
+}
+.fRow {
+  font-size: 18px;
+}
+#fateStage .chosen,
+.fSeal {
+  border-color: #71d6b7;
+  color: #c4ffef;
+  background: linear-gradient(#27605b, #163441);
+}
+.fSeal {
+  padding: 9px 22px;
+  border: 1px solid #71d6b7;
+  border-radius: 25px;
+}
+.fGrid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  gap: 10px;
+}
+#fateStage .fSuggest {
+  outline: 4px solid #ffcc6e;
+  outline-offset: 1px;
+}
+#fateStage .solved button {
+  opacity: 1;
+}
+#fBoard.solved {
+  animation: nReveal 0.25s both;
+}
+#fateStage #fBoard button {
+  border-radius: 14px;
+}
+.fPairs {
+  width: 690px;
+}
+.fPairs button small,
+.fTree button small {
+  display: block;
+  font-size: 15px;
+  color: #ffcc8a;
+}
+.fPairs .chosen small {
+  color: #7dead1;
+}
+.fPairs button {
+  min-height: 70px;
+}
+.fChain {
+  width: 576px;
+  gap: 7px;
+}
+#fateStage .fChain button {
+  text-align: left;
+  font-size: 19px;
+  line-height: 24px;
+  padding: 11px 17px;
+}
+.fChain b {
+  display: inline-block;
+  color: var(--honey);
+  width: 37px;
+}
+.fPipe {
+  gap: 5px;
+}
+#fateStage #fBoard .fPipe button {
+  padding: 0;
+  border-radius: 9px;
+  width: 70px;
+  height: 70px;
+}
+.fIn,
+.fOut {
+  width: 168px;
+  color: var(--honey);
+}
+.fIn {
+  align-self: flex-start;
+  padding-top: 24px;
+}
+.fOut {
+  align-self: flex-end;
+  padding-bottom: 24px;
+}
+.fMaze {
+  gap: 4px;
+}
+.fMaze span {
+  display: grid;
+  place-items: center;
+  width: 69px;
+  height: 49px;
+  background: #49395688;
+  border-radius: 8px;
+  color: #b79471;
+  font:
+    30px Georgia,
+    serif;
+}
+.fMaze .wall {
+  background: #151425;
+  box-shadow: inset 0 0 0 1px #b3885466;
+}
+.fMaze .home {
+  color: #ffd180;
+  background: #a4622a85;
+}
+.fMaze .self {
+  background: #23605f;
+  color: #c8ffea;
+  font:
+    bold 41px Georgia,
+    serif;
+}
+.fMaze .warn,
+.fMaze .patrol {
+  color: #ff8971;
+}
+.fFace {
+  gap: 3px;
+}
+#fateStage #fBoard .fFace button {
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: linear-gradient(#683f49, #2f283d);
+}
+.fFace span {
+  display: block;
+  position: relative;
+  width: 68px;
+  height: 340px;
+  background-size: 340px 340px;
+}
+.fFace i {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 5px;
+  background: #ffcc74;
+}
+.fTree,
+.fHeir {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 18px;
+  line-height: 19px;
+  color: #ce9b62;
+}
+#fateStage .fTree button {
+  padding: 7px 22px;
+  width: 210px;
+}
+.fHeir {
+  align-self: flex-start;
+}
+.fShips button svg {
+  display: block;
+  margin-bottom: 5px;
+}
+.fRune {
+  color: var(--honey);
+  padding: 15px 11px;
+  min-width: 90px;
+  border-bottom: 2px solid #ffdd9777;
+}
+.fRune.lit {
+  color: var(--jade);
+}
+.fForms {
+  min-width: 555px;
+}
+.fOutcome {
+  text-align: left;
+  animation: nReveal 0.5s ease both;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  padding: 5px 13px 12px;
+}
+.fOutcome p {
+  font-size: 22px;
+  line-height: 1.34;
+  margin: 13px 0;
+}
+.fOutcome small {
+  font-size: 17px;
+  color: #dec69d;
+}
+.fRule {
+  width: 95px;
+  border-top: 2px solid #d8b37199;
+}
+.fBottom,
+.fDots {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.fBottom {
+  height: 108px;
+  justify-content: center;
+  gap: 28px;
+}
+#fateStage .fDots button {
+  padding: 0;
+  border: 2px solid var(--tone);
+  background: radial-gradient(var(--tone), #180e29);
+  border-radius: 50%;
+  position: relative;
+  width: 48px;
+  height: 48px;
+}
+#fateStage .fDots [aria-current="true"] {
+  transform: scale(1.16);
+  border-color: #ffdb95;
+}
+.fDots img {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.fDots .read:after {
+  content: "✓";
+  position: absolute;
+  bottom: -9px;
+  right: -4px;
+  color: #baffe6;
+  font-size: 15px;
+  border-radius: 50%;
+  background: #214541;
+  padding: 1px 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #fateStage * {
+    animation: none !important;
+  }
+}
+#fateStage svg {
+  display: block;
+}
+#fateStage .fShips button {
+  padding: 5px 16px;
+}
+#fateStage .fOlive {
+  gap: 5px;
+}
+#fateStage #fBoard .fOlive button {
+  width: 74px;
+  height: 50px;
+  padding: 0;
+  border-radius: 8px;
+  font:
+    30px Georgia,
+    serif;
+}
+#fateStage .fOlive svg {
+  margin: auto;
+}
+#fateStage #fBoard .fOlive .water {
+  background: #155671;
+  color: #a6f2ff;
+  opacity: 1;
+}
+.fJewels {
+  display: flex;
+  gap: 17px;
+  margin: 4px 0 10px;
+}
+.fJewels b {
+  position: relative;
+  font:
+    40px Georgia,
+    serif;
+  text-align: center;
+  line-height: 58px;
+  width: 62px;
+  height: 62px;
+  color: var(--gem);
+  border: 2px solid #946441;
+  border-radius: 50%;
+  background: #1d1528;
+}
+.fJewels b + b:before {
+  content: "";
+  position: absolute;
+  top: 28px;
+  left: -19px;
+  width: 17px;
+  height: 3px;
+  background: #b38b5d;
+}
+.fJewels small {
+  position: absolute;
+  bottom: -8px;
+  left: 17px;
+  width: 25px;
+  font: 15px Text;
+  border-radius: 40px;
+  background: #5e4142;
+  color: #ffe2a3;
+}
+.fArrows {
+  gap: 13px;
+}
+.fArrows span {
+  display: block;
+  width: 182px;
+  font: 23px Text;
+  color: #ffe9d0;
+}
+#fateStage .switchArrow {
+  font-size: 25px;
+  color: #ffe2a3;
+  border-color: #dbac61;
+  padding: 8px 17px;
+}
+.fBridge {
+  margin-top: 15px;
+  color: #a5e7dc;
+  font-size: 20px;
+}
+.aNav:has(#aFate) {
+  flex-wrap: wrap;
+}
+#aFate {
+  color: #9ee4d8;
+}
