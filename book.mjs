@@ -8,7 +8,7 @@ const {
   extras,
   chapters,
   eras,
-  pantheon, afterStories, afterPortrait, afterName, afterChaptersFor,
+  nightTales, pantheon, afterStories, afterPortrait, afterName, afterChaptersFor,
   bridges,
   names,
   fullStory,
@@ -43,8 +43,9 @@ const {
     read("genealogy.js") + "\n" +
     read("pantheon.js") + "\n" +
     read("aftermaths.js") + "\n" +
+    read("nights.js") + "\n" +
     read("regions.js") +
-    ";({dramas,regions,forks,duets,records:atlasEntries(),paths,annals,extras,chapters,eras,pantheon,afterStories,afterPortrait,afterName,afterChaptersFor,bridges,names,fullStory,branches,dialogueOf,readerReview,lineName})",
+    ";({dramas,regions,forks,duets,records:atlasEntries(),paths,annals,extras,chapters,eras,nightTales,pantheon,afterStories,afterPortrait,afterName,afterChaptersFor,bridges,names,fullStory,branches,dialogueOf,readerReview,lineName})",
 );
 const assets = {};
 const file = (id) => {
@@ -120,10 +121,10 @@ small a{margin-left:10px}.quote{font-size:1.21em;color:#70402a;font-style:italic
 @media print{.top{display:none}article{break-before:page}}
 .divine,.storyEnd{display:flow-root;scroll-margin-top:12px;overflow-wrap:anywhere}
 .godIcon{width:min(31%,160px);float:left;margin:0 18px 6px 0;border-radius:50%;background:radial-gradient(#925844,#392238)}
-.storyEnd h3,.divine .related{clear:both}.storyEnd summary{color:#734a24}
+.nightRead h3,.storyEnd h3,.divine .related{clear:both}.storyEnd summary{color:#734a24}
 @media(max-width:550px){.godIcon{width:118px;float:none;margin:14px auto;display:block}}
 </style></head><body><header>${image("cover", "Гея и Эгейское море")}<div><h1>Эллада</h1><small>Нити мифов</small></div></header><main>
-<h2>От Хаоса до Итаки</h2><p>Начните с рождения Земли или выберите героя в оглавлении. Ссылки под главами ведут к событиям, которые объясняют друг друга. В конце книги есть <a href="#endings">развязки всех глав</a>, <a href="#places">девять историй из прогулки</a>, <a href="#who">справочник богов</a> и <a href="#other">указатель преданий</a>.</p>
+<h2>От Хаоса до Итаки</h2><p>Начните с рождения Земли или выберите героя в оглавлении. Ссылки под главами ведут к событиям, которые объясняют друг друга. В конце книги есть <a href="#nights">двенадцать вечеров</a>, <a href="#endings">развязки всех глав</a>, <a href="#places">девять историй из прогулки</a>, <a href="#who">справочник богов</a> и <a href="#other">указатель преданий</a>.</p>
 <p>В этом пересказе встречаются греческие поэмы, гимны и трагедии, позднейшие сборники и римские версии. Они не всегда согласны друг с другом. Поэтому рядом с каждой историей приведены её источники. Главы идут по смысловым связям. Поколения героев могут пересекаться во времени.</p>
 <h3 id="menu">Оглавление</h3><nav>${links}</nav>
 ${chapters
@@ -204,6 +205,8 @@ ${r.sites.map(([, title, , body, ref]) => `<h3>${title}</h3><p>${body}</p><small
 <div class="related">${r.chapters.map((n) => `<a href="#ch${n}">${n} · ${chapters[n - 1].title}</a>`).join("")}</div></details>`,
   )
   .join("")}
+<h2 id="nights">Двенадцать вечеров</h2><nav>${nightTales.map(t=>`<a href="#night-${t.i}">${t.i+1} · ${t.title}</a>`).join("")}</nav>
+${nightTales.map(t=>`<details class="nightRead" id="night-${t.i}"><summary>${t.title} · ${t.name}</summary>${image(t.art,t.name,"godIcon")}${t.lines.map(x=>`<p>${x}</p>`).join("")}<h3>${t.ending[0]}</h3><p>${t.ending[1]}</p><small>${t.source}</small><h3>${t.echo[0]}</h3><p>${t.echo[1]}</p><small>${t.echo[2]}</small><p><a href="#ch${t.ch}">Глава ${t.ch} · ${chapters[t.ch-1].title}</a></p></details>`).join("")}
 <h2 id="endings">Развязки</h2><nav>${afterStories.map((a,i)=>`<a href="#end-${i+1}">${i+1} · ${a.title}</a>`).join("")}</nav>
 <h2 id="who">Боги и их знаки</h2>
 <nav>${[...pantheon.cards].sort((a,b)=>a.short.localeCompare(b.short,"ru")).map(a=>`<a href="#god-${a.id}">${a.name}</a>`).join("")}</nav>
@@ -232,5 +235,5 @@ ${a.question?`<p><b>${a.question}</b> ${a.answer}</p>`:""}
   )
   .join("")}</nav>
 <p class="leads">Цитаты даны в переводах В. Вересаева, Н. Гнедича и В. Жуковского. Указания на тексты находятся в главах. Для открытия внешних ссылок нужен интернет. В самой книге можно читать и переходить между главами без сети.</p>
-</main><a class="top" href="#menu">↑ К главам</a><script>function openPlace(){const el=document.getElementById(location.hash.slice(1));if(el?.matches("details.region,details.divine,details.storyEnd")){el.open=true;el.scrollIntoView()}}addEventListener("hashchange",openPlace);addEventListener("load",openPlace);const pictures=${JSON.stringify(assets)};for(let img of document.images)img.src=pictures[img.dataset.src]</script><template>${read("assets/alegreya-sc-license.txt")}</template></body></html>`;
+</main><a class="top" href="#menu">↑ К главам</a><script>function openPlace(){const el=document.getElementById(location.hash.slice(1));if(el?.matches("details.region,details.divine,details.storyEnd,details.nightRead")){el.open=true;el.scrollIntoView()}}addEventListener("hashchange",openPlace);addEventListener("load",openPlace);const pictures=${JSON.stringify(assets)};for(let img of document.images)img.src=pictures[img.dataset.src]</script><template>${read("assets/alegreya-sc-license.txt")}</template></body></html>`;
 writeFileSync("Книга Эллады.html", html);

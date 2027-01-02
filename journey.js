@@ -486,6 +486,7 @@ function chapterEnd() {
   tell("@recall", () => enter(index + 1));
 }
 function ending() {
+  pace.finish();
   setState("finish");
   delete save.codaAt;
   save.ending = true;
@@ -654,6 +655,21 @@ function nextLine(skip = false) {
       afterwords.open(index);
     };
     menu.append(trial, coda);
+    const night = nightTales.findIndex(v => v.ch === index+1);
+    if (night >= 0) {
+      const extra = document.createElement("button");
+      extra.id = "playNight";
+      const refreshNight = () => {
+        extra.textContent = "Приключение · " + nightPlay.count(night) + "/3";
+      };
+      extra.title = nightTales[night].title;
+      refreshNight();
+      extra.onclick = e => {
+        e.stopPropagation();
+        nightPlay.open(night, refreshNight);
+      };
+      menu.append(extra);
+    }
     $("film").append(menu);
     const toggle = document.createElement("button");
     toggle.id = "quizToggle";
@@ -2466,6 +2482,7 @@ function frame(now) {
   waymark.frame();
   if (prologue.active()) return prologue.tick();
   score.mix();
+  if (state === "night") return nightPlay.frame();
   if (state === "arena") return arena.frame();
   if (active()) updateGame();
   if (state === "roads") roads.frame();
@@ -2532,6 +2549,7 @@ addEventListener("keydown", (e) => {
   )
     return;
   unlock();
+  if (state === "night") return nightPlay.key(e);
   if (state === "after") return afterwords.key(e);
   if (state === "arena") return arena.key(e);
   if (state === "gifts") {

@@ -115,10 +115,24 @@ for z in [0,.31]:rod((-.21,-.036,z),(.21,-.036,z),.018,leather)
 done()
 for asset in ["pipes","thyrsus","poppies","grapevine"]:
  for code in P:library[asset].materials.append(pigment(code))
-epilogue_cast="cureteWest pandora pyrrha singer ghost wing stone witch captain oedipus antigone iphigenia fast paris andromache orestes sailor wife".split()
+journey_roles="""
+callisto maiden braid runnerBand - hunter short bow - 402433 a84335 28696e 96384a eabb64
+psyche girl golden roses - chiton long vial - 803e2c e7a45b 58b9c1 662d58 d4ade3
+triptolemus boy wave orchard - verdure long sheaf - 4f2114 a55323 315a45 ecc882 f8995b
+antaeus titan short - fork hide short - - 3f1c19 772419 713a23 906338 f2bd52
+philomela girl braids veil - robe long thread - 312332 805579 b995c1 823c79 ffe3be
+peleus warrior wave vine trim armor plate spear - 512c2a 975333 15324d e2a052 aacadc
+aeneas warrior helm guard fork scale plate blade shield 3b1c24 6d2611 861c2e bd7233 e9b248
+ino matron royal tide - robe long - - 2c2346 586484 87daca 245270 ffda9e
+"""
+epilogue_cast="prince cureteWest pandora pyrrha singer ghost wing stone witch captain oedipus antigone iphigenia fast paris andromache orestes sailor wife".split()
 pantheon_dir_cast.update({name:name for name in epilogue_cast})
 definitions={k:wardrobe[v] for k,v in pantheon_dir_cast.items()}
 definitions.update({line.split()[0]:line for line in extra.strip().splitlines()})
+for item in journey_roles.strip().splitlines():
+ name=item.split()[0]
+ definitions[name]=item
+ epilogue_cast.append(name)
 pale={"chaos":"575187","tartarus":"743735","erebus":"505079","aether":"e7c39c","hypnos":"ceacb2","hyperion":"b25225","pontus":"7c969e","styx":"a0adc3","thetis":"c8b6b4","iris":"bf7945","triton":"968971","boreas":"a6adbc","moirae":"b47c70","asclepius":"b77451","ceto":"82a196","dionysus":"dd8d63"}
 body=source[source.index('for ix,role in enumerate('):source.index(" bones['root'].location=((")]
 body=body.replace('roles.strip().splitlines()', '[definition]').replace("colors=[skin0,", "colors=[pale.get(idol,skin0),")

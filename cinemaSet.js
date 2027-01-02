@@ -378,8 +378,17 @@ function filmStage(film) {
     swarm.frustumCulled = false;
     return swarm;
   }
+  // Invisible sets still cost a full matrix traversal in Three.js. Only the
+  // live set belongs to the scene graph. The director retains the others.
+  let onStage;
+  const dawn = new T.Color(0xfba365), daylight = new T.Color(0xffdfab);
+  root.fog = new T.Fog(0x383461, 6, 37);
   function play(stage, u, i, t, shot) {
-    for (let a of sets) a.visible = a === stage;
+    if (stage !== onStage) {
+      if (onStage) root.remove(onStage);
+      root.add(stage);
+      onStage = stage;
+    }
     const { d, sx, blue, h, events } = stage.userData;
     clock.value = t;
     day.value = d;
@@ -388,14 +397,12 @@ function filmStage(film) {
     sunH.value = h;
     skyGlow.value = 0;
     spark.intensity = 0;
-    root.fog = new T.Fog(
-      new T.Color(0x383461).lerp(new T.Color(0xfba365), d),
-      6,
-      37,
-    );
+    root.fog.color.setHex(0x383461).lerp(dawn, d);
+    root.fog.near = 6;
+    root.fog.far = 37;
     hemi.intensity = 0.66 + 0.69 * d;
     light.intensity = 1.38 + 1.06 * d;
-    light.color.set(0xb0c4ff).lerp(new T.Color(0xffdfab), d);
+    light.color.setHex(0xb0c4ff).lerp(daylight, d);
     // Restore authored positions even when seeking backwards between sets.
     for (const [object, pos] of placed) object.position.copy(pos);
     placed.clear();
@@ -438,6 +445,7 @@ function filmStage(film) {
     light,
   };
   const director = (film.direct || filmStories[film.act])(lib);
+  for (const set of sets) if (set !== onStage) root.remove(set);
   return {
     show(shot, seconds) {
       const u = clamp((seconds - shot.start) / shot.length, 0, 1);

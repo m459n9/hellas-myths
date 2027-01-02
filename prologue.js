@@ -159,6 +159,7 @@ const prologue = (() => {
     if (!r) return;
     r.at = clamp(v, 0, r.film.duration - 0.02);
     r.prev = -1;
+    r.slider = null;
     if (track && track.readyState) track.currentTime = r.film.start + r.at;
     speechStop();
     paint(respeak && !r.paused);
@@ -195,13 +196,14 @@ const prologue = (() => {
   function mix() {
     if (!track || !reel) return;
     const r = reel;
-    track.volume = clamp(
+    const volume = clamp(
       (save.musicLevel ?? 1) *
         (r.voice ? 0.15 : 0.32) *
         Math.min(1, 0.23 + r.at * 0.75, (r.film.duration - r.at) * 0.77),
       0,
       1,
     );
+    if (Math.abs(track.volume - volume) > 0.00001) track.volume = volume;
   }
   function speak() {
     if (
@@ -279,6 +281,10 @@ const prologue = (() => {
       next,
       base,
       prev: -1,
+      rows: new Map(),
+      stableShot: null,
+      captionPaints: 0,
+      frames: 0,
       replay: fromLibrary,
       all,
       paused: false,
@@ -441,12 +447,16 @@ const prologue = (() => {
       c.font = "31px Text";
       c.textAlign = "center";
       c.textBaseline = "middle";
-      const rows = [""];
-      for (let word of s.text.split(" ")) {
-        let last = rows.length - 1,
-          next = (rows[last] + " " + word).trim();
-        if (c.measureText(next).width > 1140) rows.push(word);
-        else rows[last] = next;
+      let rows = reel.rows.get(s);
+      if (!rows) {
+        rows = [""];
+        for (let word of s.text.split(" ")) {
+          let last = rows.length - 1,
+            next = (rows[last] + " " + word).trim();
+          if (c.measureText(next).width > 1140) rows.push(word);
+          else rows[last] = next;
+        }
+        reel.rows.set(s, rows);
       }
       c.shadowBlur = 7;
       c.shadowColor = "#050316";
@@ -479,7 +489,18 @@ const prologue = (() => {
       f = r.film;
     let shot = f.shots.findLast((s) => s.start <= r.at);
     r.art.show(shot, r.at);
-    captions(f, shot, r.at, r.subs);
+    // The 2D overlay has its own persistent canvas. Keep it intact while
+    // only the 3D scene is moving. Always repaint fades, title and seeks.
+    const local = r.at - shot.start;
+    const still = shot.index > 0 && local >= 0.24 &&
+      local <= shot.length - 0.21 && r.at <= f.duration - 0.55;
+    r.frames++;
+    if (!still || r.stableShot !== shot || r.drawnSubs !== r.subs || r.prev < 0) {
+      captions(f, shot, r.at, r.subs);
+      r.captionPaints++;
+      r.stableShot = still ? shot : null;
+      r.drawnSubs = r.subs;
+    }
     if (r.prev !== shot.index) {
       r.prev = shot.index;
       scene.line = { id: shot.actor, text: shot.text };
@@ -492,9 +513,15 @@ const prologue = (() => {
         speak();
       }
     }
-    $("reelTime").value = String(r.at);
-    $("reelClock").textContent =
-      stamp(r.at) + " / " + stamp(Math.ceil(f.duration));
+    const second = Math.floor(r.at);
+    if (r.slider == null || Math.abs(r.at - r.slider) >= 0.08 || !withSpeech || r.prevClock !== second) {
+      $("reelTime").value = String(r.at);
+      r.slider = r.at;
+    }
+    if (r.prevClock !== second) {
+      $("reelClock").textContent = stamp(second) + " / " + stamp(Math.ceil(f.duration));
+      r.prevClock = second;
+    }
   }
   function tick() {
     if (!reel || reel.paused || document.hidden) return;

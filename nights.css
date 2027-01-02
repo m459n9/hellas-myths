@@ -1,0 +1,704 @@
+.bookContents {
+  position: relative;
+}
+#openNights {
+  position: absolute;
+  right: 0;
+  top: 29px;
+  font: 20px Text;
+  padding: 12px 18px;
+  border-color: #e4aa65;
+  color: #ffe4a2;
+}
+#nightQuest {
+  z-index: 38;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: 86px 606px 118px;
+  outline: none;
+  background: #160f24;
+  color: #fff3db;
+}
+.nBack,
+#nightQuest:before {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-size: cover;
+  background-position: center;
+}
+#nightQuest:before {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(
+    #0e0a1eec,
+    #25132a8a 40%,
+    #120b20b0 70%,
+    #0b0718fa
+  );
+}
+#nightBar {
+  display: grid;
+  grid-template-columns: 1fr 3fr 1fr;
+  align-items: center;
+  margin: 0 46px;
+  text-align: center;
+}
+#nightBar button {
+  justify-self: start;
+  font-size: 18px;
+}
+#nightBar span:last-child {
+  justify-self: end;
+  color: #ffdb9d;
+  font: 18px Text;
+}
+#nightCap {
+  font: 32px Title;
+  color: #ffe3a4;
+  letter-spacing: 1px;
+}
+#nightMain {
+  display: grid;
+  grid-template-columns: 340px 650px 340px;
+  gap: 17px;
+  justify-content: center;
+}
+#nightMain aside,
+.nTable,
+.nEnding {
+  border-radius: 22px;
+  border: 1px solid #bb905b;
+  background: linear-gradient(155deg, #35263df3, #19152df5);
+  box-shadow:
+    0 14px 38px #10081a77,
+    inset 0 0 0 4px #160e2580;
+  min-height: 0;
+  animation: nReveal 0.32s ease-out both;
+}
+#nightMain aside {
+  display: flex;
+  flex-direction: column;
+  padding: 26px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.nCast {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  border-bottom: 1px solid #cb965b88;
+  padding-bottom: 20px;
+}
+.nCast img,
+.nEnding img {
+  width: 108px;
+  height: 108px;
+  background: radial-gradient(#b1754e, #3e2645);
+  border: 2px solid #cc975e;
+  border-radius: 50%;
+}
+#nightMain small {
+  font: 16px/1.34 Text;
+  color: #e6c393;
+  display: block;
+}
+#nightMain h2 {
+  font: 34px/1.13 Title;
+  margin: 6px 0;
+  color: #ffe0a0;
+}
+#nightMain p {
+  font: 21px/1.39 Text;
+  margin: 16px 0;
+}
+#nightMain aside:first-child > small {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #dda16150;
+}
+#nightMain .nHelp > small {
+  font: 28px Title;
+}
+#nMessage {
+  font: 19px/1.35 Text;
+  color: #87e7d6;
+}
+#nButtons {
+  display: grid;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 14px;
+}
+#nButtons button {
+  font-size: 19px;
+}
+#nButtons button:disabled {
+  opacity: 0.45;
+}
+.nTable {
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 45%, #443045e8, #11172cf5 73%);
+  display: grid;
+  grid-template-rows: 84px 1fr;
+  overflow: hidden;
+}
+#nightMain .nTable h2 {
+  align-self: end;
+  font-size: 40px;
+  border-bottom: 1px solid #d7965966;
+  padding-bottom: 12px;
+  margin: 0 32px;
+}
+#nBoard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding-bottom: 14px;
+}
+#nBoard.cleared:after,
+#nBoard.defeat:after {
+  content: "✓　Пройдено";
+  position: absolute;
+  bottom: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 17px Text;
+  padding: 7px 29px;
+  border: 1px solid #6ed2ad;
+  background: #173e3a;
+  color: #aaf8dc;
+  border-radius: 24px;
+  pointer-events: none;
+}
+#nBoard.defeat:after {
+  content: "Попробуй ещё";
+  border-color: #f1a77a;
+  background: #6c2c38;
+  color: #fff;
+}
+#nBoard.cleared button,
+#nBoard.defeat button {
+  pointer-events: none;
+}
+#nightsList {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+}
+#nightsList button {
+  width: 80px;
+  height: 77px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  padding: 0;
+  background: #241930;
+  border-radius: 40px;
+}
+#nightsList img {
+  height: 71px;
+  width: 71px;
+  border-radius: 50%;
+  object-fit: contain;
+}
+#nightsList span {
+  position: absolute;
+  bottom: -10px;
+  border-radius: 12px;
+  border: 1px solid #99683e;
+  font: 16px Title;
+  width: 43px;
+  background: #180f25;
+  line-height: 21px;
+}
+#nightsList .finished span {
+  color: #9efadc;
+  border-color: #81cfb1;
+}
+#nightsList .finished span:before {
+  content: "✓ ";
+}
+#nightsList .begun span {
+  background: #634557;
+}
+#nightsList button[aria-current="true"] {
+  border-color: #ffe3a2;
+  background: #8b503d;
+  box-shadow: 0 0 22px #f4bd5680;
+  transform: translateY(-5px);
+}
+#playNight,
+.nightLink {
+  color: #ffcf79;
+}
+.nEnding {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: 282px 1fr;
+  gap: 48px;
+  align-items: center;
+  padding: 22px 60px;
+}
+.nEnding > div:first-child {
+  text-align: center;
+}
+.nEnding img {
+  width: 270px;
+  height: 270px;
+  margin-bottom: 18px;
+}
+#nightMain .nEnding h2 {
+  margin-top: 17px;
+}
+#nightMain .nEnding p {
+  margin: 8px 0 9px;
+}
+.nEnding .nStrip {
+  margin-top: 22px;
+}
+.nSign {
+  font: 22px Text;
+  color: #ffe8b8;
+}
+.nStrip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+#nBoard button.chosen {
+  border-color: #fff18a;
+  background: #693834;
+  transform: translateY(-8px);
+  box-shadow: 0 0 18px #ffca657a;
+}
+.nSky,
+.nBeam {
+  position: relative;
+}
+.nSky {
+  height: 438px;
+  width: 600px;
+  background: radial-gradient(#ffd78880 1px, transparent 1.4px) 0 0/51px 33px;
+}
+.nSky svg,
+.nBeam svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 0 5px #f9b45399);
+}
+button.nStar {
+  width: 53px;
+  height: 53px;
+  margin: -26px 0 0 -26px;
+  position: absolute;
+  border-radius: 50%;
+  padding: 0;
+  background: radial-gradient(#7d5057, #41243c);
+  color: #fff2be;
+  border-color: #ffcf75;
+  box-shadow: 0 0 20px #e1b35866;
+  font: 25px Title;
+}
+.nStar:hover {
+  box-shadow: 0 0 28px #ffc056;
+}
+.nGrid {
+  --unit: min(92px, calc(418px / var(--n)));
+  display: grid;
+  grid-template-columns: repeat(var(--n), var(--unit));
+  grid-auto-rows: var(--unit);
+  place-content: center;
+  gap: 4px;
+}
+.nGrid > * {
+  padding: 0;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font: 27px Text;
+  line-height: 1.08;
+}
+.nGrid > button {
+  border: 1px solid #996449;
+}
+.nBeam b {
+  position: absolute;
+  left: -48px;
+  color: #ffda72;
+  transform: translateY(-50%);
+  font: 34px Text;
+}
+.nBeam b + b {
+  right: -46px;
+  left: auto;
+}
+.nBeam .nGrid {
+  width: 420px;
+  height: 420px;
+  --unit: calc(420px / var(--n));
+  gap: 0;
+  background: #14102980;
+}
+.nBeam .nGrid > * {
+  border: 1px solid #8b684455;
+}
+.nBeam button.nMirror {
+  background: linear-gradient(145deg, #31686f, #242339);
+  font: 37px Text;
+  color: #c2fff0;
+  border-color: #65b2b7;
+}
+.nJar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 7px 9px;
+  border-radius: 7px 7px 32px 32px;
+  background: linear-gradient(90deg, #342036, #745349, #3d2038);
+  border: 2px solid #c58a5c;
+  border-top-width: 6px;
+}
+.nJar > span {
+  height: 192px;
+  width: 56px;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 7px;
+  align-items: center;
+}
+.nJar i {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 2px solid #ffedbf99;
+  font: 28px Text;
+  color: #190d28;
+  border-radius: 50%;
+  box-shadow: inset -5px -7px 7px #2c143566;
+  background: #ffcb61;
+}
+.nJar i.seed1 {
+  background: #51d8cc;
+}
+.nJar i.seed2 {
+  background: #ff7b6f;
+}
+.nJar i.seed3 {
+  background: #c5a1ff;
+}
+.nJar i.seed4 {
+  background: #d8ea84;
+}
+.plot,
+.waves,
+.cinders {
+  --unit: calc(338px / var(--n));
+}
+.nGrid button.nEarth {
+  background: #684638;
+  color: #eebb8a;
+}
+.nGrid .nEarth.rock {
+  background: #322439;
+  color: #8b7b7b;
+}
+.nGrid button.nEarth.sown {
+  background: #2f6155;
+  color: #ffe28e;
+}
+.nGrid button.next,
+.nGrid .nNext {
+  border: 2px solid #fae293;
+  box-shadow: inset 0 0 18px #f0bd5277;
+}
+.nFight {
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  height: 206px;
+  position: relative;
+  border-bottom: 5px solid #d19b61;
+}
+.nFight img {
+  height: 185px;
+  filter: drop-shadow(0 5px 12px #080313bb);
+}
+.nFight img + img {
+  transform: scaleX(-1);
+  height: 200px;
+}
+.nFight.lift img + img {
+  animation: nLift 0.3s ease-out both;
+}
+.nFight.bend img + img {
+  transform: scaleX(-1) rotate(14deg);
+  height: 162px;
+}
+.nGauge {
+  height: 44px;
+  border-radius: 12px;
+  border: 2px solid #ab875a;
+  background: #10142a;
+  position: relative;
+  width: 518px;
+  margin: 18px 0;
+}
+.nGauge i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(#ffdd85, #b57029);
+  box-shadow: 0 0 19px #efa348;
+  border-radius: 8px;
+}
+.nGauge b {
+  position: absolute;
+  height: 60px;
+  top: -10px;
+  margin-left: -4px;
+  width: 8px;
+  background: white;
+  border-radius: 4px;
+  box-shadow: 0 0 18px white;
+}
+.nChannel {
+  width: 540px;
+  height: 150px;
+  overflow: hidden;
+  background: repeating-radial-gradient(
+    ellipse at bottom,
+    #104558bb,
+    #184962bb 9px,
+    #347b85aa 12px,
+    #144962bb 17px
+  );
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 56% 24%;
+}
+.nChannel .nRocks {
+  position: absolute;
+  inset: 0;
+  width: 540px;
+  height: 150px;
+}
+.nChannel div {
+  position: relative;
+  width: 100px;
+  height: 83px;
+  color: var(--gold);
+  font: 56px Text;
+  filter: drop-shadow(0 6px 10px #17142a);
+}
+.nScale {
+  width: 490px;
+  height: 190px;
+  display: flex;
+  align-items: center;
+  position: relative;
+  justify-content: center;
+}
+.nScale > div {
+  width: 100%;
+  height: 12px;
+  border-radius: 8px;
+  background: #bd824f;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.nScale b {
+  font: 29px Title;
+  background: #6a4237;
+  border: 2px solid #ffcf82;
+  padding: 8px 25px;
+  border-radius: 10px;
+}
+.nScale:before {
+  content: "";
+  width: 95px;
+  height: 80px;
+  position: absolute;
+  bottom: 10px;
+  background: #e3bc81;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.nWeight {
+  font-size: 22px;
+  padding: 14px 10px;
+  background: #432b36;
+}
+#nightMain .nWeight small {
+  margin-bottom: 7px;
+}
+.loom {
+  gap: 3px;
+}
+.loom > span {
+  font: 18px Text;
+  white-space: pre;
+  color: #e9c896;
+}
+.loom > span.nMatch {
+  color: #81f6d5;
+}
+.loom > button {
+  background: #eadfc4;
+  border-radius: 4px;
+  border: 2px dashed #ae957e;
+}
+.loom > button.stitch {
+  background: repeating-linear-gradient(
+    45deg,
+    #713061,
+    #983971 5px,
+    #532744 7px
+  );
+  border-color: #ffbaba;
+}
+.nElement {
+  display: grid;
+  gap: 9px;
+  place-items: center;
+  width: 151px;
+}
+.nElement b {
+  font-size: 50px;
+}
+.e0 {
+  background: #803531;
+}
+.e1 {
+  background: #275779;
+}
+.e2 {
+  background: #3e624f;
+}
+.nForm {
+  font: 37px Text;
+  display: grid;
+  place-items: center;
+  width: 65px;
+  height: 70px;
+  border-bottom: 2px solid #96704e;
+}
+.nForm.seen {
+  color: #7de6c5;
+}
+.nForm.reveal {
+  animation: nReveal 0.32s both;
+  color: #ffce72;
+}
+.nGrid .nMe img {
+  width: 88%;
+  max-height: 100%;
+  border-radius: 50%;
+  background: #0d1127;
+  border: 2px solid #ffe682;
+}
+.nGrid .nMe {
+  overflow: hidden;
+}
+.waves > *,
+.cinders > * {
+  background: #332633;
+}
+.waves > * {
+  background: #20516a;
+  color: #baffef;
+}
+.waves .hazard {
+  background: #171429;
+  color: #9a8394;
+}
+.cinders .hazard {
+  background: #733440;
+  color: #ffac5f;
+}
+.nGrid .ngate {
+  color: #ffdf74;
+  background: #215544;
+}
+.nGrid .debris {
+  color: #ffdea1;
+  background: #735142;
+}
+.nStrip button.nOff {
+  opacity: 0.38;
+  pointer-events: none;
+}
+.nStrip .nDir,
+.nStrip .nOff {
+  padding: 7px 23px;
+}
+.knots button {
+  background: #291e3d;
+  font-size: 36px;
+}
+.knots button.gilt {
+  color: #ffecae;
+  background: radial-gradient(#b46732, #633243);
+  border-color: #f6cd75;
+}
+.knots .preview {
+  box-shadow: inset 0 0 0 3px #85e8d0;
+}
+.itinerary .nightTasks {
+  gap: 9px;
+}
+.itinerary .nightTasks button {
+  padding: 8px 15px;
+}
+@keyframes nLift {
+  from {
+    transform: scaleX(-1);
+  }
+  to {
+    transform: translate(-46px, -45px) scaleX(-1) rotate(-25deg);
+  }
+}
+@keyframes nReveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #nightQuest * {
+    animation: none !important;
+  }
+}
+
+.itinerary.packedItinerary {
+  padding: 16px 46px;
+}
+.packedItinerary .nightTasks {
+  gap: 7px;
+}
+.packedItinerary .nightTasks button {
+  padding: 5px 12px;
+  font-size: 20px;
+}
+.packedItinerary .nightTasks small {
+  margin-bottom: 2px;
+  font-size: 16px;
+}
+.packedItinerary h2 {
+  font-size: 45px;
+}

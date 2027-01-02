@@ -39,6 +39,7 @@ const pace = (() => {
       prologue.waiting()
     )
       return null;
+    if (state === "night") return "night-"+nightPlay.index;
     if (!hasJourney() && !inHellas()) return null;
     if (["roads", "laurels", "library", "variants", "after"].includes(state))
       return "extra";
@@ -83,7 +84,11 @@ const pace = (() => {
     const ledger = (save.pace ??= fresh());
     if (typeof bucket === "number")
       ledger.parts[Math.floor(bucket / 3)][bucket % 3] += sec;
-    else ledger[bucket] += sec;
+    else if (bucket.startsWith("night-")) {
+      const times = ledger.nights ??= Array(12).fill(0);
+      times[nightPlay.index] += sec;
+      ledger.extra += sec;
+    } else ledger[bucket] += sec;
     save.played = (save.played || 0) + sec;
     dirty += sec;
     if (dirty >= 15) flush();
@@ -117,6 +122,14 @@ const pace = (() => {
       earlier = Math.max(0, (save.played || 0) - active),
       totals = [0, 1, 2].map((k) => sum(data.parts.map((a) => a[k])));
     return { data, chaptersTotal, totals, first, active, earlier };
+  }
+  // Never derive a first-finish time from an old save or a return to the ending.
+  function finish() {
+    flush();
+    if(save.ending || save.done.length !== chapters.length || !save.pace || save.pace.finish) return;
+    const {first,active,data,chaptersTotal}=summary();
+    if(chaptersTotal.some(t=>!t))return;
+    data.finish={first,active,extra:data.extra,replay:data.replay};
   }
   function show(returnTo) {
     flush();
@@ -164,6 +177,13 @@ const pace = (() => {
     const note =
       "«В мире» включает бои и дорогу. В «Дополнениях» учтены прогулки, путешествия, испытания, библиотека и атлас. Время на паузе и в фоне, просмотр альбома, кинозал и бездействие дольше минуты исключены.";
     const old = earlier >= 1 ? "Вне этого замера　·　" + stamp(earlier) : "";
+    if(data.nights) {
+      report.push("", "В том числе в дополнениях");
+      data.nights.forEach((sec,i) => report.push(nightTales[i].title+"　·　"+stamp(sec)));
+    }
+    const finishLine=data.finish?
+      "До первого финала　"+stamp(data.finish.active)+"　·　из них сюжет　"+stamp(data.finish.first):"";
+    if(finishLine)report.splice(2,0,finishLine);
     report.push("", note, old);
     $("overlay").innerHTML =
       `<section class="journeyTime"><header><div><div class="cap">Путь до Итаки　·　${save.done.length} / 20</div><h2>Время в игре</h2></div><button id="timeReport">Текст отчёта</button><button id="timeBack">Вернуться　×</button></header>
@@ -177,7 +197,7 @@ const pace = (() => {
       .join("")}</div>
     <div class="timeScroll" tabindex="0"><table><thead><tr><th>Глава</th>${titles.map((v, j) => "<th>" + v + " · " + stamp(totals[j]) + "</th>").join("")}<th>Всего</th></tr></thead><tbody>${rows}</tbody></table></div>
     <textarea id="timeText" aria-label="Отчёт для копирования" readonly hidden></textarea>
-    <p>${note}</p><small>${old}</small></section>`;
+    <p>${note}</p><small>${finishLine||old}</small></section>`;
     $("timeBack").onclick = back;
     $("timeText").value = report.join("\n");
     $("timeReport").onclick = () => {
@@ -199,5 +219,5 @@ const pace = (() => {
     }
     return true;
   }
-  return { clock, flush, show, key, reset, summary };
+  return { clock, flush, show, key, reset, summary, finish };
 })();

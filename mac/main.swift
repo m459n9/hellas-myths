@@ -42,6 +42,9 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
         }
         config.mediaTypesRequiringUserActionForPlayback = []
         if smoke { config.websiteDataStore = .nonPersistent() }
+        if benchmark, #available(macOS 14.0, *) {
+            config.preferences.inactiveSchedulingPolicy = .none
+        }
         let view = WKWebView(frame: frame, configuration: config)
         view.navigationDelegate = self
         win.contentView = view
@@ -83,7 +86,7 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
         if benchmark { measure(view); return }
         if view.url?.lastPathComponent == "book.html" {
             view.evaluateJavaScript("document.querySelectorAll('details.divine').length===95 && document.querySelectorAll('details.storyEnd').length===20 && document.querySelectorAll('details.atlas').length") { result, err in
-                print("Reader", result ?? "error"); exit((result as? Int) == 179 ? 0 : 3)
+                print("Reader", result ?? "error"); exit((result as? Int) == 203 ? 0 : 3)
             }
         } else { check(view) }
     }
@@ -108,7 +111,8 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
           const stat=optics.stats();
           if(stat.failed||!stat.width||renderer.getContext().getError())throw Error("WebGL: "+label);
           results.push({scene:label,firstMs:first,meanFps:Math.round(160000/d.reduce((a,b)=>a+b)),
-            p95ms:Math.round(d[151]),maxMs:Math.round(d[159]),width:stat.width,triangles:stat.triangles});
+            captionPaints:prologue.status?.captionPaints,filmFrames:prologue.status?.frames,
+            over50:d.filter(ms=>ms>50).length,p95ms:Math.round(d[151]),maxMs:Math.round(d[159]),width:stat.width,triangles:stat.triangles});
         }
         for(const [i,j] of [[0,0],[10,9],[11,2]]){
            const [x,y]=journeys[i][j].start || [-3,4];
@@ -147,7 +151,7 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
         (()=>{try{
           if (state!=="menu")return "loading";
           if(!studio.roles.atlasTitan||!studio.roles.hippolyta||journeys[10].length!==12||genealogy.count()!==200||Object.keys(riddles.catalog).length!==20||!album.count().endsWith("143"))return "missing album or challenges";
-          if(atlasEntries().length!==179||!wildGraphs.ForgeBull||!wildGraphs.Erythia)return "missing new chapter assets";
+          if(atlasEntries().length!==203||!wildGraphs.ForgeBull||!wildGraphs.Erythia)return "missing new chapter assets";
           save.fine=true; renderer.setPixelRatio(1.5);
           if(!window.webkit.messageHandlers.saveEdition)return "missing export";
           contents();library(4,pantheon.by.ares.index);
@@ -157,7 +161,13 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
           document.querySelector("[data-part]").click();$("afterOther").click();$("afterSort").click();
           for(let i=0;i<3;i++)document.querySelector('[data-beat="'+i+'"]').click();
           $("afterDone").click();if(state!=="library"||save.afterStories[3]!==7)return "lost chapter ending";
-          titleScreen();
+          titleScreen();contents();$("openNights").click();
+          if(state!=="night" || document.querySelectorAll("[data-night]").length!==12)return "missing nights";
+          for(let n=0;n<12;n++)for(let j=0;j<3;j++){
+            const b=nightBoard(n,j),sol=b.solve(b.start);
+            if(!sol.length||!b.won(sol.reduce(b.change,b.start)))return "night puzzle "+n+"."+j;
+          }
+          $("nightExit").click();titleScreen();
           localStorage.setItem("hellas-plates-1",JSON.stringify(["origins0"]));
           album.open();$("makeBook").click();
           if(state!=="folio"||!$("leafSave")||!$("leaf").innerText.includes(echoes.origins0.speech))return "missing book";

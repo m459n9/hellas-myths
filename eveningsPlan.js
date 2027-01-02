@@ -78,6 +78,13 @@ const itinerary = (() => {
           wander.map(area);
         },
       ]);
+    const tale = nightTales[k];
+    rows.push([
+      "Приключение · " + nightPlay.count(k) + " / 3",
+      tale.title,
+      nightPlay.count(k) === 3,
+      () => nightPlay.open(k, () => open(k)),
+    ]);
     return rows;
   }
   function open(
@@ -88,11 +95,11 @@ const itinerary = (() => {
     const rows = tasks(night);
     setState("itinerary");
     $("overlay").innerHTML =
-      '<div class="itinerary"><div class="cap">Полный маршрут　·　В игре ' +
-      journal.duration(save) +
+      `<div class="itinerary${rows.length>=9?" packedItinerary":""}"><div class="cap">Полный маршрут　·　В игре ` +
+      journal.duration({played:pace.summary().active}) +
       "</div><h2>" +
       titles[night] +
-      '</h2><p>Выберите вечер. Галочкой отмечены законченные истории.</p><div class="nightPath">' +
+      `</h2><p>Завершено за вечер　${rows.filter(r=>r[2]).length} / ${rows.length}　·　Весь маршрут　${evenings.flatMap((_,i)=>tasks(i)).filter(r=>r[2]).length} / ${evenings.reduce((n,_,i)=>n+tasks(i).length,0)}</p><div class="nightPath">` +
       evenings
         .map(
           (_, i) =>

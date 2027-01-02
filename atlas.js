@@ -662,6 +662,7 @@ function atlasEntries() {
     ),
     ...atlasAdditions,
     ...scrollRecords(),
+    ...nightRecords(),
   ];
 }
 
