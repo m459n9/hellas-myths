@@ -8,7 +8,7 @@ const {
   extras,
   chapters,
   eras,
-  gods,
+  pantheon, afterStories, afterPortrait, afterName, afterChaptersFor,
   bridges,
   names,
   fullStory,
@@ -40,8 +40,11 @@ const {
     "\n" +
     read("voices.js") +
     "\n" +
+    read("genealogy.js") + "\n" +
+    read("pantheon.js") + "\n" +
+    read("aftermaths.js") + "\n" +
     read("regions.js") +
-    ";({dramas,regions,forks,duets,records:atlasEntries(),paths,annals,extras,chapters,eras,gods,bridges,names,fullStory,branches,dialogueOf,readerReview,lineName})",
+    ";({dramas,regions,forks,duets,records:atlasEntries(),paths,annals,extras,chapters,eras,pantheon,afterStories,afterPortrait,afterName,afterChaptersFor,bridges,names,fullStory,branches,dialogueOf,readerReview,lineName})",
 );
 const assets = {};
 const file = (id) => {
@@ -115,8 +118,12 @@ small a{margin-left:10px}.quote{font-size:1.21em;color:#70402a;font-style:italic
 .top{position:fixed;bottom:18px;right:18px;background:#261434;color:#ffdda3;border:1px solid #d99455;border-radius:36px;font:16px system-ui;text-decoration:none;padding:9px 18px}
 @media(max-width:650px){main{padding:0 20px 60px}body{font-size:18px}nav{grid-template-columns:1fr}header div{left:4%;top:32%}h2{font-size:1.9em}}
 @media print{.top{display:none}article{break-before:page}}
+.divine,.storyEnd{display:flow-root;scroll-margin-top:12px;overflow-wrap:anywhere}
+.godIcon{width:min(31%,160px);float:left;margin:0 18px 6px 0;border-radius:50%;background:radial-gradient(#925844,#392238)}
+.storyEnd h3,.divine .related{clear:both}.storyEnd summary{color:#734a24}
+@media(max-width:550px){.godIcon{width:118px;float:none;margin:14px auto;display:block}}
 </style></head><body><header>${image("cover", "Гея и Эгейское море")}<div><h1>Эллада</h1><small>Нити мифов</small></div></header><main>
-<h2>От Хаоса до Итаки</h2><p>Начните с рождения Земли или выберите героя в оглавлении. Ссылки под главами ведут к событиям, которые объясняют друг друга. В конце книги есть <a href="#places">девять историй из прогулки</a>, <a href="#who">справочник богов</a> и <a href="#other">указатель преданий</a>.</p>
+<h2>От Хаоса до Итаки</h2><p>Начните с рождения Земли или выберите героя в оглавлении. Ссылки под главами ведут к событиям, которые объясняют друг друга. В конце книги есть <a href="#endings">развязки всех глав</a>, <a href="#places">девять историй из прогулки</a>, <a href="#who">справочник богов</a> и <a href="#other">указатель преданий</a>.</p>
 <p>В этом пересказе встречаются греческие поэмы, гимны и трагедии, позднейшие сборники и римские версии. Они не всегда согласны друг с другом. Поэтому рядом с каждой историей приведены её источники. Главы идут по смысловым связям. Поколения героев могут пересекаться во времени.</p>
 <h3 id="menu">Оглавление</h3><nav>${links}</nav>
 ${chapters
@@ -178,7 +185,10 @@ ${records
           "</p>",
       )
       .join("")}</details>
-<p>${bridges[i]}</p></article>`,
+<p>${bridges[i]}</p><details class="storyEnd" id="end-${i+1}"><summary>Развязки · ${afterStories[i].title}</summary>
+<p>${afterStories[i].intro}</p>
+${afterStories[i].parts.map(([id,title,body,source])=>`<h3>${afterName(id)} · ${title}</h3>${image(afterPortrait(id),afterName(id),"godIcon")}<p>${body}</p><small>${source}</small>`).join("")}
+</details></article>`,
   )
   .join("")}
 <h2 id="places">Дороги Эллады</h2>
@@ -194,8 +204,14 @@ ${r.sites.map(([, title, , body, ref]) => `<h3>${title}</h3><p>${body}</p><small
 <div class="related">${r.chapters.map((n) => `<a href="#ch${n}">${n} · ${chapters[n - 1].title}</a>`).join("")}</div></details>`,
   )
   .join("")}
+<h2 id="endings">Развязки</h2><nav>${afterStories.map((a,i)=>`<a href="#end-${i+1}">${i+1} · ${a.title}</a>`).join("")}</nav>
 <h2 id="who">Боги и их знаки</h2>
-${gods.map(([id, name, area, story, q, i]) => `<details open><summary>${name}</summary><p><b>${area}</b></p><p>${story}</p><a href="#ch${i + 1}">${q}</a></details>`).join("")}
+<nav>${[...pantheon.cards].sort((a,b)=>a.short.localeCompare(b.short,"ru")).map(a=>`<a href="#god-${a.id}">${a.name}</a>`).join("")}</nav>
+${pantheon.cards.map(a=>`<details class="divine" id="god-${a.id}"><summary>${a.name} · ${a.role}</summary>
+<p>${image(a.portrait,a.short,"godIcon")}${a.story}</p>
+${a.note?`<p>${a.note}</p>`:""}
+${a.question?`<p><b>${a.question}</b> ${a.answer}</p>`:""}
+<small>${a.source}</small><p class="related"><a href="#ch${a.chapter+1}">${chapters[a.chapter].title}</a>${afterChaptersFor(a).map(i=>`<a href="#end-${i+1}">${afterStories[i].title}</a>`).join("")}${a.other.map(id=>`<a href="#god-${id}">${pantheon.by[id].short}</a>`).join("")}</p></details>`).join("")}
 <h2 id="other">Указатель преданий</h2><nav>${[
   ...regions.flatMap((r, j) =>
     r.sites.map((a) => [r.name + " · " + a[1], "region" + j]),
@@ -216,5 +232,5 @@ ${gods.map(([id, name, area, story, q, i]) => `<details open><summary>${name}</s
   )
   .join("")}</nav>
 <p class="leads">Цитаты даны в переводах В. Вересаева, Н. Гнедича и В. Жуковского. Указания на тексты находятся в главах. Для открытия внешних ссылок нужен интернет. В самой книге можно читать и переходить между главами без сети.</p>
-</main><a class="top" href="#menu">↑ К главам</a><script>function openPlace(){const el=document.getElementById(location.hash.slice(1));if(el?.matches("details.region")){el.open=true;el.scrollIntoView()}}addEventListener("hashchange",openPlace);addEventListener("load",openPlace);const pictures=${JSON.stringify(assets)};for(let img of document.images)img.src=pictures[img.dataset.src]</script><template>${read("assets/alegreya-sc-license.txt")}</template></body></html>`;
+</main><a class="top" href="#menu">↑ К главам</a><script>function openPlace(){const el=document.getElementById(location.hash.slice(1));if(el?.matches("details.region,details.divine,details.storyEnd")){el.open=true;el.scrollIntoView()}}addEventListener("hashchange",openPlace);addEventListener("load",openPlace);const pictures=${JSON.stringify(assets)};for(let img of document.images)img.src=pictures[img.dataset.src]</script><template>${read("assets/alegreya-sc-license.txt")}</template></body></html>`;
 writeFileSync("Книга Эллады.html", html);

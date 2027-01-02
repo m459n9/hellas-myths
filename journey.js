@@ -503,7 +503,7 @@ function ending() {
       save.done.length +
       " / 20　 Преданий · " +
       save.lore.length +
-      ' / 20</p><div class="row"><button id="endTime" onclick="pace.show(ending)">Время в игре</button><button id="finishBook" class="primary" onclick="folio.open()">Собрать книгу</button><button onclick="album.open()">Альбом</button><button onclick="library()">Книга мифов</button><button onclick="library(6,0)">Повторить мифы</button><button class="primary" onclick="enter(0)">К истокам</button></div>',
+      ' / 20</p><div class="row"><button id="endAfter" data-chapter="19" onclick="afterwords.open(19)">' + afterwords.label(19) + '</button><button id="endTime" onclick="pace.show(ending)">Время в игре</button><button id="finishBook" class="primary" onclick="folio.open()">Собрать книгу</button><button onclick="album.open()">Альбом</button><button onclick="library()">Книга мифов</button><button onclick="library(6,0)">Повторить мифы</button><button class="primary" onclick="enter(0)">К истокам</button></div>',
   );
 }
 function stopFilm() {
@@ -645,7 +645,15 @@ function nextLine(skip = false) {
         scene.start = t;
       });
     };
-    menu.append(trial);
+    const coda = document.createElement("button");
+    coda.id = "toAfter";
+    coda.dataset.chapter = index;
+    coda.textContent = afterwords.label(index);
+    coda.onclick = (event) => {
+      event.stopPropagation();
+      afterwords.open(index);
+    };
+    menu.append(trial, coda);
     $("film").append(menu);
     const toggle = document.createElement("button");
     toggle.id = "quizToggle";
@@ -2520,10 +2528,11 @@ addEventListener("keydown", (e) => {
     e.altKey ||
     e.ctrlKey ||
     state === "load" ||
-    e.target?.id === "kinSearch"
+    ["kinSearch", "godSearch", "godGroup"].includes(e.target?.id)
   )
     return;
   unlock();
+  if (state === "after") return afterwords.key(e);
   if (state === "arena") return arena.key(e);
   if (state === "gifts") {
     if(e.code==="Escape")resume();

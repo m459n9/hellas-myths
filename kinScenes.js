@@ -534,6 +534,8 @@ athena|Покровительница Итаки|Родные женихов и�
     return `<svg viewBox="0 0 72 72" aria-hidden="true" class="ksSeal"><path d="${path}"/></svg>`;
   }
   function portrait(id) {
+    const divine = pantheon.by[id];
+    if (divine) return '<img alt="" src="' + file(divine.portrait + ".webp") + '">';
     const role = models[id] || id;
     if (cache.has(role)) return cache.get(role);
     if (noWebGL || !studio.roles[role]) return emblem(id);

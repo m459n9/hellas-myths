@@ -40,7 +40,7 @@ const pace = (() => {
     )
       return null;
     if (!hasJourney() && !inHellas()) return null;
-    if (["roads", "laurels", "library", "variants"].includes(state))
+    if (["roads", "laurels", "library", "variants", "after"].includes(state))
       return "extra";
     const type = {
       field: 0,

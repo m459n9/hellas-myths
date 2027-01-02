@@ -94,7 +94,7 @@ function contents() {
  <div class="contentsGrid">
  <button id="filmLibrary" onclick="prologue.library()">Кинозал<small>Фильмы всех глав и финал　›</small></button>
  <button id="kinScenesButton" onclick="kinScenes.open(index)">Кто есть кто <small>Узнай героя по поступку　·　20 схем　›</small></button>
- <button onclick="library(0,index)" id="allChapters">Главы и родословная<small>Тексты, персонажи и источники</small></button>
+ <button onclick="library(0,index)" id="allChapters">Главы, боги и родословная<small>Истории, развязки и источники</small></button>
  <button onclick="roads.open();roads.atlas()" id="allMyths">Атлас преданий<small>Свитки, версии мифов и поиск</small></button>
  <button id="galleryButton" onclick="portraits.open()">Герои Эллады<small>Рассмотри фигуры в движении</small></button>
  <button id="duets" onclick="roads.open();roads.voices()">Два голоса<small>Чтение на двенадцать вечеров</small></button>

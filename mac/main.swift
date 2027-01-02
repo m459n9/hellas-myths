@@ -82,7 +82,7 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
         if !smoke { return }
         if benchmark { measure(view); return }
         if view.url?.lastPathComponent == "book.html" {
-            view.evaluateJavaScript("document.querySelectorAll('details.atlas').length") { result, err in
+            view.evaluateJavaScript("document.querySelectorAll('details.divine').length===95 && document.querySelectorAll('details.storyEnd').length===20 && document.querySelectorAll('details.atlas').length") { result, err in
                 print("Reader", result ?? "error"); exit((result as? Int) == 179 ? 0 : 3)
             }
         } else { check(view) }
@@ -150,6 +150,14 @@ final class Hellas: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
           if(atlasEntries().length!==179||!wildGraphs.ForgeBull||!wildGraphs.Erythia)return "missing new chapter assets";
           save.fine=true; renderer.setPixelRatio(1.5);
           if(!window.webkit.messageHandlers.saveEdition)return "missing export";
+          contents();library(4,pantheon.by.ares.index);
+          if(document.querySelectorAll("[data-god-id]").length!==95||!document.querySelector(".godBust img")?.src.startsWith("data:image/webp"))return "missing pantheon";
+          library(0,3);$("readAfter").click();
+          if(state!=="after"||document.querySelectorAll("[data-end]").length!==20)return "missing chapter endings";
+          document.querySelector("[data-part]").click();$("afterOther").click();$("afterSort").click();
+          for(let i=0;i<3;i++)document.querySelector('[data-beat="'+i+'"]').click();
+          $("afterDone").click();if(state!=="library"||save.afterStories[3]!==7)return "lost chapter ending";
+          titleScreen();
           localStorage.setItem("hellas-plates-1",JSON.stringify(["origins0"]));
           album.open();$("makeBook").click();
           if(state!=="folio"||!$("leafSave")||!$("leaf").innerText.includes(echoes.origins0.speech))return "missing book";

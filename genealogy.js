@@ -1823,7 +1823,7 @@ const genealogy = (() => {
     return matches.flat();
   }
   function portrait(id) {
-    const img = pictures[id];
+    const img = pantheon.by[id]?.portrait || pictures[id];
     return img
       ? '<img src="' + file(img + ".webp") + '" alt="">'
       : '<i aria-hidden="true">' + shortName(id)[0] + "</i>";
@@ -1847,6 +1847,7 @@ const genealogy = (() => {
       families.get(relation).push(other);
     }
     const model = gallery(id);
+    const god = pantheon.by[id];
     return (
       '<div class="kinCard" data-selected="' +
       id +
@@ -1875,6 +1876,7 @@ const genealogy = (() => {
       " · " +
       chapters[n - 1].title +
       " ›</button>" +
+      (god ? '<button onclick="library(4,'+god.index+')">К богам ›</button>' : "") +
       (model >= 0 && back === "contents"
         ? '<button data-gallery="' + model + '">Портрет в 3D ›</button>'
         : "") +
